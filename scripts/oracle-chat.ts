@@ -12,6 +12,9 @@ import { execFile } from "node:child_process";
 import { createInterface } from "node:readline";
 import { stdin as input, stdout as output } from "node:process";
 
+// Your own Claude account through the local Claude Code CLI, so no API quota is spent (LLM_PROVIDER=gemini to switch;
+// CLAUDE_CLI_MODEL picks sonnet/opus/haiku).
+process.env.LLM_PROVIDER ??= "claude-cli";
 // ponytail: chat only, so fast lite models may answer; real settlement keeps its own SETTLEMENT_MODELS allowlist.
 process.env.SETTLEMENT_MODELS ??= "gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.1-flash-lite";
 
