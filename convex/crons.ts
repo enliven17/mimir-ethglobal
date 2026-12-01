@@ -7,11 +7,9 @@ import { internal } from "./_generated/api";
 // User actions still trigger instant indexing via arc:poke.
 const crons = cronJobs();
 crons.interval("discovery cleanup", { hours: 6 }, internal.discovery.sweep, {});
-// Primary BSC indexer every 60s (~43k calls/mo); dormant chains check every 15m and exit immediately.
-crons.interval("bsc indexer", { seconds: 60 }, internal.arcSync.sync, { chain: "bsc" });
-crons.interval("base indexer", { minutes: 15 }, internal.arcSync.sync, { chain: "base" });
-crons.interval("arc indexer", { minutes: 15 }, internal.arcSync.sync, { chain: "arc" });
-// Settles, finalizes, refunds and pays on every enabled chain (convex/arcOracle.ts).
+// The Hedera indexer every 60s (~43k calls/mo).
+crons.interval("hedera indexer", { seconds: 60 }, internal.arcSync.sync, { chain: "hedera" });
+// Settles, finalizes, refunds and pays on Hedera (convex/arcOracle.ts).
 crons.interval("arc oracle", { minutes: 5 }, internal.arcOracle.tick, {});
 // The council: forecast takes on open markets (convex/arcCouncil.ts).
 crons.interval("arc council", { minutes: 30 }, internal.arcCouncil.tick, {});

@@ -1,6 +1,5 @@
 /**
- * The market indexer's pure part (convex/arcSync.ts): the events and views both contract generations share (Arc's
- * native MimirV3 / MimirPool and Base's MimirV3Erc20 / MimirPoolErc20 keep the same events and view signatures), and a
+ * The market indexer's pure part (convex/arcSync.ts): the events and views of MimirV3Erc20 / MimirPoolErc20, and a
  * decoded log as an arcEvents row with its amount in index units (lib/chains/amounts.ts). tests/node/chain-indexer.test.ts.
  */
 import { parseAbi, type Log } from "viem";

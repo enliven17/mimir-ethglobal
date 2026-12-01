@@ -13,7 +13,7 @@ const vetoed = (status: string, disputer: string) => status === "disputed" && lo
 
 export type Client = ReturnType<typeof createPublicClient>;
 
-/** The chain's raw on-chain amount (wei on Arc, 6-dp units on Base) in index units. */
+/** The chain's raw on-chain amount (USDC's 6-dp units) in index units. */
 const idx = (cfg: Pick<MarketChain, "usdc">, raw: bigint) => toIndexUnits(cfg, raw);
 
 export async function readVs(chain: Pick<MarketChain, "id" | "usdc">, client: Client, address: `0x${string}`, id: bigint, block: number, window: bigint) {

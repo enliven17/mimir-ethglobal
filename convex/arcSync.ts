@@ -1,11 +1,9 @@
-// The market indexer, one run per chain (convex/crons.ts: "arc" and "base"): pulls MimirV3 / MimirPool logs since
-// that chain's cursor, re-reads every market they touch from the chain (so contract logic is never re-implemented
-// here) and hands the snapshots to arc.apply in one transaction. The Base contracts (MimirV3Erc20, MimirPoolErc20)
-// keep the Arc contracts' views and events, so one decoder serves both; Base's 6-dp amounts are scaled to the 18-dp
-// index unit on the way in (readVs / readPool below, eventRow in lib/chains/indexer.ts).
-// Finality: Arc is BFT (a block once read is final). Base is an OP-stack rollup whose sequencer blocks reorg only in
-// rare incidents: the indexer stays BASE_CONFIRMATIONS blocks behind its head (default 6, ~12 s).
-// A chain without both market contracts in the Convex env is disabled: its run returns at once.
+// The market indexer on Hedera (convex/crons.ts): pulls MimirPool (and, where deployed, MimirV3) logs since the
+// cursor, re-reads every market they touch from the chain (so contract logic is never re-implemented here) and hands
+// the snapshots to arc.apply in one transaction. Hedera's 6-dp USDC amounts are scaled to the 18-dp index unit on the
+// way in (readVs / readPool below, eventRow in lib/chains/indexer.ts).
+// Finality: Hedera is aBFT (a block once read through the relay is final), so the indexer follows its head directly.
+// Without the pool contract in the Convex env the chain is disabled: the run returns at once.
 import { internalSecret } from "../lib/internal-secrets";
 import { createPublicClient, parseEventLogs } from "viem";
 import { v } from "convex/values";
@@ -19,18 +17,10 @@ import { triageMarket } from "../lib/jev-triage";
 import { vChain } from "./schema";
 import { readPool, readVs } from "../lib/chains/snapshot";
 
-// The public Arc RPC refuses eth_getLogs ranges of a few hundred blocks ("requested range too large"); ~0.5 s blocks,
-// so 30 s of cron is ~60 blocks. Base: 2 s blocks; sepolia.base.org limits eth_getLogs to 200 blocks.
-// ponytail: fixed chunk and per-run cap; a private RPC can take bigger ranges.
-const CHUNK: Record<MarketChainId, bigint> = { arc: 250n, base: 200n, bsc: 200n };
+// Hedera's relay (Hashio) caps eth_getLogs at a range of a few hundred blocks; ~2 s blocks, so a minute of cron is
+// ~30 blocks. shortcut: fixed chunk and per-run cap; a private relay or mirror node can take bigger ranges.
+const CHUNK = 500n;
 const MAX_CHUNKS = 40;
-/** Blocks the Base/BSC indexer stays behind its head (reorg margin). */
-const confirmations = (chain: MarketChainId) =>
-  chain === "base"
-    ? BigInt(Number(process.env.BASE_CONFIRMATIONS ?? 6) || 0)
-    : chain === "bsc"
-      ? BigInt(Number(process.env.BSC_CONFIRMATIONS ?? 6) || 0)
-      : 0n;
 export const sync = internalAction({
   args: { chain: v.optional(vChain) },
   handler: async (ctx, args) => {
@@ -38,23 +28,25 @@ export const sync = internalAction({
     if (process.env.MIMIR_BACKEND_OFF === "1") return; // this deployment is switched off (crons.ts)
     const chainId: MarketChainId = args.chain ?? "hedera";
     const cfg = serverMarketChains().chains[chainId];
-    if (!cfg.enabled) return; // not configured (or not in MARKET_CHAINS) on this deployment
+    if (!cfg.enabled) return; // the pool contract is not configured on this deployment
     await ctx.runMutation(internal.arcAdmin.beat, { name: `${chainId}-sync` });
-    const { mimirV3, mimirPool, fromBlock } = cfg.contracts as { mimirV3: `0x${string}`; mimirPool: `0x${string}`; fromBlock: bigint };
+    const { mimirPool, fromBlock } = cfg.contracts as { mimirPool: `0x${string}`; fromBlock: bigint };
+    // VS duels only where MimirV3 is deployed: without it, no VS log is read and no VS market is indexed.
+    const mimirV3 = cfg.contracts.mimirV3;
     const client = createPublicClient({ transport: chainTransport(cfg) });
 
     const cursor = await ctx.runQuery(internal.arc.cursor, { name: chainId });
     let from = cursor === null ? fromBlock : BigInt(cursor) + 1n;
-    const head = (await client.getBlockNumber()) - confirmations(chainId);
+    const head = await client.getBlockNumber();
     const [v3Window, poolWindow] = await Promise.all([
-      client.readContract({ address: mimirV3, abi: V3_ABI, functionName: "disputeWindow" }),
+      mimirV3 ? client.readContract({ address: mimirV3, abi: V3_ABI, functionName: "disputeWindow" }) : Promise.resolve(0n),
       client.readContract({ address: mimirPool, abi: POOL_ABI, functionName: "disputeWindow" }),
     ]);
     for (let i = 0; i < MAX_CHUNKS && from <= head; i++) {
-      const to = from + CHUNK[chainId] - 1n < head ? from + CHUNK[chainId] - 1n : head;
+      const to = from + CHUNK - 1n < head ? from + CHUNK - 1n : head;
       // No topic filter: the RPC's range limit is far lower with one, so take every log and keep the known events.
       const [v3Raw, poolRaw] = await Promise.all([
-        client.getLogs({ address: mimirV3, fromBlock: from, toBlock: to }),
+        mimirV3 ? client.getLogs({ address: mimirV3, fromBlock: from, toBlock: to }) : Promise.resolve([]),
         client.getLogs({ address: mimirPool, fromBlock: from, toBlock: to }),
       ]);
       const v3Logs = parseEventLogs({ abi: V3_ABI, logs: v3Raw, strict: false });
@@ -76,7 +68,7 @@ export const sync = internalAction({
       const markets = [];
       const positions = [];
       for (const t of touched.values()) {
-        const snap = t.kind === "vs"
+        const snap = t.kind === "vs" && mimirV3
           ? await readVs(cfg, client, mimirV3, t.id, Number(to), v3Window)
           : await readPool(cfg, client, mimirPool, t.id, [...t.users], Number(to), poolWindow);
         markets.push(snap.market);
