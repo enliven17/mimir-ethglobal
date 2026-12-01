@@ -36,7 +36,7 @@ export const sync = internalAction({
   handler: async (ctx, args) => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     if (process.env.MIMIR_BACKEND_OFF === "1") return; // this deployment is switched off (crons.ts)
-    const chainId: MarketChainId = args.chain ?? "arc";
+    const chainId: MarketChainId = args.chain ?? "hedera";
     const cfg = serverMarketChains().chains[chainId];
     if (!cfg.enabled) return; // not configured (or not in MARKET_CHAINS) on this deployment
     await ctx.runMutation(internal.arcAdmin.beat, { name: `${chainId}-sync` });

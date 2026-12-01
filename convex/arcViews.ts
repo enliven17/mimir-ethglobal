@@ -1,7 +1,6 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
 // Read-only views for the market UI that span tables: the council roster (each persona's wallets, record and recent
-// stakes) and the oracle's totals. Wallet addresses come from ARC_ / BASE_ / BSC_COUNCIL_WALLETS (public addresses, no
-// secrets).
+// stakes) and the oracle's totals. Wallet addresses come from HEDERA_COUNCIL_WALLETS (public addresses, no secrets).
 import { privateKeyToAccount } from "viem/accounts";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
@@ -10,31 +9,24 @@ import { serverMarketChains } from "../lib/chains/registry";
 
 const VERDICT_COUNT_CAP = 5000;
 
-/**
- * Every persona with a wallet on any enabled chain: its address on the default chain (else the next enabled chain that
- * has one), its Base and BNB Chain addresses, record on settled markets, money at risk, last stakes.
- */
+/** Every persona with a Hedera wallet: its address, record on settled markets, money at risk, last stakes. */
 export const council = query({
   args: {},
   handler: async (ctx) => {
     await assertMarketDeployment(ctx);
     const out = [];
-    const { enabled, defaultChain } = serverMarketChains();
-    // Default chain first: `address` is the wallet the page reads the bankroll of on that chain.
-    const order = [defaultChain, ...enabled.filter((c) => c !== defaultChain)].filter((c) => enabled.includes(c));
-    const walletsOf = order.map((c) => ({ chain: c, wallets: councilWallets(c) }));
-    const on = (chain: "base" | "bsc", slug: string) => walletsOf.find((w) => w.chain === chain)?.wallets[slug]?.address.toLowerCase() ?? null;
-    for (const slug of [...new Set(walletsOf.flatMap((w) => Object.keys(w.wallets)))]) {
-      const addresses = walletsOf.map((w) => w.wallets[slug]?.address).filter((a): a is `0x${string}` => Boolean(a)).map((a) => a.toLowerCase());
-      const address = addresses[0];
-      const positions = [];
-      for (const a of new Set(addresses)) positions.push(...(await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", a)).order("desc").take(300)));
+    const { enabled } = serverMarketChains();
+    if (!enabled.length) return out;
+    for (const [slug, w] of Object.entries(councilWallets())) {
+      if (!w?.address) continue;
+      const address = w.address.toLowerCase();
+      const positions = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", address)).order("desc").take(300);
       let won = 0;
       let lost = 0;
       let atRisk = 0n;
       const bets = [];
       for (const p of positions) {
-        const chain = p.chain ?? "arc";
+        const chain = p.chain ?? "hedera";
         if (!enabled.includes(chain)) continue;
         const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
         if (!m) continue;
@@ -45,13 +37,13 @@ export const council = query({
         bets.push({ chain, kind: p.kind, marketId: p.marketId, amount: p.amount, question: m.question, createdAt: m.createdAt });
       }
       bets.sort((a, b) => b.createdAt - a.createdAt);
-      out.push({ slug, address, base: on("base", slug), bsc: on("bsc", slug), stakes: positions.length, won, lost, atRisk: atRisk.toString(), recentBets: bets.slice(0, 5) });
+      out.push({ slug, address, stakes: positions.length, won, lost, atRisk: atRisk.toString(), recentBets: bets.slice(0, 5) });
     }
     return out;
   },
 });
 
-/** The oracle's address (one key, the same address on every chain) and how many verdicts it has published. */
+/** The oracle's address and how many verdicts it has published. */
 export const oracle = query({
   args: {},
   handler: async (ctx) => {
@@ -61,8 +53,8 @@ export const oracle = query({
     const address = key ? privateKeyToAccount(key).address : null;
     // Bounded count: past VERDICT_COUNT_CAP the page shows "N+".
     const enabled = serverMarketChains().enabled;
-    const verdicts = (await ctx.db.query("arcVerdicts").take(VERDICT_COUNT_CAP)).filter((r) => enabled.includes(r.chain ?? "arc"));
-    return { address, base: address, verdicts: verdicts.length, capped: verdicts.length >= VERDICT_COUNT_CAP };
+    const verdicts = (await ctx.db.query("arcVerdicts").take(VERDICT_COUNT_CAP)).filter((r) => enabled.includes(r.chain ?? "hedera"));
+    return { address, verdicts: verdicts.length, capped: verdicts.length >= VERDICT_COUNT_CAP };
   },
 });
 
@@ -81,7 +73,7 @@ export const challengedBy = query({
     for (const w of wallets.slice(0, 50)) {
       const legs = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", w.toLowerCase())).order("desc").take(400);
       for (const leg of legs) {
-        const chain = leg.chain ?? "arc";
+        const chain = leg.chain ?? "hedera";
         const key = `${chain}:${leg.marketId}`;
         if (leg.kind !== "vs" || leg.side !== 2 || seen.has(key)) continue;
         const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", "vs").eq("marketId", leg.marketId)).unique();
@@ -105,7 +97,7 @@ export const volumeByUser = query({
     // Money that came straight back scores nothing: cancelled markets, and settled ones that refunded everyone (a draw,
     // unresolvable, a one-sided pool), so opening and cancelling markets cannot farm points.
     const refunded = new Set<string>();
-    const key = (r: { chain?: string; kind: string; marketId: number }) => `${r.chain ?? "arc"}:${r.kind}:${r.marketId}`;
+    const key = (r: { chain?: string; kind: string; marketId: number }) => `${r.chain ?? "hedera"}:${r.kind}:${r.marketId}`;
     for (const m of await ctx.db.query("arcMarkets").withIndex("by_status_deadline", (q) => q.eq("status", "cancelled")).take(5000)) refunded.add(key(m));
     for (const m of await ctx.db.query("arcMarkets").withIndex("by_status_deadline", (q) => q.eq("status", "resolved")).take(5000))
       if (m.winner !== 1 && m.winner !== 2) refunded.add(key(m));
@@ -129,17 +121,17 @@ export const stats = query({
   handler: async (ctx) => {
     await assertMarketDeployment(ctx);
     const enabled = serverMarketChains().enabled;
-    const rows = (await ctx.db.query("arcMarkets").order("desc").take(500)).filter((m) => !m.isPrivate && enabled.includes(m.chain ?? "arc"));
+    const rows = (await ctx.db.query("arcMarkets").order("desc").take(500)).filter((m) => !m.isPrivate && enabled.includes(m.chain ?? "hedera"));
     const claims = [];
     let openPool = 0n;
     let resolved = 0;
     for (const m of rows) {
-      const verdict = await ctx.db.query("arcVerdicts").withIndex("by_market", (q) => q.eq("chain", m.chain ?? "arc").eq("kind", m.kind).eq("marketId", m.marketId)).order("desc").first();
+      const verdict = await ctx.db.query("arcVerdicts").withIndex("by_market", (q) => q.eq("chain", m.chain ?? "hedera").eq("kind", m.kind).eq("marketId", m.marketId)).order("desc").first();
       const state = STATE[m.status as keyof typeof STATE] ?? 0;
       if (state <= 1) openPool += BigInt(m.stakeA) + BigInt(m.stakeB);
       if (state === 2) resolved++;
       claims.push({
-        id: m.marketId, chain: m.chain ?? "arc", kind: m.kind, question: m.question, category: m.category,
+        id: m.marketId, chain: m.chain ?? "hedera", kind: m.kind, question: m.question, category: m.category,
         creatorStake: usdcUnits(m.stakeA), totalChallengerStake: usdcUnits(m.stakeB),
         state, winnerSide: m.winner, confidence: verdict?.confidence ?? 0, createdAt: m.createdAt, deadline: m.deadline,
       });

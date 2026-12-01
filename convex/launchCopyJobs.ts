@@ -23,7 +23,7 @@ export const arcOne = internalAction({
   handler: async (ctx, a): Promise<string> => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     if (gated()) return "gated";
-    const chain = a.chain ?? "arc";
+    const chain = a.chain ?? "hedera";
     const cfg = serverMarketChains().chains[chain];
     if (!cfg.enabled) return "chain off";
     try {

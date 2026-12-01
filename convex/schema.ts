@@ -1,15 +1,14 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
-// The markets of every market chain (lib/chains/registry.ts: Base, Arc) as indexed from MimirV3 (kind "vs") and
-// MimirPool (kind "pool") by convex/arcSync.ts. The arc* table names are historical: every market row carries its
-// `chain`, and (chain, kind, marketId) is the key. Rows written before Base have no `chain`: they are Arc's
-// (convex/chainMigrate.ts backfills them; reads treat a missing chain as "arc").
-// Amounts are 18-dp index-unit strings on every chain (lib/chains/amounts.ts: Base's 6-dp USDC is scaled by 1e12 on
-// the way in; 18 dp overflows int64 past ~9.2 USDC); the *Usd floats are for sorting and display.
+// The markets on Hedera (lib/chains/registry.ts) as indexed from MimirPool (kind "pool") and, where deployed, MimirV3
+// (kind "vs") by convex/arcSync.ts. The arc* table names are historical: every market row carries its `chain`
+// ("hedera"), and (chain, kind, marketId) is the key; reads treat a missing chain as "hedera".
+// Amounts are 18-dp index-unit strings (lib/chains/amounts.ts: Hedera's 6-dp USDC is scaled by 1e12 on the way in;
+// 18 dp overflows int64 past ~9.2 USDC); the *Usd floats are for sorting and display.
 const kind = v.union(v.literal("vs"), v.literal("pool"));
-export const vChain = v.union(v.literal("arc"), v.literal("base"), v.literal("bsc"));
-/** Optional only so pre-Base rows validate until the backfill; every new row sets it. */
+export const vChain = v.literal("hedera");
+/** Optional in the validator; every row the indexer writes sets it. */
 const chain = v.optional(vChain);
 export const status = v.union(
   v.literal("open"),
@@ -174,7 +173,7 @@ export default defineSchema({
     creator: v.optional(v.string()),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
-  /** One row per indexer (name = the chain id, "arc" or "base"): the last block fully applied. */
+  /** One row per indexer (name = the chain id, "hedera"): the last block fully applied. */
   arcCursor: defineTable({ name: v.string(), block: v.number() }).index("by_name", ["name"]),
 
   discoveryFollows: defineTable({ owner: v.string(), target: v.string(), at: v.number() }).index("by_owner", ["owner"]).index("by_owner_target", ["owner", "target"]),

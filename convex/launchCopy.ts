@@ -59,7 +59,7 @@ export const upsert = mutation({
 /** Copy subscriptions behind a copy key (launch agent or council persona) on one chain: active, with that chain's copying on. */
 export const arcSubs = internalQuery({
   args: { agent: v.string(), chain: v.optional(vChain) },
-  handler: async (ctx, { agent, chain = "arc" }) =>
+  handler: async (ctx, { agent, chain = "hedera" }) =>
     {
     await assertMarketDeployment(ctx);
     return (await ctx.db.query("launchCopies").withIndex("by_agent", (q) => q.eq("agent", agent)).collect()).filter((s) => s.active && (chain === "arc" ? s.arc?.on : chain === "base" ? s.base?.on : false)).map((s) => ({ id: s._id as string }));
@@ -71,7 +71,7 @@ export const arcSubs = internalQuery({
 /** One subscription's copy wallet on a chain (its Arc or Base copy wallet), or null when it has none there. */
 export const arcSub = internalQuery({
   args: { sub: v.id("launchCopies"), chain: v.optional(vChain) },
-  handler: async (ctx, { sub: id, chain = "arc" }) => {
+  handler: async (ctx, { sub: id, chain = "hedera" }) => {
     await assertMarketDeployment(ctx);
     const s = await ctx.db.get(id);
     const w = chain === "arc" ? s?.arc : chain === "base" ? s?.base : undefined;

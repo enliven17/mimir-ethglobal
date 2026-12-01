@@ -39,7 +39,7 @@ export const overview = query({
     // Every read is bounded (Convex caps one query at ~16k documents): the newest rows of each table, with `capped`
     // telling the panel when a total is a lower bound. Fees come from FeeAccrued events only (by_name index).
     const CAP = { markets: 3000, positions: 4000, fees: 3000, verdicts: 1000, tries: 300, takes: 1000, decisions: 1000 };
-    const [markets, positions, events, verdicts, tries, takes, decisions, heartbeats, cursor, baseCursor] = await Promise.all([
+    const [markets, positions, events, verdicts, tries, takes, decisions, heartbeats, cursor] = await Promise.all([
       ctx.db.query("arcMarkets").order("desc").take(CAP.markets),
       ctx.db.query("arcPositions").order("desc").take(CAP.positions),
       ctx.db.query("arcEvents").withIndex("by_name", (q) => q.eq("name", "FeeAccrued")).order("desc").take(CAP.fees),
@@ -48,8 +48,7 @@ export const overview = query({
       ctx.db.query("arcMarketTakes").order("desc").take(CAP.takes),
       ctx.db.query("arcCouncilDecisions").order("desc").take(CAP.decisions),
       ctx.db.query("arcHeartbeats").take(50),
-      ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", "arc")).unique(),
-      ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", "base")).unique(),
+      ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", "hedera")).unique(),
     ]);
     const capped = {
       markets: markets.length >= CAP.markets,
@@ -59,19 +58,17 @@ export const overview = query({
       takes: takes.length >= CAP.takes,
     };
 
-    const creatorWallet = jsonEnv<{ address?: string }>("ARC_CREATOR_WALLET");
+    const creatorWallet = jsonEnv<{ address?: string }>("HEDERA_CREATOR_WALLET");
     const house = creatorWallet?.address?.toLowerCase() ?? null;
-    const baseHouse = jsonEnv<{ address?: string }>("BASE_CREATOR_WALLET")?.address?.toLowerCase() ?? null;
-    const isHouse = (a: string) => a.toLowerCase() === house || a.toLowerCase() === baseHouse;
-    const council = Object.entries(jsonEnv<Record<string, { address: string }>>("ARC_COUNCIL_WALLETS") ?? {}).map(([slug, w]) => ({ slug, address: w.address.toLowerCase() }));
-    const baseCouncil = Object.entries(jsonEnv<Record<string, { address: string }>>("BASE_COUNCIL_WALLETS") ?? {}).map(([slug, w]) => ({ slug, address: w.address.toLowerCase() }));
-    const councilSet = new Set([...council, ...baseCouncil].map((c) => c.address));
+    const isHouse = (a: string) => a.toLowerCase() === house;
+    const council = Object.entries(jsonEnv<Record<string, { address: string }>>("HEDERA_COUNCIL_WALLETS") ?? {}).map(([slug, w]) => ({ slug, address: w.address.toLowerCase() }));
+    const councilSet = new Set(council.map((c) => c.address));
     const signer = oracleKey();
     const oracleAddress = signer ? privateKeyToAccount(signer).address : null;
 
-    // Market ids repeat across chains: every key names the chain (a row without one is Arc's).
-    type Keyed = { chain?: "arc" | "base" | "bsc"; kind: string; marketId: number };
-    const key = (r: Keyed) => `${r.chain ?? "arc"}:${r.kind}:${r.marketId}`;
+    // Market ids repeat across kinds: every key names the chain and the kind.
+    type Keyed = { chain?: "hedera"; kind: string; marketId: number };
+    const key = (r: Keyed) => `${r.chain ?? "hedera"}:${r.kind}:${r.marketId}`;
     const byKey = new Map(markets.map((m) => [key(m), m]));
     const posByMarket = new Map<string, typeof positions>();
     for (const p of positions) {
@@ -104,7 +101,7 @@ export const overview = query({
     const verdictOf = new Map(verdicts.map((x) => [key(x), x]));
     const takeOf = new Map(takes.map((t) => [key(t), t]));
     const row = (m: (typeof markets)[number]) => ({
-      chain: m.chain ?? "arc",
+      chain: m.chain ?? "hedera",
       kind: m.kind,
       marketId: m.marketId,
       question: m.question,
@@ -134,7 +131,7 @@ export const overview = query({
     const queue = tries
       .map((t) => {
         const m = byKey.get(key(t));
-        return { chain: t.chain ?? "arc", kind: t.kind, marketId: t.marketId, attempts: t.attempts, notBefore: t.notBefore, lastError: t.lastError?.slice(0, 300) ?? null, question: m?.question ?? "", status: m?.status ?? null };
+        return { chain: t.chain ?? "hedera", kind: t.kind, marketId: t.marketId, attempts: t.attempts, notBefore: t.notBefore, lastError: t.lastError?.slice(0, 300) ?? null, question: m?.question ?? "", status: m?.status ?? null };
       })
       .filter((t) => t.status !== "resolved" && t.status !== "cancelled");
     // Past the deadline and waiting on the oracle (VS needs a challenger to be decided; a pool needs nothing).
@@ -151,7 +148,6 @@ export const overview = query({
       now,
       capped,
       cursorBlock: cursor?.block ?? null,
-      baseCursorBlock: baseCursor?.block ?? null,
       heartbeats: heartbeats.filter((h) => !h.name.endsWith("-poke")).map((h) => ({ name: h.name, at: h.at })),
       markets: {
         total: markets.length,
@@ -186,7 +182,7 @@ export const overview = query({
         [
           "ORACLE_GEMINI_API_KEY", "ORACLE_ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GEMINI_API_KEYS", "COUNCIL_GEMINI_API_KEY",
           "CREATOR_GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "GROQ_API_KEYS", "OPENROUTER_API_KEY", "OPENROUTER_API_KEYS", "TYPESAFE_API_KEY",
-          "ORACLE_KEY", "ARC_ORACLE_KEY", "BASE_ORACLE_KEY", "CIRCLE_API_KEY", "CIRCLE_ENTITY_SECRET", "MIMIR_STORE_SECRET", "MIMIR_EVENTS_SECRET", "MIMIR_ADMIN_SECRET", "MIMIR_INTERNAL_SECRET",
+          "ORACLE_KEY", "CIRCLE_API_KEY", "CIRCLE_ENTITY_SECRET", "MIMIR_STORE_SECRET", "MIMIR_EVENTS_SECRET", "MIMIR_ADMIN_SECRET", "MIMIR_INTERNAL_SECRET",
         ].map((k) => [k, keyCount(k)]),
       ),
     };

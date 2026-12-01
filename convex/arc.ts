@@ -8,20 +8,20 @@ import { orderDecisions, retryDelayMs } from "../lib/oracle-queue";
 import { houseCreatorWallet } from "../lib/chains/house";
 import { serverMarketChains } from "../lib/chains/registry";
 
-// The market index of every chain (convex/arcSync.ts writes it). Every market is keyed (chain, kind, marketId); public
-// queries take `chain` optionally and default to "arc", so links and clients from before Base keep working.
+// The market index on Hedera (convex/arcSync.ts writes it). Every market is keyed (chain, kind, marketId); public
+// queries take `chain` optionally and default to "hedera".
 const kind = v.union(v.literal("vs"), v.literal("pool"));
-type Chain = "arc" | "base" | "bsc";
+type Chain = "hedera";
 const chainArg = v.optional(vChain);
-/** A row without a chain is Arc's (written before Base). */
-const chainOf = (r: { chain?: Chain }): Chain => r.chain ?? "arc";
+/** Every row is Hedera's. */
+const chainOf = (r: { chain?: Chain }): Chain => r.chain ?? "hedera";
 
 export const cursor = internalQuery({
   args: { name: v.optional(v.string()) },
   handler: async (ctx, { name }) =>
     {
     await assertMarketDeployment(ctx);
-    return (await ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", name ?? "arc")).unique())?.block ?? null;
+    return (await ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", name ?? "hedera")).unique())?.block ?? null;
   },
 });
 
@@ -81,7 +81,7 @@ export const apply = internalMutation({
   },
 });
 
-/** Public markets, newest first; optionally one chain, one kind and/or one status. */
+/** Public markets, newest first; optionally one kind and/or one status. */
 export const markets = query({
   args: { chain: chainArg, kind: v.optional(kind), status: v.optional(status), limit: v.optional(v.number()) },
   handler: async (ctx, { chain, kind, status, limit }) => {
@@ -101,7 +101,7 @@ export const markets = query({
 
 export const market = query({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "arc", kind, marketId }) => {
+  handler: async (ctx, { chain: c = "hedera", kind, marketId }) => {
     await assertMarketDeployment(ctx);
     const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).unique();
     if (!m) return null;
@@ -118,7 +118,7 @@ export const market = query({
   },
 });
 
-/** Everything one account holds, on every chain, with its market (an EOA is the same address on Base and Arc). */
+/** Everything one account holds, with its market. */
 export const positionsOf = query({
   args: { user: v.string() },
   handler: async (ctx, { user }) => {
@@ -142,7 +142,7 @@ export const positionsOf = query({
 const POKE_GAP_MS = 5_000;
 export const poke = mutation({
   args: { chain: chainArg },
-  handler: async (ctx, { chain: c = "arc" }) => {
+  handler: async (ctx, { chain: c = "hedera" }) => {
     await assertMarketDeployment(ctx);
     const now = Date.now();
     const name = `${c}-poke`;
@@ -278,7 +278,7 @@ export const saveVerdict = internalMutation({
 /** The oracle's audit bundle for a market: what anyone can hash to check the on-chain evidenceHash. */
 export const verdict = query({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "arc", kind, marketId }) =>
+  handler: async (ctx, { chain: c = "hedera", kind, marketId }) =>
     {
     await assertMarketDeployment(ctx);
     return (await ctx.db.query("arcVerdicts").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).order("desc").first()) ?? null;
@@ -287,7 +287,7 @@ export const verdict = query({
 
 export const marketWithPositions = internalQuery({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "arc", kind, marketId }) => {
+  handler: async (ctx, { chain: c = "hedera", kind, marketId }) => {
     await assertMarketDeployment(ctx);
     const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", c).eq("kind", kind).eq("marketId", marketId)).unique();
     if (!m) return null;
@@ -302,7 +302,7 @@ export const marketWithPositions = internalQuery({
 const STAKE_EVENTS = ["ClaimCreated", "ClaimChallenged", "MarketCreated", "Staked"] as const;
 export const stakeTimes = internalQuery({
   args: { chain: chainArg, kind, marketId: v.number() },
-  handler: async (ctx, { chain: c = "arc", kind, marketId }) =>
+  handler: async (ctx, { chain: c = "hedera", kind, marketId }) =>
     {
     await assertMarketDeployment(ctx);
     const latest = await Promise.all(STAKE_EVENTS.map(async name => {

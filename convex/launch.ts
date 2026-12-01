@@ -161,12 +161,12 @@ export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents
   const wallets = [...new Set([a.arc?.address, a.base?.address].filter((w): w is string => Boolean(w)).map((w) => w.toLowerCase()))];
   for (const w of wallets) {
     for (const p of await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", w)).collect()) {
-      const k = `${p.chain ?? "arc"}:${p.kind}:${p.marketId}`;
+      const k = `${p.chain ?? "hedera"}:${p.kind}:${p.marketId}`;
       out.set(k, (out.get(k) ?? 0) + Number(BigInt(p.amount)) / 1e18);
     }
   }
   for (const s of recorded) {
-    const k = `${s.chain ?? "arc"}:${s.kind}:${s.marketId}`;
+    const k = `${s.chain ?? "hedera"}:${s.kind}:${s.marketId}`;
     if (!out.has(k)) out.set(k, s.usdc);
   }
   let openUsdc = 0;
@@ -240,7 +240,7 @@ export const publicMarketRecord = query({
     const rows = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", address.toLowerCase())).take(301);
     const records = [];
     for (const p of rows.slice(0, 300)) {
-      const chain = p.chain ?? "arc";
+      const chain = p.chain ?? "hedera";
       const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m || m.isPrivate) continue;
       const outcome = m.status === "cancelled" || (m.status === "resolved" && m.winner > 2) ? "refunded" : m.status !== "resolved" ? "open" : m.winner === p.side ? "won" : "lost";
@@ -263,7 +263,7 @@ export const arcRecord = query({
     const positions = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", user)).order("desc").take(300);
     const bets = [];
     for (const p of positions) {
-      const chain = p.chain ?? "arc";
+      const chain = p.chain ?? "hedera";
       const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m) continue;
       const usdc = Number(BigInt(p.amount)) / 1e18;

@@ -58,14 +58,6 @@ export function RolesTable() {
           "May dispute without a position, posting the bond. No settlement or admin power. Set to zero to disable.",
         ],
         [
-          "Sentinel (any Agent ID holder, BSC)",
-          <>
-            <C>disputeResolution</C> (VS), <C>dispute</C> (pool)
-          </>,
-          "Dispute window",
-          "May dispute without a position, posting the 2 USDC bond. Nothing else.",
-        ],
-        [
           "Fee recipient",
           <C key="f">claimFees / claimFeesTo</C>,
           "Any time",
@@ -97,7 +89,7 @@ export const NOBODY_CAN: Array<[string, string]> = [
   ["Move escrowed USDC to an arbitrary address.", "Every outbound transfer goes to a participant (payout, refund), a disputer (bond back), or an accrued-fee balance that only its owner can pull."],
   ["Upgrade or swap the contract code.", "No proxy, no delegatecall, no selfdestruct."],
   ["Change the token, the fee contract, the minimum stake, the bond or the dispute window.", "All are immutable, set in the constructor."],
-  ["Charge more than 1% entry fee.", "MAX_ENTRY_BPS reverts above 100 bps. On BSC the fee contract's highest rate is 0.5% (BASE_BPS, a constant) and Agent ID holders pay 0%; the Agent ID registry address is immutable."],
+  ["Charge more than 1% entry fee.", "MAX_ENTRY_BPS reverts above 100 bps, whatever the fee contract returns."],
   ["Take a fee on winnings.","Only copy trades pay, 1% + 1% of profit, never on a loss, a draw or a refund."],
   ["Swap the oracle, owner or fee recipient in under 2 days.", "Timelocked; the queued change is public as an event."],
   ["Settle before the deadline, after the 7-day grace, or while paused.", "NotYetExpired, GraceOver and IsPaused reverts."],
