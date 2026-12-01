@@ -14,6 +14,7 @@
  *   HEDERA_OWNER / HEDERA_ARBITER / HEDERA_FEE_RECIPIENT / HEDERA_FEE_SIGNER   default the deployer on testnet
  *   HEDERA_DISPUTE_WINDOW seconds; default 3600 on testnet (the contracts refuse under a day off testnet)
  *   HEDERA_MIN_STAKE      USDC, default 0.1
+ *   MIMIR_USDC_TOKEN_ID   stake token other than Circle's USDC, e.g. mUSD from scripts/hedera/create-musd.mts
  */
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -27,7 +28,7 @@ import { hederaMarketChain } from "../../lib/chains/registry";
 
 const e = process.env;
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const chain = hederaMarketChain({ network: e.HEDERA_NETWORK, rpcUrl: e.HEDERA_RPC });
+const chain = hederaMarketChain({ network: e.HEDERA_NETWORK, rpcUrl: e.HEDERA_RPC, usdcTokenId: e.MIMIR_USDC_TOKEN_ID });
 const mainnet = chain.network === "mainnet";
 if (mainnet && e.HEDERA_CONFIRM_MAINNET !== "1") throw new Error("mainnet deploy: set HEDERA_CONFIRM_MAINNET=1");
 
@@ -110,10 +111,14 @@ NEXT_PUBLIC_MIMIR_FEES_ADDRESS=${fees.address}
 NEXT_PUBLIC_MIMIR_POOL_ADDRESS=${pool.address}
 NEXT_PUBLIC_MIMIR_FROM_BLOCK=${fromBlock}
 NEXT_PUBLIC_MIMIR_MIN_STAKE=${minStakeText}
+NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID=${chain.usdc.tokenId}
+NEXT_PUBLIC_MIMIR_USDC_SYMBOL=${chain.usdc.symbol}
 
 # Backend (npx convex env set …)
 HEDERA_NETWORK=${chain.network}
 MIMIR_FEES_ADDRESS=${fees.address}
 MIMIR_POOL_ADDRESS=${pool.address}
 MIMIR_FROM_BLOCK=${fromBlock}
-MIMIR_MIN_STAKE=${minStakeText}`);
+MIMIR_MIN_STAKE=${minStakeText}
+MIMIR_USDC_TOKEN_ID=${chain.usdc.tokenId}
+MIMIR_USDC_SYMBOL=${chain.usdc.symbol}`);
