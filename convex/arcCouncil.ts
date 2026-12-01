@@ -1,16 +1,13 @@
 "use node";
 
-// The council on every enabled market chain (Base, Arc), as a Convex cron step. Each tick takes the
+// The council on Hedera, as a Convex cron step. Each tick takes the
 // open markets from the index, and for each (market, persona) pair still undecided runs the same persona pipeline
 // (agents/council/shared/persona-runner.ts: category filter, rule personas, the LLM persona over one cached evidence
 // fetch, Kelly sizing at the pool's odds). A persona that disagrees with the creator stakes side B from its own
-// Circle developer-controlled wallet (lib/server/circle-w3s.ts); the key stays with Circle. Every decision is recorded
-// (arcCouncilDb) and shown on the market page; a considered no stands for COUNCIL_REEVAL_MS.
-// A persona stakes from its wallet on the market's own chain: ARC_COUNCIL_WALLETS on Arc (gas in USDC),
-// BASE_COUNCIL_WALLETS on Base (approve + stake; gas in ETH that Mimir funds), BSC_COUNCIL_WALLETS on BNB Chain (Circle
-// signs only there: approve + stake are signed by Circle and broadcast by us, lib/server/circle-sign.ts; gas in BNB that
-// Mimir funds). No wallet on a chain = no stakes there.
-// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, ARC_ / BASE_ / BSC_COUNCIL_WALLETS (scripts/arc/council-wallets.ts),
+// Circle developer-controlled wallet: approve + stake are signed by Circle and broadcast by us
+// (lib/server/circle-sign.ts); the key stays with Circle, gas is HBAR that Mimir funds. Every decision is recorded
+// (arcCouncilDb) and shown on the market page; a considered no stands for COUNCIL_REEVAL_MS. No wallet = no stakes.
+// Env: CIRCLE_API_KEY, CIRCLE_ENTITY_SECRET, HEDERA_COUNCIL_WALLETS (scripts/hedera/council-wallets.ts),
 //      the LLM keys, MIMIR_PAUSE_COUNCIL=1 to stop, COUNCIL_DRY_RUN=1 to decide without staking.
 
 import { internal } from "./_generated/api";
@@ -25,15 +22,13 @@ import type { ActionCtx } from "./_generated/server";
 import { sizeStakeUnits } from "../agents/council/shared/persona-rules";
 import type { CouncilClaim, EvidenceCacheEntry } from "../agents/council/shared/types";
 import { floorToChain } from "../lib/chains/amounts";
-import { circleSignsOnly, houseCreatorWallet } from "../lib/chains/house";
+import { councilWallets, houseCreatorWallet } from "../lib/chains/house";
 import { serverMarketChains, type MarketChainId } from "../lib/chains/registry";
 import { circleStake, walletGasWei, walletUsdcWei } from "../lib/server/chain-circle";
-import { circleSignedStake } from "../lib/server/circle-sign";
 import { jevEnabled } from "../lib/jev";
 import { skipTake } from "../lib/jev-triage";
 import { ENTRY_FEE_BPS } from "../lib/arc/fees";
 import { LOCK_SECONDS, maxGrossFor, vsRoom } from "../lib/arc/markets";
-import { councilWalletsFromEnv } from "../lib/server/circle-w3s";
 import { copyArcStake } from "../lib/launch/arc-copy";
 import { councilCopyKey } from "../lib/launch/copy-key";
 import { createConsoleLogger } from "../lib/launch/log";
@@ -52,7 +47,6 @@ const MARGIN_SECONDS = 5 * 60;
 type Market = Doc<"arcMarkets"> & { chain: MarketChainId };
 type Position = Doc<"arcPositions">;
 
-/** The shared runner reads addresses through toBase58() / equals(); an Arc address behind that face. */
 /** Addresses as the oracle and council compare them: lowercase. */
 const addr = (a: string) => a.toLowerCase();
 const units = (wei: string | bigint) => BigInt(wei) / 1_000_000_000_000n;
@@ -93,7 +87,7 @@ export const tick = internalAction({
     const e = process.env;
     const registry = serverMarketChains(e);
     if (!registry.enabled.length) return;
-    const walletsOf = Object.fromEntries(registry.enabled.map((c) => [c, councilWalletsFromEnv(c)])) as Record<MarketChainId, ReturnType<typeof councilWalletsFromEnv>>;
+    const wallets = councilWallets(e);
     const dryRun = e.COUNCIL_DRY_RUN === "1";
     const now = Math.floor(Date.now() / 1000);
 
@@ -103,7 +97,7 @@ export const tick = internalAction({
     const standing = new Set(await ctx.runQuery(internal.arcCouncilDb.standing, { now: Date.now() }));
     const evidenceCache = new Map<string, EvidenceCacheEntry>();
     const throttle = createThrottle(Number(e.COUNCIL_LLM_THROTTLE_MS ?? 4500));
-    // Per chain and wallet: USDC (index units) and, where gas is not USDC (ETH on Base, BNB on BNB Chain), whether it has any.
+    // Per wallet: USDC (index units) and whether it has any HBAR for gas.
     const balances = new Map<string, bigint>();
     const hasGas = new Map<string, boolean>();
 
@@ -118,7 +112,6 @@ export const tick = internalAction({
     // Closest deadline first: those are the markets about to stop taking positions.
     for (const m of markets.sort((a, b) => a.deadline - b.deadline)) {
       const cfg = registry.chains[m.chain];
-      const wallets = walletsOf[m.chain];
       const full = await ctx.runQuery(internal.arc.marketWithPositions, { chain: m.chain, kind: m.kind, marketId: m.marketId });
       if (!full) continue;
       const claim = asCouncilClaim(m, full.positions);
@@ -146,7 +139,7 @@ export const tick = internalAction({
           }
           const bal = `${m.chain}:${me}`;
           if (!balances.has(bal)) balances.set(bal, await walletUsdcWei(cfg, wallet.address));
-          if (cfg.gas.symbol !== "USDC" && !hasGas.has(bal)) hasGas.set(bal, (await walletGasWei(cfg, wallet.address)) > 0n);
+          if (!hasGas.has(bal)) hasGas.set(bal, (await walletGasWei(cfg, wallet.address)) > 0n);
           if (hasGas.get(bal) === false) {
             await record({ outcome: "abstained", rationale: `${persona.displayName} has no ${cfg.gas.symbol} for gas on ${cfg.label}.`, confidence: decision.confidence, until: Date.now() + REEVAL_MS });
             continue;
@@ -173,9 +166,7 @@ export const tick = internalAction({
           }
           const wei = floorToChain(cfg, unitsToWei(stake));
           const from = { walletId: wallet.id, address: wallet.address };
-          const txHash = circleSignsOnly(cfg.id, cfg.network)
-            ? await circleSignedStake(cfg, from, { kind: m.kind, marketId: m.marketId, side: 2, wei })
-            : await circleStake(cfg, from, { kind: m.kind, marketId: m.marketId, side: 2, wei });
+          const txHash = await circleStake(cfg, from, { kind: m.kind, marketId: m.marketId, side: 2, wei });
           balances.set(bal, balances.get(bal)! - wei);
           inMarket.add(me);
           staked.add(m.chain);

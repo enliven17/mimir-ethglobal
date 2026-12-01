@@ -1,7 +1,6 @@
 "use node";
 
-// The oracle as a Convex cron step, one pass per enabled market chain (lib/chains/registry.ts).
-// Each tick, per chain, from the index (arc.oracleWork):
+// The oracle as a Convex cron step on Hedera (lib/chains/registry.ts). Each tick, from the index (arc.oracleWork):
 //   decide   past-deadline markets: agents/oracle/decide.ts (resolver spec, deadline prices, evidence + LLM, tiers),
 //            then propose on chain with evidenceHash = sha256(audit bundle); the bundle is kept in arcVerdicts
 //   finalize proposals whose dispute window has closed
@@ -27,7 +26,7 @@ import { lateStakes, lateStakeSummary, settlementCutoff } from "../lib/late-stak
 import { sealBundle, type VerdictBundle } from "../lib/verdict-bundle";
 import type { OnchainClaim } from "../lib/market-claim";
 import { chainTransport, viemChainOf } from "../lib/chains/client";
-import { houseAddresses, oracleKeyFor } from "../lib/chains/house";
+import { houseAddresses, oracleKey } from "../lib/chains/house";
 import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
 
 const V3 = parseAbi([
@@ -81,16 +80,17 @@ function asClaim(cfg: MarketChain, m: Market, positions: Position[]): OnchainCla
 
 function setup(cfg: MarketChain) {
   const e = process.env;
-  const key = oracleKeyFor(cfg.id, e);
+  const key = oracleKey(e);
   if (!key) return null;
-  const mimirV3 = cfg.contracts.mimirV3 as Hex;
+  // Empty when VS duels are not deployed: then no VS row is ever indexed, and the VS contract counts as paused below.
+  const mimirV3 = (cfg.contracts.mimirV3 ?? "") as Hex;
   const mimirPool = cfg.contracts.mimirPool as Hex;
   const chain = viemChainOf(cfg);
   const account = privateKeyToAccount(key);
   const pub = createPublicClient({ chain, transport: chainTransport(cfg) });
   const wallet = createWalletClient({ account, chain, transport: chainTransport(cfg) });
   // Operator addresses: markets they hold a position in settle on firm verdicts only (decide.ts). The council's and
-  // the market creator's Circle wallets (on every chain) are ours too, so a market baiting them is held to the same bar.
+  // the market creator's Circle wallets are ours too, so a market baiting them is held to the same bar.
   const house = new Set(
     [account.address, ...houseAddresses(e), ...(e.ARC_HOUSE_ADDRESSES ?? "").split(",")].map((s) => s.trim().toLowerCase()).filter(Boolean),
   );
@@ -146,7 +146,8 @@ async function settleChain(ctx: ActionCtx, s: Setup): Promise<void> {
     // Unreadable counts as paused: a revert would only burn the retry budget.
     const isPaused = (address: Hex, abi: typeof V3 | typeof POOL) =>
       s.pub.readContract({ address, abi, functionName: "paused" } as Parameters<Setup["pub"]["readContract"]>[0]).then(Boolean, () => true);
-    const [vsPaused, poolPaused] = await Promise.all([isPaused(s.mimirV3, V3), isPaused(s.mimirPool, POOL)]);
+    // No VS contract on this network: nothing there to settle, so it counts as paused.
+    const [vsPaused, poolPaused] = await Promise.all([s.mimirV3 ? isPaused(s.mimirV3, V3) : true, isPaused(s.mimirPool, POOL)]);
     const work = await ctx.runQuery(internal.arc.oracleWork, { chain: c, now, vsPaused, poolPaused });
     const paused = (kind: "vs" | "pool") => (kind === "vs" ? vsPaused : poolPaused);
     if (vsPaused || poolPaused) console.log(`[oracle] ${c} paused: vs=${vsPaused} pool=${poolPaused}; proposals, finalizations and contested winner payouts skipped there`);

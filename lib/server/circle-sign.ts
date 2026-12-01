@@ -1,8 +1,8 @@
 /**
- * Market calls from Circle wallets on chains where Circle only signs (generic EVM / EVM-TESTNET: BNB Chain). Circle
- * has no contractExecution there, so each call is: build the tx here (nonce, gas, fee from the chain's RPC) → Circle
- * signs it (POST /developer/sign/transaction, lib/server/circle-w3s.ts) → we broadcast it (eth_sendRawTransaction)
- * and wait for the receipt. The key stays with Circle. Gas is paid in the chain's gas token (BNB) from the same wallet.
+ * Transactions from Circle wallets on Hedera, where Circle only signs (its generic EVM / EVM-TESTNET chain). Circle
+ * has no contractExecution or transfer there, so each call is: build the tx here (nonce, gas, fee from the Hedera
+ * relay) → Circle signs it (POST /developer/sign/transaction, lib/server/circle-w3s.ts) → we broadcast it
+ * (eth_sendRawTransaction) and wait for the receipt. The key stays with Circle. Gas is HBAR from the same wallet.
  *
  * Calls are sequential per wallet (approve is mined before the stake is built), so the "pending" nonce is enough; two
  * callers signing for the same wallet at once would collide on the nonce and one would fail.
@@ -11,8 +11,7 @@
 import { formatEther, type Address, type Hex } from "viem";
 
 import type { ArcCall } from "../arc/session";
-import { actionCalls, actionContract, type MarketAction } from "../chains/calls";
-import { chainPublicClient, usdcAllowanceWei } from "../chains/client";
+import { chainPublicClient } from "../chains/client";
 import type { MarketChain } from "../chains/registry";
 import { signTransaction } from "./circle-w3s";
 
@@ -78,22 +77,5 @@ export async function circleSignAndSend(chain: MarketChain, w: { walletId: strin
   const hash = await pub.sendRawTransaction({ serializedTransaction: signedTxHex(signed) });
   const rc = await pub.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS });
   if (rc.status !== "success") throw new Error(`tx reverted on ${chain.label}: ${hash}`);
-  return hash;
-}
-
-/**
- * Stake `wei` (gross, index units) from a signing-only Circle wallet: approve exactly `wei` when the allowance falls
- * short, then the VS challenge (side B) or the pool stake. Same calls as circleStake on Base. Returns the stake's hash.
- */
-export async function circleSignedStake(
-  chain: MarketChain,
-  w: { walletId: string; address: string },
-  a: { kind: "vs" | "pool"; marketId: number; side: 1 | 2; wei: bigint; referrer?: Address },
-): Promise<Hex> {
-  const action: MarketAction = { type: "stake", kind: a.kind, marketId: a.marketId, stake: a.wei, side: a.side, referrer: a.referrer };
-  const allowance = await usdcAllowanceWei(chain, w.address as Address, actionContract(chain, action));
-  let hash: Hex | null = null;
-  for (const call of actionCalls(chain, action, allowance)) hash = await circleSignAndSend(chain, w, call);
-  if (!hash) throw new Error("no call to send");
   return hash;
 }

@@ -1,6 +1,6 @@
 /**
- * A market chain as a viem chain, its RPC transport (the configured URLs in order) and a read-only client. viem core
- * only. Also the USDC balance read in index units (18 dp), whatever the chain.
+ * Hedera as a viem chain, its RPC transport (the configured URLs in order) and a read-only client. viem core only.
+ * Also the USDC balance read in index units (18 dp).
  */
 import { createPublicClient, defineChain, fallback, http, parseAbi, type Address, type HttpTransportConfig, type PublicClient, type Transport } from "viem";
 
@@ -58,26 +58,21 @@ export const ERC20_ABI = parseAbi([
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
   "function transfer(address to, uint256 amount) returns (bool)",
-  "function nonces(address owner) view returns (uint256)",
-  "function name() view returns (string)",
-  "function version() view returns (string)",
 ]);
 
-/** USDC held, in index units: the native balance on Arc, the ERC-20 balance scaled up on Base. */
+/** USDC held, in index units: the ERC-20 facade's balance, scaled up from 6 dp. */
 export async function usdcBalanceWei(c: MarketChain, address: Address, client: PublicClient = chainPublicClient(c)): Promise<bigint> {
-  if (c.usdc.kind === "native") return client.getBalance({ address });
   const raw = await client.readContract({ address: c.usdc.address, abi: ERC20_ABI, functionName: "balanceOf", args: [address] });
   return toIndexUnits(c, raw);
 }
 
-/** The gas token held (ETH on Base, USDC on Arc), in wei (18 dp both). */
+/** HBAR held for gas, in the relay's 18-dp weibars. */
 export async function gasBalanceWei(c: MarketChain, address: Address, client: PublicClient = chainPublicClient(c)): Promise<bigint> {
   return client.getBalance({ address });
 }
 
-/** The USDC allowance `owner` gave `spender`, in index units (Arc: unlimited, nothing to approve). */
+/** The USDC allowance `owner` gave `spender`, in index units. */
 export async function usdcAllowanceWei(c: MarketChain, owner: Address, spender: Address, client: PublicClient = chainPublicClient(c)): Promise<bigint> {
-  if (c.usdc.kind === "native") return 2n ** 255n;
   const raw = await client.readContract({ address: c.usdc.address, abi: ERC20_ABI, functionName: "allowance", args: [owner, spender] });
   return toIndexUnits(c, raw);
 }

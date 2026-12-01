@@ -4,15 +4,15 @@
 // TELEGRAM_ADMIN_IDS chat; the admin must have sent /start to the bot once). Each problem is sent once per its quiet period.
 // Watches: a live proposal that is not our oracle's verdict (a stolen oracle key), a participant's dispute (the Safe must
 // rule), a paused contract or a changed/queued role, the oracle and creator running low on USDC, a stopped job, a market
-// the oracle keeps failing on. Rules: lib/arc/watch.ts. One pass per enabled market chain (lib/chains/registry.ts); on
-// Base the oracle and the house creator pay gas in ETH, so that is what "low" checks there.
+// the oracle keeps failing on. Rules: lib/arc/watch.ts. On Hedera the oracle and the house creator pay gas in HBAR, so
+// that is what "low" checks.
 import { formatEther, parseAbi, type Address } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 import { chainPublicClient } from "../lib/chains/client";
-import { houseCreatorWallet, oracleKey, oracleKeyFor, oracleKeyWarnings } from "../lib/chains/house";
+import { houseCreatorWallet, oracleKey } from "../lib/chains/house";
 import { serverMarketChains } from "../lib/chains/registry";
 import { proposalProblem, roleProblems, type Problem } from "../lib/arc/watch";
 
@@ -31,9 +31,9 @@ const MARKET = parseAbi([
 ]);
 const FEES = parseAbi(["function owner() view returns (address)", "function pendingOwner() view returns (address)", "function pendingSigner() view returns (address)"]);
 // How long a job may be silent before it counts as stopped (its cron interval plus slack).
-const STALE_MS: Record<string, number> = { "arc-sync": 30 * 60_000, "base-sync": 30 * 60_000, "bsc-sync": 10 * 60_000, "arc-oracle": 20 * 60_000, "arc-creator": 5 * HOUR };
-/** Low-balance floors for the gas token (USDC on Arc, ETH on Base, BNB on BSC). */
-const LOW_GAS = { arc: { oracle: 0.5, creator: 0.3 }, base: { oracle: 0.003, creator: 0.002 }, bsc: { oracle: 0.01, creator: 0.005 } } as const;
+const STALE_MS: Record<string, number> = { "hedera-sync": 10 * 60_000, "arc-oracle": 20 * 60_000, "arc-creator": 5 * HOUR };
+/** Low-balance floors for HBAR, the gas token. */
+const LOW_GAS = { oracle: 5, creator: 2 } as const;
 
 async function sendTelegram(text: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
@@ -71,10 +71,10 @@ export const tick = internalAction({
 
     for (const chainId of registry.enabled) {
       const cfg = registry.chains[chainId];
-      const mimirV3 = cfg.contracts.mimirV3 as Address;
+      const mimirV3 = cfg.contracts.mimirV3;
       const mimirPool = cfg.contracts.mimirPool as Address;
       const fees = cfg.contracts.mimirFees ?? undefined;
-      const key = oracleKeyFor(chainId, e);
+      const key = oracleKey(e);
       if (!key) continue;
       const oracle = privateKeyToAccount(key).address;
       const client = chainPublicClient(cfg);
@@ -85,7 +85,8 @@ export const tick = internalAction({
 
       try {
         // 1. Roles and pause on every contract.
-        for (const [name, address] of [["MimirV3", mimirV3], ["MimirPool", mimirPool]] as const) {
+        const markets: Array<[string, Address]> = mimirV3 ? [["MimirV3", mimirV3], ["MimirPool", mimirPool]] : [["MimirPool", mimirPool]];
+        for (const [name, address] of markets) {
           const read = (functionName: string) => client.readContract({ address, abi: MARKET, functionName } as never) as Promise<unknown>;
           const [owner, arbiter, orc, paused, feeRecipient, pOwner, pOracle, pFee] = await Promise.all(
             ["owner", "arbiter", "oracle", "paused", "feeRecipient", "pendingOwner", "pendingOracle", "pendingFeeRecipient"].map(read),
@@ -110,7 +111,7 @@ export const tick = internalAction({
         const snap = await ctx.runQuery(internal.arcWatchDb.snapshot, { chain: chainId, now });
         for (const p of snap.proposed) {
           const [side, proposedAt] =
-            p.kind === "vs"
+            p.kind === "vs" && mimirV3
               ? await client.readContract({ address: mimirV3, abi: MARKET, functionName: "proposals", args: [BigInt(p.marketId)] }).then((r) => [Number(r[0]), Number(r[2])])
               : await client.readContract({ address: mimirPool, abi: MARKET, functionName: "getProposal", args: [BigInt(p.marketId)] }).then((r) => [Number(r[0]), Number(r[1])]);
           if (now - proposedAt < 180) continue;
@@ -138,8 +139,8 @@ export const tick = internalAction({
           if (h && Date.now() - h.at > stale) problems.push({ key: `stale:${name}`, ttlMs: 2 * HOUR, text: `⚠️ Job ${name} last ran ${Math.round((Date.now() - h.at) / 60_000)} min ago.` });
         }
 
-        // 6. Gas money: USDC on Arc, ETH on Base.
-        for (const [who, address, min] of [["Oracle", oracle, LOW_GAS[chainId].oracle], ["Market creator", houseCreatorWallet(chainId, e)?.address, LOW_GAS[chainId].creator]] as const) {
+        // 6. Gas money: HBAR.
+        for (const [who, address, min] of [["Oracle", oracle, LOW_GAS.oracle], ["Market creator", houseCreatorWallet(chainId, e)?.address, LOW_GAS.creator]] as const) {
           if (!address) continue;
           const bal = Number(formatEther(await client.getBalance({ address: address as Address })));
           if (bal < min) local.push({ key: `low:${address}`, ttlMs: 12 * HOUR, text: `🪫 ${who} ${address} has ${bal.toFixed(4)} ${cfg.gas.symbol} (under ${min}). Top it up.` });
@@ -147,13 +148,11 @@ export const tick = internalAction({
       } catch (err) {
         local.push({ key: "watch-error", ttlMs: HOUR, text: `⚠️ The watchdog could not finish its checks: ${err instanceof Error ? err.message.slice(0, 300) : String(err)}` });
       }
-      // Keys and texts name the chain: the same market id exists on both.
+      // Keys and texts name the chain.
       problems.push(...local.map((p) => ({ ...p, key: `${chainId}:${p.key}`, text: `${on}${p.text}` })));
     }
 
-    // One oracle key signs on every chain (lib/chains/house.ts): say when the env is set the old way.
-    for (const w of oracleKeyWarnings(e)) problems.push({ key: `oracle-key:${w.slice(0, 40)}`, ttlMs: 24 * HOUR, text: `⚠️ ${w}` });
-    if (registry.enabled.length && !oracleKey(e)) problems.push({ key: "oracle-key:none", ttlMs: 12 * HOUR, text: "⚠️ No ORACLE_KEY: nothing is settled on any chain." });
+    if (registry.enabled.length && !oracleKey(e)) problems.push({ key: "oracle-key:none", ttlMs: 12 * HOUR, text: "⚠️ No ORACLE_KEY: nothing is settled." });
 
     const seen = new Set<string>();
     for (const p of problems) {

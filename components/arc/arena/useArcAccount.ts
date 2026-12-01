@@ -65,7 +65,6 @@ export function useArcAccount(chain: MarketChainId = MARKET_CHAINS.defaultChain)
       return sendMarketAction(cfg, session, action, {
         allowance: (owner, spender) => usdcAllowanceWei(cfg, owner, spender),
         gasBalance: (owner) => gasBalanceWei(cfg, owner),
-        simulate: async ({ from, to, data }) => { await chainPublicClient(cfg).call({ account: from, to, data }); },
       });
     },
     [session, address, cfg],
