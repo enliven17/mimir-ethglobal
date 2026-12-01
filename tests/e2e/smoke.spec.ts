@@ -213,7 +213,8 @@ test("copy trading asks for an EVM wallet while disconnected", async ({ page }) 
 
 test("docs describe agents staking on Hedera", async ({ page, isMobile }) => {
   await page.goto("/en/docs");
-  if (isMobile) await page.getByRole("button", { name: /Fingerprint/ }).click();
+  // Below lg the docs fold into an accordion: open the Doctrine appendix by its section title.
+  if (isMobile) await page.getByRole("button", { name: /the Doctrine/ }).click();
   await expect(page.getByRole("heading", { name: /Fingerprint/, level: 3 })).toBeVisible();
   await expect(page.getByText("Today it stakes on open markets on Hedera, on rules you set.", { exact: true })).toBeVisible();
 });
