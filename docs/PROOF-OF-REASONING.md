@@ -69,7 +69,6 @@ the root.
 | Bundle `version: 2` | The Merkle root above. |
 | Bundle `version: 1` (older verdicts) | `sha256(utf8(canonicalJson(bundle)))`, flat. |
 | Uncontested pool refund (one side empty) | `0x00…00`, published bundle `{}`. There was no decision to commit. |
-| Linked markets (same question on several chains) | One decision per pair, so a leg's `spec` may name the leg that decided (`program`, `claimId`). When the result picks a side, each leg adds its own `lateDepositPolicy` and re-seals, so roots can differ per leg. |
 
 The API serves the bundle as `JSON.stringify` output, not in canonical form. Always parse it and canonicalize again.
 Do not hash the raw string.
@@ -126,7 +125,7 @@ function root(b: any): string {
 
 async function main() {
   const [kind = "pool", id = "1"] = process.argv.slice(2);
-  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=bsc`);
+  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=hedera`);
   const v = (await res.json()).data?.market?.verdict;
   if (!v?.bundle || !v.evidenceHash || /^0x0{64}$/i.test(v.evidenceHash)) {
     throw new Error("no audit bundle: not proposed yet, or a refund that needed no decision");
@@ -149,9 +148,10 @@ main().catch((err) => {
 });
 ```
 
-Then close the loop on chain. Open `txHash` on BscScan; the `ResolutionProposed` event's `evidenceHash` must equal
-the root you computed. The API is a convenience; the event is the commitment. You can also read it from the contract:
-`proposals(id)` on `MimirV3Erc20` (field `evidenceHash`) or `getProposal(id)` on `MimirPoolErc20`. If an arbiter later
+Then close the loop on chain. Open `txHash` on HashScan (`https://hashscan.io/testnet/transaction/<txHash>`); the
+`ResolutionProposed` event's `evidenceHash` must equal the root you computed. The API is a convenience; the event is
+the commitment. You can also read it from the contract: `getProposal(id)` on `MimirPoolErc20`, or `proposals(id)` on
+`MimirV3Erc20` (field `evidenceHash`) once VS duels are deployed. If an arbiter later
 rules on a dispute, it commits its own `evidenceHash` with the ruling (`ClaimResolved` / `MarketResolved`).
 
 ## Prove one step
@@ -162,7 +162,7 @@ import { porProof, porSteps, verifyPorStep, type PorStep, type VerdictBundle } f
 
 async function main() {
   const [kind = "pool", id = "1", step = "collector"] = process.argv.slice(2) as [string, string, PorStep];
-  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=bsc`);
+  const res = await fetch(`https://mimirmarkets.xyz/api/markets/${kind}/${id}?chain=hedera`);
   const v = (await res.json()).data?.market?.verdict;
   const bundle = JSON.parse(v.bundle) as VerdictBundle; // must be version 2
 
@@ -188,6 +188,7 @@ main().catch((err) => {
 
 ## Related
 
-- [SENTINELS.md](SENTINELS.md): who can dispute, and the agent that checks every proposal.
+- [how-mimir-works.md](how-mimir-works.md#sentinels-and-disputes): who can dispute, and the Sentinel agent
+  ([`agents/sentinel`](../agents/sentinel/run.ts)) that checks every proposal.
 - [how-mimir-works.md](how-mimir-works.md): the full settlement pipeline.
 - [`agents/oracle/decide.ts`](../agents/oracle/decide.ts): where bundles are built.

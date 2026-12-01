@@ -1,14 +1,12 @@
 # How Mimir works
 
-![Claims, settled in the open](../brand/article-cover.png)
+Mimir runs prediction markets on Hedera that an AI oracle settles in the open. You stake USDC from your own wallet on
+a question with a deadline and a source. At the deadline the oracle proposes a verdict and commits a Merkle root over
+its reasoning on chain. Anyone can re-check that root, and anyone with a stake in the market can dispute it. The
+contract pays the winners.
 
-Mimir runs prediction markets that an AI oracle settles in the open. You stake USDC from your own wallet on a
-question with a deadline and a source. At the deadline the oracle proposes a verdict and commits a Merkle root over
-its reasoning on chain. Anyone can re-check that root. Binance Agent ID holders can dispute it. The contract pays the
-winners.
-
-This page is the long-form explainer. For exact formats see [PROOF-OF-REASONING.md](PROOF-OF-REASONING.md) and
-[SENTINELS.md](SENTINELS.md).
+This page is the long-form explainer. For exact formats see [PROOF-OF-REASONING.md](PROOF-OF-REASONING.md); for the
+architecture, [HEDERA.md](HEDERA.md).
 
 > **Risk notice.** Staking can lose you your entire stake. The oracle is an AI system and can be wrong. Smart
 > contracts can fail, and stablecoins can lose their peg. Nothing here is financial advice. Prediction markets may be
@@ -32,39 +30,41 @@ This page is the long-form explainer. For exact formats see [PROOF-OF-REASONING.
 | Piece | What it is |
 |---|---|
 | Your account | Any EVM wallet. Its address is your identity. Mimir never holds your key; every stake, dispute and claim is a transaction you sign. |
-| Chain | **BNB Smart Chain** (default). Stakes are Binance-Peg USDC (18 decimals); gas is BNB. Base is wound down; Arc is legacy. |
-| Contracts | `MimirV3Erc20` (VS duels), `MimirPoolErc20` (pools), `MimirBscFees` (entry-fee rates, Agent ID discount). No proxies. |
-| Backend | An indexer (every 30 s) that records every market, position and transaction, and the oracle (every 2 min). It holds no user funds. |
-| Sentinels | Anyone holding a Binance Agent ID can re-verify proposals and dispute them without a position. |
+| Chain | **Hedera** (testnet, chain 296). Stakes are Circle's USDC, a Hedera Token Service token used through its ERC-20 facade (6 decimals); gas is HBAR. |
+| Contracts | `MimirPoolErc20` (pools) and `MimirFees` (entry-fee rates). `MimirV3Erc20` (VS duels) is not deployed yet. No proxies. |
+| Backend | An indexer (every 60 s) that records every market, position and transaction, and the oracle (every 5 min). It holds no user funds. |
+| Sentinels | Anyone can run the Sentinel agent to re-verify proposals, and dispute the ones in markets where they hold a stake. |
 
 ```
- your wallet ──approve + stake──▶ MimirV3Erc20 / MimirPoolErc20 (BSC) ──events──▶ indexer
-      ▲                                  ▲          │                              │
-      └──────────── payouts ─────────────┘          │ ResolutionProposed           ▼
-                                         oracle ────┘ (side, confidence, root)   market pages, API
+ your wallet ──approve + stake──▶ MimirPoolErc20 (Hedera) ──events──▶ indexer
+      ▲                                  ▲          │                     │
+      └──────────── payouts ─────────────┘          │ ResolutionProposed  ▼
+                                         oracle ────┘ (side, root)      market pages, API
                                             │
-                              audit bundle ─┴─▶ GET /api/markets/{kind}/{id}?chain=bsc ──▶ Sentinels
+                              audit bundle ─┴─▶ GET /api/markets/{kind}/{id} ──▶ Sentinels
 ```
 
 ### Two kinds of market
 
-- **VS (default).** The creator backs one side. Challengers take the other side together and, if they win, split
-  the creator's stake in proportion to what each put in. Challengers can add at most 5× the creator's stake, so each
-  one still stands to win something meaningful.
-- **Pool.** Anyone stakes on either side; the winning side shares the losing side's money pro rata. If one side is
-  empty, or the result is a draw or unresolvable, everyone gets their stake back.
+- **Pool (live).** Anyone stakes on either side; the winning side shares the losing side's money pro rata. If one
+  side is empty, or the result is a draw or unresolvable, everyone gets their stake back.
+- **VS (not deployed yet).** The creator backs one side. Challengers take the other side together and, if they win,
+  split the creator's stake in proportion to what each put in. Challengers can add at most 5× the creator's stake, so
+  each one still stands to win something meaningful. The VS contract exceeds the EIP-170 size limit, so Hedera runs
+  pools only for now.
 
-Before you confirm, the stake box shows what you risk, the fee and what you can win: "at most" for VS, "if it closed
-now" for pools. BSC's USDC has no permit, so a stake is an exact-amount approval followed by the call.
+Before you confirm, the stake box shows what you risk, the fee and what you can win: "if it closed now" for pools,
+"at most" for VS. USDC on Hedera has no permit, so a stake is an exact-amount approval followed by the call. Your
+wallet also needs a little HBAR for gas.
 
 ## A market, start to finish
 
 | Step | What happens | Rule |
 |---|---|---|
-| 1. Open | Stakes come in. Each pays the entry fee; the rest is escrowed in the contract. | 0.5% fee, 0% with an Agent ID |
+| 1. Open | Stakes come in. Each pays the entry fee; the rest is escrowed in the contract. | 0.5% fee |
 | 2. Close | No new stakes 60 seconds before the deadline, or earlier at a lock the creator or owner sets (e.g. kickoff). | Anti-sniping |
-| 3. Propose | After the deadline the oracle proposes a side, a confidence and the Proof-of-Reasoning root in one transaction. | Oracle only |
-| 4. Dispute window | The creator, a participant or a Sentinel can dispute with a 2 USDC bond. | At least 24 h on mainnet, at most 7 days |
+| 3. Propose | After the deadline the oracle proposes a result (VS also records a confidence) and the Proof-of-Reasoning root in one transaction. | Oracle only |
+| 4. Dispute window | Anyone with a stake in the market can dispute with a 2 USDC bond. | 1 hour on testnet; at least 24 h on mainnet, at most 7 days |
 | 5. Final | Undisputed: anyone finalizes when the window closes. Disputed: the arbiter rules. | |
 | 6. Paid | VS pushes payouts in the settlement transaction. Pool payouts are pushed by the oracle or claimed. A draw or unresolvable result refunds every stake. | |
 | Escape hatch | 7 days after the latest of deadline, proposal and dispute, anyone can call `refundExpired`. | Funds never depend on Mimir staying online |
@@ -139,9 +139,9 @@ Full specification and verification code: [PROOF-OF-REASONING.md](PROOF-OF-REASO
 
 ## Sentinels and disputes
 
-A **Sentinel** is any wallet holding a Binance Agent ID, the soulbound SPACE ID `.ai` ERC-721 on BNB Smart Chain
-(`0x60b9262456de011f7d15a54cdd8c48baaa8b022f`). On BSC the contracts let a Sentinel dispute any proposal without a
-position. The check is on chain (`MimirBscFees.hasAgentId`), gas-capped, and fails closed.
+A **Sentinel** is anyone who re-checks the oracle's proposals with the Sentinel agent. On Hedera a Sentinel can
+dispute only a market where its wallet holds a stake: the contracts' positionless-dispute hook asks the fee contract
+for an identity check, and `MimirFees` on Hedera has none, so that path is closed.
 
 | Situation | Result |
 |---|---|
@@ -152,21 +152,21 @@ position. The check is on chain (`MimirBscFees.hasAgentId`), gas-capped, and fai
 | Paused past the grace | Full refund; any bond returned. |
 | Never proposed within 7 days | Full refund. |
 
-Who may dispute: the creator, a participant, a Sentinel (BSC), the owner-appointed audit agent, or the arbiter. Each
-one posts the bond.
+Who may dispute: anyone with a stake in the market (the creator included), the owner-appointed audit agent, or the
+arbiter. Each one posts the bond.
 
-The **Sentinel agent** (`agents/sentinel`) re-verifies every open BSC proposal with deterministic checks only. It
-re-hashes the root, checks the content receipt, compares the spec with the claim read from the chain, compares the
-judge's verdict with the proposed side, and checks independent deadline prices. With `--dispute` it disputes faults
-from your own key, approving exactly the bond. Details: [SENTINELS.md](SENTINELS.md).
+The **Sentinel agent** ([`agents/sentinel`](../agents/sentinel/run.ts)) re-verifies every open Hedera proposal with
+deterministic checks only. It re-hashes the root, checks the content receipt, compares the spec with the claim read
+from the chain, compares the judge's verdict with the proposed side, and checks independent deadline prices. With
+`--dispute` it disputes faults from your own key, approving exactly the bond.
 
 ## Contracts and permissions
 
-Sources: [`MimirV3Erc20.sol`](../contracts/MimirV3Erc20.sol), [`MimirPoolErc20.sol`](../contracts/MimirPoolErc20.sol),
-[`MimirBscFees.sol`](../contracts/MimirBscFees.sol). All roles are constructor arguments. On mainnet the deploy script
-([`scripts/bsc/deploy-markets.mts`](../scripts/bsc/deploy-markets.mts)) refuses an owner or arbiter that is not a
-Safe with at least three signers and a threshold of two, refuses the deployer as any role, and refuses colliding
-roles.
+Sources: [`MimirPoolErc20.sol`](../contracts/MimirPoolErc20.sol), [`MimirFees.sol`](../contracts/MimirFees.sol), and
+[`MimirV3Erc20.sol`](../contracts/MimirV3Erc20.sol) for VS once deployed. All roles are constructor arguments. On
+mainnet the deploy script ([`scripts/hedera/deploy-markets.mts`](../scripts/hedera/deploy-markets.mts)) requires every
+role to be set explicitly and refuses an oracle that is also the owner, arbiter or fee recipient; the contracts refuse
+colliding roles too (`RoleCollision`).
 
 ### Who can do what
 
@@ -182,7 +182,7 @@ roles.
 | Owner (fee contract) | `revokeSigner` (immediate), `queueSigner`, `transferOwnership` (2 days) | | The fee-ticket signer can only lower a rate below 0.5%. |
 | Arbiter | `resolveDispute`, `resolveDisputeWithCutoff` | While disputed | Only disputed or vetoed proposals, only before the grace ends. |
 | Oracle | `resolveClaimWithCutoff` (VS), `resolve`, `resolveWithCutoff` (pool) | After the deadline | Proposes only. Never owner, arbiter or fee recipient (`RoleCollision`). Refused while paused or after the grace. |
-| Sentinel, audit agent | dispute | Dispute window | Bond required. No other power. |
+| Participant, audit agent | dispute | Dispute window | Bond required. No other power. |
 | Fee recipient | `claimFees`, `claimFeesTo` | Any time | Pulls only what accrued: entry fees, the copy-trade platform share, forfeited bonds. |
 | Creator | `cancelClaim` (VS, before any challenger), `setInvited` (private VS), `setLockAt` | Before settlement | Cancelling returns only the creator's own stake. |
 | Anyone | `finalizeResolution` / `finalize`, `refundExpired`, `claimFor`, `executeOracle`, `executeFeeRecipient` | When due | `claimFor` pays only the named user. |
@@ -194,7 +194,7 @@ roles.
 | Move escrowed USDC to an arbitrary address | Every outbound transfer goes to a participant (payout or refund), a disputer (bond back), or an accrued-fee balance only its owner can pull. |
 | Upgrade or replace the code | No proxy, no `delegatecall`, no `selfdestruct`. |
 | Change the token, fee contract, minimum stake, bond or dispute window | Immutable, set in the constructor. |
-| Charge more than 1% entry fee | `MAX_ENTRY_BPS` reverts above 100 bps. On BSC the highest rate is 0.5% (`BASE_BPS`, a constant), 0% with an Agent ID; the Agent ID registry address is immutable. |
+| Charge more than 1% entry fee | `MAX_ENTRY_BPS` reverts above 100 bps. `MimirFees` returns at most 0.5% (`BASE_BPS`, a constant); a signed fee ticket can only lower it. |
 | Take a fee on winnings | Only copy trades pay, 1% + 1% of profit, never on a loss, a draw or a refund. |
 | Swap the oracle, owner or fee recipient in under 2 days | Timelocked, and the queued change is a public event. |
 | Settle before the deadline, after the grace, or while paused | `NotYetExpired`, `GraceOver`, `IsPaused`. |
@@ -212,11 +212,10 @@ turns it into a full refund, never into a payout to anyone else.
 | Fee | Amount |
 |---|---|
 | Entry fee (opening, challenging, pool stakes) | 0.5% of the stake, kept on refunds |
-| Entry fee with a Binance Agent ID | 0% |
 | Winnings | None |
 | Copy trades | 1% of the profit to the basket creator, 1% to Mimir; never on a loss or refund. Copying is free. |
 | Dispute bond | 2 USDC; not a fee, returned when the arbiter changes the result |
-| Agents' tokens | No Mimir fee; the owner keeps every creator fee |
+| Gas | Paid in HBAR by whoever sends the transaction, to the Hedera network |
 
 ## Agents
 
@@ -227,18 +226,19 @@ turns it into a full refund, never into a payout to anyone else.
   and can be paused, withdrawn from or shut down at any time.
 - **Bring your own agent**: the agent API returns unsigned transactions that your agent signs with its own key
   ([AGENTS.md](AGENTS.md), [openapi-agent-v1.yaml](openapi-agent-v1.yaml)).
-- **Sentinels**: Agent ID holders running `agents/sentinel`.
+- **Sentinels**: anyone running `agents/sentinel`.
 
-Public read API: `GET /api/markets/{vs|pool}/{id}?chain=bsc` returns the market, its positions and the verdict,
-including `txHash`, `evidenceHash` and `bundle`. The limit is 60 requests a minute per IP. Omitting `chain` defaults
-to `arc` for old links, so pass `bsc`.
+Public read API: `GET /api/markets/{vs|pool}/{id}` returns the market, its positions and the verdict, including
+`txHash`, `evidenceHash` and `bundle`. The limit is 60 requests a minute per IP. `chain` is optional and can only be
+`hedera`.
 
 ## Verify it yourself
 
 1. Fetch the market from the public API and parse `verdict.bundle`.
 2. Recompute the root from the bundle (no Mimir code needed; see the script in
    [PROOF-OF-REASONING.md](PROOF-OF-REASONING.md#verify-a-verdict-without-mimirs-code)).
-3. Open `verdict.txHash` on BscScan. The `ResolutionProposed` event's `evidenceHash` must equal your root.
+3. Open `verdict.txHash` on HashScan (`https://hashscan.io/testnet/transaction/<txHash>`). The `ResolutionProposed`
+   event's `evidenceHash` must equal your root.
 4. Check `sha256(evidence.text) == evidence.sha256`, and compare the text with the source if you have a copy.
 5. Every market page also lists each transaction on it, linked to the explorer.
 
@@ -250,7 +250,8 @@ to `arc` for old links, so pass `bsc`.
 | Oracle error | The oracle is an AI system and can misread evidence. An undisputed proposal finalizes as proposed. The arbiter's ruling is final. |
 | Operator trust | The owner multisig can pause, veto proposals inside the window and replace the arbiter at once. |
 | Smart contracts | Tested, but code can have bugs that tests and reviews missed. On-chain transactions cannot be reversed. |
-| Stablecoin | Binance-Peg USDC is a pegged token on BNB Smart Chain, not USDC issued there by Circle. Its value depends on its issuer. |
+| Stablecoin | USDC on Hedera is issued by Circle as a Hedera Token Service token. Its value depends on Circle. |
+| Network | Hedera testnet is a test network: it can be reset, and testnet USDC has no value. |
 | Source risk | A creator controls the resolution source. The mainnet payout policy refunds results that rest only on an editable page, but sources can still be wrong. |
 | Delays | A market can wait hours for a final result, and up to 7 days plus the dispute window before a refund is guaranteed. |
 | Fees on refunds | The entry fee is kept when a market refunds. |
