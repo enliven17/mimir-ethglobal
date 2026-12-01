@@ -112,7 +112,12 @@ export function decideTrade(input: TraderInput, g: TraderGuardrails = DEFAULT_GU
   if (room < g.minStakeUsd) return skip("daily limit or bankroll reached");
 
   const full = kellyStake(p, side, input.pool, input.bankrollUsd, Math.min(room / g.kellyMultiplier, input.bankrollUsd * 0.99), g.feeBps);
-  const stakeUsd = Math.floor(Math.min(full * g.kellyMultiplier, room) * 100) / 100;
+  let stakeUsd = Math.floor(Math.min(full * g.kellyMultiplier, room) * 100) / 100;
+  // A thin opposite side caps the prize, not the stake: Kelly then wants almost nothing, yet the minimum still grows the
+  // bankroll (betting on an empty side wins the whole other side). Stake the minimum when it does.
+  if (stakeUsd < g.minStakeUsd && logGrowth(g.minStakeUsd, p, side, input.pool, input.bankrollUsd, g.feeBps) > Math.log(input.bankrollUsd)) {
+    stakeUsd = g.minStakeUsd;
+  }
   if (stakeUsd < g.minStakeUsd) return skip("Kelly stake under the minimum: the pool already prices this in");
 
   const expectedProfitUsd = p * payoutIfWin(stakeUsd, side, input.pool, g.feeBps) - stakeUsd;

@@ -45,3 +45,12 @@ test("a bigger stake moves the parimutuel odds: Kelly stops before the edge is g
   const s = kellyStake(0.6, 1, { a: 1, b: 1 }, 100, 99, 50);
   assert.ok(s > 0 && s < 5, `stake ${s}`);
 });
+
+test("an empty opposite side is worth the minimum stake even when Kelly wants less", () => {
+  // All 5 on A; the trader gives A 8%. Any stake on B wins the whole 5, so more stake only adds risk.
+  const d = decideTrade({ confidence: 85, bankrollUsd: 2000, spentTodayUsd: 0, probabilityA: 0.08, pool: { a: 4.975, b: 0 } });
+  if (d.action !== "stake") return assert.fail(`expected a stake, got ${d.action}: ${"reason" in d ? d.reason : ""}`);
+  assert.equal(d.side, 2);
+  assert.equal(d.stakeUsd, DEFAULT_GUARDRAILS.minStakeUsd);
+  assert.ok(d.expectedProfitUsd > 4);
+});
