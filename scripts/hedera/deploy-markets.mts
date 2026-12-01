@@ -77,9 +77,9 @@ const decimals = await pub.readContract({
 if (decimals !== 6) throw new Error(`USDC ${usdc} reports ${decimals} decimals; expected 6`);
 
 const bal = await pub.getBalance({ address: account.address });
-console.log(`${chain.name}: deployer ${account.address} (${Number(bal) / 1e18} HBAR), USDC ${chain.usdc.tokenId} (${usdc})
+console.log(`${chain.name}: deployer ${account.address} (${Number(bal) / 1e18} HBAR), ${chain.usdc.symbol} ${chain.usdc.tokenId} (${usdc})
   owner ${owner}  arbiter ${arbiter}  oracle ${oracle}  fees to ${feeTo}  fee signer ${feeSigner}
-  window ${window}s  min stake ${minStakeText} USDC`);
+  window ${window}s  min stake ${minStakeText} ${chain.usdc.symbol}`);
 
 type Artifact = { abi: Abi; bytecode: { object: Hex } };
 const art = (n: string): Artifact => JSON.parse(readFileSync(join(root, `forge-out/${n}.sol/${n}.json`), "utf8"));
