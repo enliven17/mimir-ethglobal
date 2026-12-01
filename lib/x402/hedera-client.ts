@@ -11,9 +11,10 @@ import { ExactHederaScheme } from "@x402/hedera/exact/client";
 import { decodePaymentResponseHeader, wrapFetchWithPaymentFromConfig } from "@x402/fetch";
 
 import { submitHcs } from "../hedera/hcs";
-import { marketChain } from "../chains/registry";
+import { serverMarketChains } from "../chains/registry";
 
-const chain = marketChain();
+// The server view (MIMIR_* env, falling back to NEXT_PUBLIC_*): the buyer runs in Convex, where only MIMIR_* is set.
+const chain = serverMarketChains().chains.hedera;
 const NETWORK = chain.network === "mainnet" ? "hedera:mainnet" : "hedera:testnet";
 
 export interface PaidResult<T> {

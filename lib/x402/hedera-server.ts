@@ -12,9 +12,9 @@ import { HTTPFacilitatorClient, x402ResourceServer, type RouteConfig } from "@x4
 import { ExactHederaScheme } from "@x402/hedera/exact/server";
 
 import { submitHcs } from "../hedera/hcs";
-import { marketChain } from "../chains/registry";
+import { serverMarketChains } from "../chains/registry";
 
-const chain = marketChain();
+const chain = serverMarketChains().chains.hedera;
 export const X402_NETWORK = chain.network === "mainnet" ? "hedera:mainnet" : "hedera:testnet";
 const FACILITATOR = process.env.X402_FACILITATOR_URL?.trim() || (chain.network === "mainnet" ? "https://api.blocky402.com" : "https://api.testnet.blocky402.com");
 
