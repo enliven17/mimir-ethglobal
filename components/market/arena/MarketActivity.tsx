@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * Every transaction on a market, newest first, each linked to its chain's explorer (HashScan, HashScan):
+ * Every transaction on a market, newest first, each linked to HashScan:
  * opening, stakes and challenges, the oracle's proposal, disputes, settlement
  * and payouts. Plus the oracle's verdict with its audit bundle, whose hash is
- * the evidenceHash written on chain. Transparency is the point: nothing here
- * comes from anywhere but the chain and the oracle's published record.
+ * the evidenceHash written on chain, and the same verdict's message on the
+ * oracle's Hedera Consensus Service topic. Transparency is the point: nothing
+ * here comes from anywhere but the chain and the oracle's published record.
  */
 import { useState } from "react";
 
@@ -85,6 +86,19 @@ export default function MarketActivity({ m, events, verdict }: { m: ArcMarket; e
           </p>
           <p className="m-0 text-[13px] leading-relaxed text-muted">{verdict.summary}</p>
           <p className="m-0 break-all font-mono text-[11px] text-dim">evidence hash {verdict.evidenceHash}</p>
+          {verdict.hcs ? (
+            <p className="m-0 text-[12px] text-muted">
+              Also on Hedera Consensus Service:{" "}
+              <a
+                href={`https://hashscan.io/${marketChain(m.chain ?? "hedera").network}/topic/${verdict.hcs.topicId}`}
+                target="_blank"
+                rel="noreferrer"
+                className="font-mono text-coral hover:underline"
+              >
+                topic {verdict.hcs.topicId} · message #{verdict.hcs.sequence} <ExternalMark />
+              </a>
+            </p>
+          ) : null}
           <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="w-fit text-[12px] text-coral hover:underline">
             {open ? "Hide" : "Show"} the audit bundle (sources, prices, model, adjustments)
           </button>
