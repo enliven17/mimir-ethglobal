@@ -11,7 +11,7 @@
  *
  * Node only (gRPC). Imported with relative paths by Convex "use node" actions.
  */
-import { AccountId, Client, PrivateKey, Timestamp, TopicId, TopicMessageSubmitTransaction, TransactionId } from "@hashgraph/sdk";
+import { AccountId, Client, PrivateKey, Timestamp, TopicId, TopicMessageSubmitTransaction, TransactionId } from "@hiero-ledger/sdk";
 
 export type HcsTopic = "oracle" | "agent" | "ledger";
 

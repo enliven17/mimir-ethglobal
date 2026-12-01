@@ -8,7 +8,7 @@
  */
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { AccountId, Client, PrivateKey, TokenCreateTransaction, TokenSupplyType, TokenType } from "@hashgraph/sdk";
+import { AccountId, Client, PrivateKey, TokenCreateTransaction, TokenSupplyType, TokenType } from "@hiero-ledger/sdk";
 
 import { backdatedTxId } from "../../lib/hedera/hcs";
 

@@ -7,7 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { AccountId, Client, PrivateKey, TopicCreateTransaction } from "@hashgraph/sdk";
+import { AccountId, Client, PrivateKey, TopicCreateTransaction } from "@hiero-ledger/sdk";
 
 import { backdatedTxId } from "../../lib/hedera/hcs";
 
