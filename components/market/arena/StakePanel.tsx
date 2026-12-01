@@ -15,7 +15,7 @@ import { Link } from "@/i18n/navigation";
 import { maxGrossFor, parseUsdc, poolQuote, readStakeLimits, stakeLimitBlocker, vsChallengeQuote, vsRoom, type StakeLimits } from "@/lib/market/markets";
 import { floorToChain, toIndexUnits } from "@/lib/chains/amounts";
 import { chainPublicClient } from "@/lib/chains/client";
-import { explorerUrl, marketContract } from "@/lib/chains/registry";
+import { explorerUrl, marketContract, STAKE_TOKEN } from "@/lib/chains/registry";
 import AccountGate from "./AccountGate";
 import { BTN_PRIMARY, RISK_NOTE, usd, usdFine, type ArcMarket } from "./shared";
 import type { useMarketAccount } from "./useMarketAccount";
@@ -83,7 +83,7 @@ export default function StakePanel({
   else if (restricted && invitation.allowed === null) blocker = "Checking this wallet's approval…";
   else if (restricted && !invitation.allowed) blocker = "The creator has not approved this wallet to join this private claim.";
   else if (room === 0n) blocker = "This market is full: challengers can stake at most 5× the creator's stake.";
-  else if (stake === null) blocker = "Enter an amount in USDC.";
+  else if (stake === null) blocker = `Enter an amount in ${STAKE_TOKEN}.`;
   else if (stake < MIN_STAKE_WEI) blocker = `The minimum stake is ${usd(MIN_STAKE_WEI)}.`;
   else if (room !== null && stake > room) blocker = `At most ${usd(room)} more fits in this market.`;
   else if (limits) {
@@ -129,7 +129,7 @@ export default function StakePanel({
         )}
 
         <label className="grid gap-1.5 text-[13px] text-muted">
-          Stake (USDC)
+          Stake ({STAKE_TOKEN})
           <input
             inputMode="decimal"
             value={amount}
@@ -154,7 +154,7 @@ export default function StakePanel({
         <p className="m-0 text-[12px] leading-relaxed text-pending">{RISK_NOTE}</p>
 
         <p className="m-0 text-[12px] text-dim">
-          {`USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas in ${cfg.gas.symbol}${account.gas === null ? "" : ` (${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol})`}`}
+          {`${STAKE_TOKEN} on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas in ${cfg.gas.symbol}${account.gas === null ? "" : ` (${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol})`}`}
         </p>
 
         {blocker === "not-enough" ? (

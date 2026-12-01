@@ -14,6 +14,7 @@ import type { MarketAction } from "@/lib/chains/calls";
 import type { MarketChain } from "@/lib/chains/registry";
 import { NoGasError } from "@/lib/chains/send";
 import type { useMarketAccount } from "./useMarketAccount";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export function describeSendError(err: unknown, chain: Pick<MarketChain, "label" | "gas">): string {
   if (err instanceof NoGasError) return err.message;
@@ -27,10 +28,10 @@ export function describeSendError(err: unknown, chain: Pick<MarketChain, "label"
   if (/TransferFailed/.test(msg)) return "Your last transaction is still settling. Wait a few seconds, then try again.";
   if (/BettingClosed|challenge window closed/.test(msg)) return "Staking has closed on this market.";
   if (/already challenged/.test(msg)) return "You already challenged this market.";
-  if (/transfer amount exceeds (balance|allowance)|ERC20: insufficient/i.test(msg)) return `Not enough USDC on ${chain.label} for this.`;
+  if (/transfer amount exceeds (balance|allowance)|ERC20: insufficient/i.test(msg)) return `Not enough ${STAKE_TOKEN} on ${chain.label} for this.`;
   if (/insufficient funds/i.test(msg))
     return `Not enough ${chain.gas.symbol} on ${chain.label} to pay the gas.`;
-  if (/SubUnit|whole number of them/.test(msg)) return "USDC has 6 decimals: use at most 6 digits after the point.";
+  if (/SubUnit|whole number of them/.test(msg)) return `${STAKE_TOKEN} has 6 decimals: use at most 6 digits after the point.`;
   return msg;
 }
 

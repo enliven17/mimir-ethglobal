@@ -21,7 +21,7 @@ import { Link } from "@/i18n/navigation";
 import { toIndexUnits } from "@/lib/chains/amounts";
 import { chainPublicClient } from "@/lib/chains/client";
 import { marketPath } from "@/lib/chains/links";
-import { explorerUrl, MARKET_CHAINS, marketChain, type MarketChainId } from "@/lib/chains/registry";
+import { explorerUrl, MARKET_CHAINS, marketChain, type MarketChainId, STAKE_TOKEN } from "@/lib/chains/registry";
 import { ChainBadge } from "../NetworkLogos";
 import AccountGate from "../arena/AccountGate";
 import { arcPhase, BTN_PRIMARY, BTN_SECONDARY, KIND_LABEL, PHASE_DOT, PHASE_LABEL, usd, type ArcMarket } from "../arena/shared";
@@ -195,7 +195,7 @@ function ChainBalance({ chain, address }: { chain: MarketChainId; address: Addre
             )}
           </p>
           <p className="m-0 mt-2 text-[13px] text-muted">
-            {`USDC in your wallet on ${cfg.label}. Gas is paid in ${cfg.gas.symbol}: ${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol}`}${account.gas === 0n ? ` (add a little ${cfg.gas.symbol} to stake here)` : ""}.`}
+            {`${STAKE_TOKEN} in your wallet on ${cfg.label}. Gas is paid in ${cfg.gas.symbol}: ${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol}`}${account.gas === 0n ? ` (add a little ${cfg.gas.symbol} to stake here)` : ""}.`}
           </p>
         </div>
         <WalletFunding chain={cfg} address={account.address} />

@@ -14,6 +14,7 @@ import { useWalletSheet } from "@/components/wallet/WalletSheetProvider";
 import WalletFunding from "@/components/wallet/WalletFunding";
 import { SURFACE } from "@/components/arena/surface";
 import { useMarketAccount } from "./arena/useMarketAccount";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 const KEY = "mimir:onboarding-hidden";
 
@@ -32,7 +33,7 @@ export default function MarketOnboarding() {
 
   const steps: Array<{ title: string; done: boolean; href: string }> = [
     { title: "Connect your wallet", done: Boolean(account.address), href: "/arena" },
-    { title: `Add USDC on ${account.chainConfig.label}`, done: (account.balance ?? 0n) > 0n || (positions?.length ?? 0) > 0, href: "/arena" },
+    { title: `Add ${STAKE_TOKEN} on ${account.chainConfig.label}`, done: (account.balance ?? 0n) > 0n || (positions?.length ?? 0) > 0, href: "/arena" },
     { title: "Place your first stake", done: (positions?.length ?? 0) > 0, href: "/arena" },
   ];
   const doneCount = steps.filter((s) => s.done).length;

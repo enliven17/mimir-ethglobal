@@ -8,6 +8,7 @@
 import { SURFACE } from "@/components/arena/surface";
 import { useTranslations } from "next-intl";
 import Disclosure from "@/components/ui/Disclosure";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 /** Compact display for a wallet address: first 4 chars + "…" + last 4. */
 function formatWalletForTicket(address: string | null | undefined): string {
@@ -60,7 +61,7 @@ export default function CreateChallengeTicket(p: CreateChallengeTicketProps) {
       </div>
       <dl className="kv">
         <dt>{tf("reviewStake")}</dt>
-        <dd className="text-cream">{stake} USDC</dd>
+        <dd className="text-cream">{stake} {STAKE_TOKEN}</dd>
         <dt>{tf("reviewDeadline")}</dt>
         <dd>{p.deadline ? new Date(p.deadline * 1000).toLocaleString("en-US") : "-"}</dd>
         <dt>{tf("reviewSource")}</dt>

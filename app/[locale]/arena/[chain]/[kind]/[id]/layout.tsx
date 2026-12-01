@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbs, pageMeta } from "@/lib/seo";
 import { cardUrl, type CardKind } from "@/lib/telegram-card";
-import { isMarketChainId, marketChain } from "@/lib/chains/registry";
+import { isMarketChainId, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { marketPath } from "@/lib/chains/links";
 import { arcMarketDetail } from "@/lib/server/market-index";
 import { toPublic, type IndexedMarket } from "@/lib/server/public-markets";
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Params }) {
   const meta = pageMeta({
     path,
     title: `${m.question.slice(0, 90)} · Mimir Markets`,
-    description: `${state} on ${marketChain(m.chain).label}. ${m.sideA.label}: ${m.sideA.usdc} USDC vs ${m.sideB.label}: ${m.sideB.usdc} USDC, ${m.participants} in. Deadline ${when} UTC.`.slice(0, 155),
+    description: `${state} on ${marketChain(m.chain).label}. ${m.sideA.label}: ${m.sideA.usdc} ${STAKE_TOKEN} vs ${m.sideB.label}: ${m.sideB.usdc} ${STAKE_TOKEN}, ${m.participants} in. Deadline ${when} UTC.`.slice(0, 155),
   });
   // The link preview is this market's own card (question, both sides, the pot), not the site card.
   const image = { url: cardUrl("share", kind as CardKind, Number(id), undefined, undefined, m.chain), width: 1200, height: 630, alt: m.question.slice(0, 120) };

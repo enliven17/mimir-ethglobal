@@ -17,7 +17,7 @@ import { entryFeeOf, LOCK_SECONDS, parseUsdc, vsCreatorQuote, type ArcMarketKind
 import { ERC20_POOL_ABI, ERC20_V3_ABI } from "@/lib/chains/calls";
 import { chainPublicClient } from "@/lib/chains/client";
 import { marketPath } from "@/lib/chains/links";
-import { explorerUrl, MARKET_CHAINS, marketContract } from "@/lib/chains/registry";
+import { explorerUrl, MARKET_CHAINS, marketContract, STAKE_TOKEN } from "@/lib/chains/registry";
 import { CATEGORIES } from "@/lib/constants";
 import { mentionsPastDay } from "@/lib/past-date";
 import { api } from "@/convex/_generated/api";
@@ -256,7 +256,7 @@ export default function MarketCreateForm() {
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="grid min-w-0 gap-1.5 text-[13px] text-muted">
-            Your stake (USDC)
+            Your stake ({STAKE_TOKEN})
             <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${FIELD} font-mono`} />
           </label>
           {kind === "pool" ? (
@@ -312,7 +312,7 @@ export default function MarketCreateForm() {
           {error ? <p className="m-0 text-[13px] text-danger">{error}</p> : null}
           {openingError ? <p role="alert" className="m-0 text-[13px] text-pending">{openingError} {last ? <a href={explorerUrl(cfg, "tx", last.txHash)} target="_blank" rel="noreferrer" className="text-coral underline">View creation transaction</a> : null}</p> : null}
           <p className="m-0 text-[12px] text-dim">
-            {`USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in ${cfg.gas.symbol} (${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol}`})`}
+            {`${STAKE_TOKEN} on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in ${cfg.gas.symbol} (${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol}`})`}
           </p>
         </AccountGate>
       </section>

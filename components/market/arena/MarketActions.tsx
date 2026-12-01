@@ -10,7 +10,7 @@
 import { useState } from "react";
 
 import { DISPUTE_BOND_WEI } from "@/lib/chains/calls";
-import { explorerUrl, marketContract } from "@/lib/chains/registry";
+import { explorerUrl, marketContract, STAKE_TOKEN } from "@/lib/chains/registry";
 import { BTN_SECONDARY, usd, type ArcMarket } from "./shared";
 import type { useMarketAccount } from "./useMarketAccount";
 import { useMarketSend } from "./useMarketSend";
@@ -78,7 +78,7 @@ export default function MarketActions({
               Dispute the result
             </button>
           )}
-          {short ? <p className="m-0 text-[12px] text-pending">You need {usd(BOND)} USDC on {cfg.label} for the bond.</p> : null}
+          {short ? <p className="m-0 text-[12px] text-pending">You need {usd(BOND)} {STAKE_TOKEN} on {cfg.label} for the bond.</p> : null}
         </>
       ) : null}
       {error ? <p className="m-0 text-[13px] text-danger">{error}</p> : null}
