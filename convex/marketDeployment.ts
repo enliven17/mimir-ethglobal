@@ -27,8 +27,7 @@ export const bind = internalMutation({
     }
     if (await ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", chain)).first()) hasData = true;
     if (cfg.network === "mainnet") {
-      // The first mainnet binding proves the shared agent data starts clean. A later mainnet chain (Arc)
-      // may join that same environment without rejecting legitimate Base agents/permissions.
+      // The mainnet binding proves the shared agent data starts clean.
       const bindings = await ctx.db.query("marketDeployments").collect();
       if (bindings.some((b) => b.network !== "mainnet")) throw new Error("Mainnet requires a clean Convex environment, not testnet bindings");
       if (!bindings.length && (await ctx.db.query("launchAgents").first() || await ctx.db.query("appStore").first())) hasData = true;

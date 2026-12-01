@@ -5,14 +5,14 @@ import { marketChains } from "../../lib/chains/registry";
 
 const address = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
 const config = { mimirV3: address(1), mimirPool: address(2), mimirFees: address(3), fromBlock: "123" };
-const sepolia = marketDeployment(marketChains({ arc: {}, base: config }).chains.base);
+const sepolia = marketDeployment(marketChains({ hedera: config }).chains.hedera);
 
 test("deployment binding refuses unbound reads and writes", () => {
   assert.throws(() => assertSameDeployment(null, sepolia), /not bound/);
 });
 
 test("Sepolia and mainnet cannot share a market index, even at identical addresses", () => {
-  const mainnet = marketDeployment(marketChains({ arc: {}, base: { ...config, network: "mainnet" } }).chains.base);
+  const mainnet = marketDeployment(marketChains({ hedera: { ...config, network: "mainnet" } }).chains.hedera);
   assert.throws(() => assertSameDeployment(sepolia, mainnet), /deployment mismatch/);
   assert.throws(() => assertSameDeployment(mainnet, sepolia), /deployment mismatch/);
 });
@@ -26,6 +26,6 @@ test("changing contracts, token or deployment block cannot silently reuse market
 });
 
 test("an incomplete contract set cannot be bound", () => {
-  const chain = marketChains({ arc: {}, base: { ...config, mimirFees: undefined } }).chains.base;
+  const chain = marketChains({ hedera: { ...config, mimirFees: undefined } }).chains.hedera;
   assert.throws(() => marketDeployment(chain), /all three/);
 });

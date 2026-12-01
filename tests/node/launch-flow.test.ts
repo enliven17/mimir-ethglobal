@@ -22,7 +22,7 @@ function fakeCx() {
       agent = { ...rest, status: "live" };
       return { ok: true, slug: a.slug };
     },
-    "launch:forOwner": () => agent && { owner: agent.owner, name: agent.name, ticker: agent.ticker, avatarSeed: agent.avatarSeed, status: agent.status, uid: agent.uid, arc: agent.arc },
+    "launch:forOwner": () => agent && { owner: agent.owner, name: agent.name, ticker: agent.ticker, avatarSeed: agent.avatarSeed, status: agent.status, uid: agent.uid, wallet: agent.wallet },
   };
   const run = async (f: any, a: any) => {
     const name = getFunctionName(f);
@@ -36,32 +36,23 @@ const body = (over: Record<string, unknown> = {}) => CreateBody.parse({
   name: "Njord", ticker: "NJORD", thesis: "Back the favourite.",
   brain: { kind: "mimir" }, markets: { enabled: true }, ...over,
 });
-const wallets = { arc: async () => ({ id: "c1", address: "0x00000000000000000000000000000000000000ab" }) };
+const wallets = { hedera: async () => ({ id: "c1", address: "0x00000000000000000000000000000000000000ab" }) };
 
-test("create: Base-only agents need no Arc wallet or Arc service", async () => {
+test("create: a wallet that cannot be made never stores an unusable agent", async () => {
   const f = fakeCx();
-  const base = { id: "base-wallet", address: "0x00000000000000000000000000000000000000bc" };
-  const r = await create(f.cx, { wallets: { base: async () => base }, checkKey: async () => "ok" }, OWNER, body());
-  assert.deepEqual(r, { ok: true, id: "njord", arc: null, base: base.address });
-  assert.equal(f.agent()!.arc, undefined);
-  assert.deepEqual(f.agent()!.base, { walletId: base.id, address: base.address });
-});
-
-test("create: a failed sole Base wallet never stores an unusable agent", async () => {
-  const f = fakeCx();
-  const r = await create(f.cx, { wallets: { base: async () => { throw new Error("Circle unavailable"); } }, checkKey: async () => "ok" }, OWNER, body());
+  const r = await create(f.cx, { wallets: { hedera: async () => { throw new Error("Circle unavailable"); } }, checkKey: async () => "ok" }, OWNER, body());
   assert.equal(r.ok, false);
   assert.deepEqual(f.calls, []);
 });
 
-test("create: free and live at once, with its Arc wallet; no funding step", async () => {
+test("create: free and live at once, with its Hedera wallet; no funding step", async () => {
   const f = fakeCx();
   const r = await create(f.cx, { wallets, checkKey: async () => "ok" as const }, OWNER, body());
   assert.ok(r.ok);
-  assert.deepEqual(r, { ok: true, id: "njord", arc: "0x00000000000000000000000000000000000000ab", base: null });
+  assert.deepEqual(r, { ok: true, id: "njord", wallet: "0x00000000000000000000000000000000000000ab" });
   const a = f.agent()!;
   assert.equal(a.status, "live");
-  assert.deepEqual([a.arc.address, a.brain.kind, a.markets.enabled], ["0x00000000000000000000000000000000000000ab", "mimir", true]);
+  assert.deepEqual([a.wallet.address, a.brain.kind, a.markets.enabled], ["0x00000000000000000000000000000000000000ab", "mimir", true]);
   assert.equal(a.markets.rules.minEdge, 0.08);
   assert.deepEqual(f.calls.map(([n]) => n), ["launch:create"], "one write, nothing to fund or verify");
   for (const k of ["fundLamports", "trading", "solana", "launch", "allocation", "venue"]) assert.ok(!(k in a), k);
@@ -69,7 +60,7 @@ test("create: free and live at once, with its Arc wallet; no funding step", asyn
 
 test("create: a BYOK key is checked, then sealed to the agent's uid; a dead key makes no wallet", async () => {
   let made = 0;
-  const w = { arc: async () => (made++, { id: "w", address: "0xa" }) };
+  const w = { hedera: async () => (made++, { id: "w", address: "0xa" }) };
   const byok = { brain: { kind: "byok", provider: "openai", apiKey: "sk-test-1234567890abcdef" } }; // gitleaks:allow -- deterministic test fixture
   const bad = await create(fakeCx().cx, { wallets: w, checkKey: async () => "bad-key" as const }, OWNER, body(byok));
   assert.equal(bad.ok, false);
@@ -90,7 +81,7 @@ test("body: nothing turned on is refused; old token and funding fields are ignor
 
 test("create: a council persona's ticker is refused before anything is made", async () => {
   let made = 0;
-  const r = await create(fakeCx().cx, { wallets: { arc: async () => (made++, { id: "w", address: "0xa" }) }, checkKey: async () => "ok" as const }, OWNER, body({ ticker: "SOCRATES" }));
+  const r = await create(fakeCx().cx, { wallets: { hedera: async () => (made++, { id: "w", address: "0xa" }) }, checkKey: async () => "ok" as const }, OWNER, body({ ticker: "SOCRATES" }));
   assert.equal(r.ok, false);
   assert.equal(made, 0);
 });

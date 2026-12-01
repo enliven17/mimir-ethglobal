@@ -29,16 +29,16 @@ test("invitation reads bind the exact contract/claim/caller and never accept an 
   await assert.rejects(readClaimInvitation({ readContract: async () => { throw new Error("missing selector"); } } as unknown as PublicClient, contract, 7, alice));
 });
 
-test("grant action uses VS with zero stake and no allowance/permit on either chain", async () => {
-  const chains = marketChains({ arc: { mimirV3: contract, mimirPool: bob }, base: { mimirV3: contract, mimirPool: bob } }).chains;
+test("grant action uses VS with zero stake and no allowance on Hedera", async () => {
+  const chains = marketChains({ hedera: { mimirV3: contract, mimirPool: bob } }).chains;
   const action: MarketAction = { type: "invite", marketId: 7, accounts: [alice], allowed: true };
   assert.equal(kindOfAction(action), "vs");
   assert.equal(pullOf(action), 0n);
-  for (const chain of [chains.base, chains.arc]) {
+  for (const chain of [chains.hedera]) {
     assert.equal(actionCalls(chain, action, 0n).length, 1);
     assert.equal(actionCalls(chain, action, 0n)[0].value, undefined);
     let sent = 0;
-    await sendMarketAction(chain, { address: creator, sendCalls: async (calls) => { sent++; assert.equal(calls.length, 1); return { txHash: "0x01", txHashes: ["0x01"] }; } }, action, { allowance: async () => { throw new Error("must not approve"); }, signTypedData: async () => { throw new Error("must not sign permit"); }, gasBalance: async () => 1n });
+    await sendMarketAction(chain, { address: creator, sendCalls: async (calls) => { sent++; assert.equal(calls.length, 1); return { txHash: "0x01", txHashes: ["0x01"] }; } }, action, { allowance: async () => { throw new Error("must not approve"); }, gasBalance: async () => 1n });
     assert.equal(sent, 1);
   }
 });

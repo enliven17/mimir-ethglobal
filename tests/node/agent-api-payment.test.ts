@@ -9,7 +9,7 @@ import { getFunctionName } from "convex/server";
 import { callIdFor, PAID_TOPIC } from "../../lib/launch/paid-call";
 
 /** Real public route, backend payment checks and claim/retry ledger; only remote/config boundaries are fixtures. */
-test("paid API routes enforce private redemption on Arc and retain Base behavior", async t => {
+test("paid API routes enforce private redemption on Hedera", async t => {
   const root = resolve(import.meta.dirname, "../..");
   const temp = await mkdtemp(join(tmpdir(), "mimir-paid-api-"));
   const pay = "0x3333333333333333333333333333333333333333";
@@ -18,8 +18,8 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
   const tx = `0x${"ab".repeat(32)}`;
   const log = (over = {}) => ({ address: pay, topics: [PAID_TOPIC, callIdFor(secret), `0x${"0".repeat(24)}${agent.slice(2)}`, `0x${"0".repeat(24)}${agent.slice(2)}`], data: `0x${50000n.toString(16)}`, ...over });
   const f: any = {
-    chains: { arc: { enabled: true, network: "mainnet", label: "Arc" }, base: { enabled: true, network: "mainnet", label: "Base" } },
-    agent: { name: "Fixture", ticker: "FIX", thesis: "fixture", uid: "", id: null, arc: agent, base: agent, brain: { kind: "mimir" }, recent: [] },
+    chains: { hedera: { enabled: true, network: "testnet", label: "Hedera" } },
+    agent: { name: "Fixture", ticker: "FIX", thesis: "fixture", uid: "", id: null, wallet: agent, brain: { kind: "mimir" }, recent: [] },
     logs: [log()], failedAnswer: false, receipts: 0,
   };
   f.rpc = { getTransactionReceipt: async () => { f.receipts++;return { status: "success", blockNumber: 1n, logs: f.logs }; }, getBlock: async () => ({ timestamp: BigInt(Math.floor(Date.now() / 1000)) }) };
@@ -27,7 +27,7 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
   const globals = globalThis as typeof globalThis & { __mimirPaidApi?: any };
   const previous = globals.__mimirPaidApi;
   globals.__mimirPaidApi = f;
-  const oldEnv = { arc: process.env.ARC_AGENT_PAY_ADDRESS, base: process.env.BASE_AGENT_PAY_ADDRESS };
+  const oldPay = process.env.AGENT_PAY_ADDRESS;
   const remotes: Record<string, string> = {
     "lib/chains/registry": "const f=globalThis.__mimirPaidApi;export const MARKET_CHAINS={chains:f.chains};export const serverMarketChains=()=>MARKET_CHAINS;",
     "lib/launch/request": "const f=globalThis.__mimirPaidApi;export const launchCx=()=>({secret:'internal',client:{query:async()=>f.agent,action:async(_,a)=>f.backend(f.ctx,a)}});",
@@ -35,8 +35,7 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
     "lib/internal-secrets": "export const secretMatches=(_,s)=>s==='internal';",
     "lib/launch/byok": "export const byokRouter=()=>globalThis.__mimirPaidApi.router;",
     "lib/launch/llm": "export const platformRouter=globalThis.__mimirPaidApi.router;",
-    "lib/arc/chain": "export const arcPublicClient=()=>globalThis.__mimirPaidApi.rpc;",
-    "lib/arc/config": "export const arcConfig=()=>({});",
+    "lib/chains/client": "export const chainPublicClient=()=>globalThis.__mimirPaidApi.rpc;",
     "convex/marketDeploymentGuard": "export const assertMarketDeployment=async()=>{};",
     viem: `export * from ${JSON.stringify(join(root, "node_modules/viem/_esm/index.js"))};export const createPublicClient=()=>globalThis.__mimirPaidApi.rpc;`,
   };
@@ -57,30 +56,29 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
       return ledger.run(m[name], a);
     } };
     f.backend = m.call._handler;
-    process.env.BASE_AGENT_PAY_ADDRESS = pay;
-    delete process.env.ARC_AGENT_PAY_ADDRESS;
+    delete process.env.AGENT_PAY_ADDRESS;
     const params = { params: Promise.resolve({ id: "fixture" }) };
-    const backend = (over = {}) => f.backend(f.ctx, { secret: "internal", slug: "fixture", prompt: "hello", chain: "arc", tx, callSecret: secret, ...over });
+    const backend = (over = {}) => f.backend(f.ctx, { secret: "internal", slug: "fixture", prompt: "hello", chain: "hedera", tx, callSecret: secret, ...over });
 
-    await t.test("quotes disable unconfigured Arc and retain configured Base", async () => {
+    await t.test("without a payment contract nothing is offered or redeemed", async () => {
       const q = await (await m.GET(new Request("https://example.invalid"), params)).json();
-      assert.deepEqual(q.accepts.map((o: any) => o.chain), ["base"]);
+      assert.deepEqual(q.accepts, []);
       assert.equal((await backend()).status, 400);
       assert.equal(f.receipts, 0);
     });
-    await t.test("configured Arc quote includes a private commitment; testnet is not offered", async () => {
-      process.env.ARC_AGENT_PAY_ADDRESS = pay;
+    await t.test("a configured contract's quote includes a fresh private commitment; a disabled chain is refused", async () => {
+      process.env.AGENT_PAY_ADDRESS = pay;
       const q = await (await m.GET(new Request("https://example.invalid"), params)).json();
-      assert.deepEqual(q.accepts.map((o: any) => o.chain), ["arc", "base"]);
+      assert.deepEqual(q.accepts.map((o: any) => o.chain), ["hedera"]);
       for (const o of q.accepts) { assert.equal(o.payTo, pay);assert.equal(o.agent, agent);assert.equal(callIdFor(o.secret), o.callId); }
-      assert.notEqual(q.accepts[0].secret, q.accepts[1].secret);
-      f.chains.arc.network = "testnet";
-      assert.deepEqual((await (await m.GET(new Request("https://example.invalid"), params)).json()).accepts.map((o: any) => o.chain), ["base"]);
+      const again = await (await m.GET(new Request("https://example.invalid"), params)).json();
+      assert.notEqual(q.accepts[0].secret, again.accepts[0].secret);
+      f.chains.hedera.enabled = false;
       assert.equal((await backend()).status, 503);
-      f.chains.arc.network = "mainnet";
+      f.chains.hedera.enabled = true;
     });
     await t.test("public hash-only calls and backend missing-secret calls never reach redemption", async () => {
-      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `arc:${tx}` } }), params);
+      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `hedera:${tx}` } }), params);
       assert.equal(r.status, 402);
       assert.equal((await backend({ callSecret: undefined })).status, 400);
       assert.equal(f.receipts, 0);
@@ -91,8 +89,8 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
       f.logs = [log()];
       assert.deepEqual(await ledger.db.query("agentApiPayments").collect(), []);
     });
-    await t.test("Arc successful redemption is one-use even with uppercase hash encoding", async () => {
-      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `arc:${tx}:${secret}` } }), params);
+    await t.test("a successful redemption is one-use even with uppercase hash encoding", async () => {
+      const r = await m.POST(new Request("https://example.invalid", { method: "POST", body: JSON.stringify({ prompt: "hello" }), headers: { "x-mimir-payment": `hedera:${tx}:${secret}` } }), params);
       assert.equal(r.status, 200);
       assert.equal((await r.json()).answer, "fixture answer");
       assert.equal((await backend({ tx: `0x${tx.slice(2).toUpperCase()}` })).status, 409);
@@ -103,15 +101,9 @@ test("paid API routes enforce private redemption on Arc and retain Base behavior
       f.failedAnswer = false;assert.equal((await backend({ tx: another })).ok, true);
       assert.equal((await backend({ tx: another })).status, 409);
     });
-    await t.test("Base still redeems the matching private commitment once", async () => {
-      assert.equal((await backend({ chain: "base" })).ok, true);
-      assert.equal((await backend({ chain: "base" })).status, 409);
-    });
   } finally {
     globals.__mimirPaidApi = previous;
-    for (const [key, value] of [["ARC_AGENT_PAY_ADDRESS", oldEnv.arc], ["BASE_AGENT_PAY_ADDRESS", oldEnv.base]]) {
-      if (value === undefined) delete process.env[key!];else process.env[key!] = value;
-    }
+    if (oldPay === undefined) delete process.env.AGENT_PAY_ADDRESS;else process.env.AGENT_PAY_ADDRESS = oldPay;
     await rm(temp, { recursive: true, force: true });
   }
 });

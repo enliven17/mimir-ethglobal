@@ -1,8 +1,7 @@
 /**
- * The public read of Mimir markets on every chain (GET /api/markets, /api/markets/[kind]/[id]?chain=): the shape the
+ * The public read of Mimir markets on Hedera (GET /api/markets, /api/markets/[kind]/[id]): the shape the
  * CLI and any outside reader gets, built from the backend index. USDC amounts are decimal strings (the index keeps
- * 18-dp units on every chain, lib/chains/amounts.ts). `id` is "<kind>-<n>" on Arc (as before Base) and
- * "base-<kind>-<n>" on Base: market numbers repeat across chains.
+ * 18-dp units, lib/chains/amounts.ts). `id` is "<kind>-<n>".
  */
 import { LOCK_SECONDS } from "@/lib/arc/markets";
 import { arcMarketUrl } from "@/lib/telegram";

@@ -5,8 +5,7 @@ import { encodeAbiParameters, encodeEventTopics, parseEventLogs, type Hex, type 
 import { eventRow, POOL_ABI, V3_ABI, type DecodedLog } from "../../lib/chains/indexer";
 
 const USER = "0x00000000000000000000000000000000000000AA";
-const BASE = { id: "base" as const, usdc: { decimals: 6 as const } };
-const ARC = { id: "arc" as const, usdc: { decimals: 18 as const } };
+const HEDERA = { id: "hedera" as const, usdc: { decimals: 6 as const } };
 
 /** A raw log as an RPC returns it, decoded the way convex/arcSync.ts decodes it. */
 function decode(abi: typeof POOL_ABI | typeof V3_ABI, eventName: string, args: Record<string, unknown>, data: Hex): DecodedLog {
@@ -25,10 +24,10 @@ function decode(abi: typeof POOL_ABI | typeof V3_ABI, eventName: string, args: R
   return parseEventLogs({ abi, logs: [raw], strict: false })[0] as unknown as DecodedLog;
 }
 
-test("indexer: a Base Staked log (6 dp) becomes an 18-dp row tagged base", () => {
+test("indexer: a Hedera Staked log (6 dp) becomes an 18-dp row tagged hedera", () => {
   const log = decode(POOL_ABI, "Staked", { id: 7n, user: USER }, encodeAbiParameters([{ type: "uint8" }, { type: "uint256" }], [2, 1_500_000n]));
-  const row = eventRow(BASE, "pool", log);
-  assert.equal(row.chain, "base");
+  const row = eventRow(HEDERA, "pool", log);
+  assert.equal(row.chain, "hedera");
   assert.equal(row.marketId, 7);
   assert.equal(row.name, "Staked");
   assert.equal(row.user, USER.toLowerCase());
@@ -36,15 +35,13 @@ test("indexer: a Base Staked log (6 dp) becomes an 18-dp row tagged base", () =>
   assert.equal(row.amount, "1500000000000000000");
 });
 
-test("indexer: the same log on Arc is already 18 dp; a Base bond and a fee scale too; a veto has no user", () => {
-  const log = decode(POOL_ABI, "Staked", { id: 7n, user: USER }, encodeAbiParameters([{ type: "uint8" }, { type: "uint256" }], [1, 1_500_000_000_000_000_000n]));
-  assert.equal(eventRow(ARC, "pool", log).amount, "1500000000000000000");
+test("indexer: a bond and a fee scale too; a veto has no user", () => {
   const bond = decode(V3_ABI, "ResolutionDisputed", { id: 2n, disputer: USER }, encodeAbiParameters([{ type: "uint256" }], [2_000_000n]));
-  assert.equal(eventRow(BASE, "vs", bond).amount, "2000000000000000000");
+  assert.equal(eventRow(HEDERA, "vs", bond).amount, "2000000000000000000");
   const fee = decode(POOL_ABI, "FeeAccrued", { id: 2n, recipient: USER }, encodeAbiParameters([{ type: "uint256" }], [7_500n]));
-  assert.equal(eventRow(BASE, "pool", fee).amount, "7500000000000000");
+  assert.equal(eventRow(HEDERA, "pool", fee).amount, "7500000000000000");
   const veto = decode(V3_ABI, "ResolutionDisputed", { id: 2n, disputer: "0x0000000000000000000000000000000000000000" }, encodeAbiParameters([{ type: "uint256" }], [0n]));
-  const v = eventRow(BASE, "vs", veto);
+  const v = eventRow(HEDERA, "vs", veto);
   assert.equal(v.name, "ResolutionVetoed");
   assert.equal(v.user, undefined);
 });

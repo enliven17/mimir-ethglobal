@@ -90,7 +90,7 @@ test("Launch authorization is consumed once across encodings, windows and server
     });
     await t.test("legitimate independent actions, agents, bodies and timestamps remain usable", async () => {
       reset();
-      for (const action of ["create", "token", "status", "withdraw", "copy", "copy-withdraw", "follow"] as const) {
+      for (const action of ["create", "status", "withdraw", "copy", "copy-withdraw", "follow"] as const) {
         assert.equal(status(await read(a, await authorization({ action }))), 200);
       }
       for (const options of [{ agent: "another-agent" }, { body: '{"amount":"2"}' }, { signedAt: now - 1 }]) {

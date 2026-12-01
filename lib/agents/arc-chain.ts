@@ -1,17 +1,15 @@
 /**
- * The agent API on Mimir's market chains (Base, the default, and Arc). Writes come back as unsigned EVM transactions
- * for the agent's operator (an address it holds the key to; the same address on both chains) to sign and send itself:
- * the API never holds a key. Reads come from the Convex index (positions, markets) and the chain's RPC (balance).
+ * The agent API on Hedera. Writes come back as unsigned EVM transactions for the agent's operator (an address it holds
+ * the key to) to sign and send itself: the API never holds a key. Reads come from the Convex index (positions, markets) and the chain's RPC (balance).
  *
- *   createClaim  open a VS market (default) or a pool (kind: "pool", side)
+ *   createClaim  open a VS market (default where MimirV3 is deployed) or a pool (kind: "pool", side)
  *   challenge    take side B of a VS market, or a side of a pool (kind: "pool", side)
  *   dispute      escalate a proposed result with the 2 USDC bond
  *   withdraw     pull a payout a contract parked for the operator (kind: "vs" default, or "pool")
  *
- * `chain` ("hedera") picks the network; it defaults to the deployment's default chain (Base when configured).
- * Arc: one transaction, the USDC as value (18-dp wei), gas in USDC. Base: the USDC is an ERC-20 (6 dp) pulled by the
- * contract, so an exact `approve` comes first whenever the operator's allowance is short; gas is ETH, so the operator
- * needs a little ETH on Base. Entry fees apply as for anyone (lib/arc/fees.ts).
+ * `chain` is "hedera" (the default). USDC is an ERC-20 (6 dp, the HTS token's facade) pulled by the contract, so an
+ * exact `approve` comes first whenever the operator's allowance is short; gas is HBAR, so the operator needs a little.
+ * Entry fees apply as for anyone (lib/arc/fees.ts).
  */
 import { getAddress, isAddress, type Address, type Hex } from "viem";
 
@@ -30,7 +28,7 @@ export interface ArcTx {
   chainId: number;
   to: Address;
   data: Hex;
-  /** Native value in wei, as a decimal string: the USDC on Arc (18 dp), always "0" on Base (USDC is an ERC-20). */
+  /** Native value in wei, as a decimal string: always "0" (USDC is an ERC-20, pulled after an approve). */
   value: string;
   description: string;
 }
@@ -40,14 +38,15 @@ const units6ToWei = (units: bigint) => units * 1_000_000_000_000n;
 /** The chain a request names (`chain`), else the default one; refused when it is not enabled here. */
 export function chainOf(body: Record<string, unknown>): MarketChain {
   const raw = body.chain;
-  if (raw !== undefined && !isMarketChainId(raw)) throw new AgentEnvelopeError('chain must be "bsc", "base", or "arc"', 400, "bad_params");
+  if (raw !== undefined && !isMarketChainId(raw)) throw new AgentEnvelopeError('chain must be "hedera"', 400, "bad_params");
   const c = MARKET_CHAINS.chains[raw ?? MARKET_CHAINS.defaultChain];
   if (!c.enabled) throw new AgentEnvelopeError(`${c.label} markets are not configured on this deployment`, 503, "chain_unavailable");
   return c;
 }
 
 function kindOf(body: Record<string, unknown>): ArcMarketKind {
-  const k = body.kind ?? "vs";
+  // VS duels only where MimirV3 is deployed; otherwise the default is a pool.
+  const k = body.kind ?? (MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain].contracts.mimirV3 ? "vs" : "pool");
   if (k !== "vs" && k !== "pool") throw new AgentEnvelopeError('kind must be "vs" or "pool"', 400, "bad_params");
   return k;
 }
@@ -113,7 +112,7 @@ function describe(a: MarketAction, chain: MarketChain, approve: boolean, i: numb
 
 /**
  * The write as unsigned transactions on its chain, in order. `allowanceWei` is the operator's current USDC allowance
- * to the market contract (index units; Base only): an approve is included unless it covers the pull. Unknown = 0.
+ * to the market contract (index units): an approve is included unless it covers the pull. Unknown = 0.
  */
 export function prepareArcWrite(
   write: { action: string; params: Record<string, unknown> },
@@ -130,15 +129,15 @@ export function prepareArcWrite(
   };
 }
 
-/** prepareArcWrite with the operator's live allowance read first (Base), so an approve is only sent when needed. */
+/** prepareArcWrite with the operator's live allowance read first, so an approve is only sent when needed. */
 export async function prepareChainWrite(write: { action: string; params: Record<string, unknown> }, body: Record<string, unknown>, operator: Address) {
   const chain = chainOf(body);
   const action = writeAction(write, body);
-  const allowance = chain.usdc.kind === "erc20" && pullOf(action) > 0n ? await usdcAllowanceWei(chain, operator, actionContract(chain, action)) : 0n;
+  const allowance = pullOf(action) > 0n ? await usdcAllowanceWei(chain, operator, actionContract(chain, action)) : 0n;
   return prepareArcWrite(write, body, allowance);
 }
 
-/** The operator's USDC on the chain (index units, 18 dp) and, on Base, its ETH for gas (wei). */
+/** The operator's USDC (index units, 18 dp) and its HBAR for gas (wei). */
 export async function arcOperatorBalance(operator: Address, body: Record<string, unknown> = {}): Promise<{ chain: string; usdcWei: string; gasWei?: string }> {
   const chain = chainOf(body);
   const [usdc, gas] = await Promise.all([usdcBalanceWei(chain, operator), gasBalanceWei(chain, operator)]);
@@ -172,7 +171,7 @@ export async function assertArcStakeAllowed(
           .catch(() => 50)
       : Promise.resolve(50),
   ]);
-  // Caps are in the contract's own units (6 dp on Base, 18 dp on BSC): scale to index units like every amount here.
+  // Caps are in the contract's own units (6 dp): scale to index units like every amount here.
   const limits = { ...raw, maxMarket: toIndexUnits(chain, raw.maxMarket), maxAccount: toIndexUnits(chain, raw.maxAccount) };
   let total = 0n;
   let mine = 0n;

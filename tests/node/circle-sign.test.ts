@@ -1,21 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { circleBlockchain, circleSignsOnly } from "../../lib/chains/house";
 import { circleTxObject, gasBudget, signedTxHex } from "../../lib/server/circle-sign";
-
-test("circle: BNB Chain is Circle's generic EVM and signs only; Base and Arc execute", () => {
-  assert.equal(circleBlockchain("bsc", "mainnet"), "EVM");
-  assert.equal(circleBlockchain("bsc", "testnet"), "EVM-TESTNET");
-  assert.equal(circleSignsOnly("bsc", "mainnet"), true);
-  assert.equal(circleSignsOnly("bsc", "testnet"), true);
-  assert.equal(circleSignsOnly("base", "mainnet"), false);
-  assert.equal(circleSignsOnly("arc", "testnet"), false);
-});
 
 test("circle: the tx object carries decimal strings and one price for both EIP-1559 caps", () => {
   const tx = circleTxObject({
-    chainId: 56,
+    chainId: 296,
     nonce: 7,
     to: "0x00000000000000000000000000000000000000aa",
     data: "0x095ea7b3",
@@ -24,7 +14,7 @@ test("circle: the tx object carries decimal strings and one price for both EIP-1
     gasPrice: 1_000_000_000n,
   });
   assert.deepEqual(tx, {
-    chainId: 56,
+    chainId: 296,
     nonce: "7",
     to: "0x00000000000000000000000000000000000000aa",
     data: "0x095ea7b3",

@@ -8,7 +8,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { spawnSync } from "node:child_process";
 
 test("standalone auditor prints reviewed owner setup transactions without broadcasting", () => {
-  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", MARKET_CHAINS: "base", BASE_NETWORK: "sepolia", MIMIR_BASE_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_BASE_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_BASE_FROM_BLOCK: "10" } });
+  const result = spawnSync(process.execPath, ["--import", "tsx", "agents/audit/run.ts", "--print-setup"], { cwd: process.cwd(), encoding: "utf8", env: { PATH: process.env.PATH, NODE_ENV: "test", AUDIT_AGENT_ADDRESS: "0x00000000000000000000000000000000000000a1", HEDERA_NETWORK: "testnet", MIMIR_V3_ADDRESS: "0x0000000000000000000000000000000000000001", MIMIR_POOL_ADDRESS: "0x0000000000000000000000000000000000000002", MIMIR_FROM_BLOCK: "10" } });
   assert.equal(result.status, 0, result.stderr);
   const setup = JSON.parse(result.stdout);
   assert.equal(setup.broadcast, false);assert.equal(setup.calls.length, 2);
@@ -22,16 +22,16 @@ test("standalone auditor prints reviewed owner setup transactions without broadc
 const account = getAddress("0x00000000000000000000000000000000000000a1");
 const other = getAddress("0x00000000000000000000000000000000000000b0");
 const hash = `0x${"1".repeat(64)}` as const;
-const proposal: AuditProposal = { chainId: 84532, contract: other, kind: "vs", marketId: "7", proposedAt: 100, disputableUntil: 3700, now: 200, live: true, side: 1, evidenceHash: hash, question: "Will the combined score exceed 250?", labelA: "Yes", labelB: "No", resolutionUrl: "https://example.com/game#mimir=json:eq:true:finished", category: "sports", deadline: 99, createdAt: 1, summary: "Original proposal" };
+const proposal: AuditProposal = { chainId: 296, contract: other, kind: "vs", marketId: "7", proposedAt: 100, disputableUntil: 3700, now: 200, live: true, side: 1, evidenceHash: hash, question: "Will the combined score exceed 250?", labelA: "Yes", labelB: "No", resolutionUrl: "https://example.com/game#mimir=json:eq:true:finished", category: "sports", deadline: 99, createdAt: 1, summary: "Original proposal" };
 const review = { side: 2 as const, confidence: 95, explanation: "120 + 115 = 235.", model: "audit/test", evidence: { url: "https://example.com/game", text: "Final: 120–115", fetcher: "direct" }, reviewedAt: 200 };
 
-test("audit transactions use only existing dispute selectors with the exact native/ERC20 bond", () => {
-  const chains = marketChains({ arc: { mimirV3: account, mimirPool: other }, base: { mimirV3: account, mimirPool: other } }).chains;
+test("audit transactions use only existing dispute selectors with the ERC-20 bond", () => {
+  const chains = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains;
   const abi = parseAbi(["function disputeResolution(uint256)", "function dispute(uint256)"]);
-  for (const cfg of [chains.arc, chains.base]) for (const kind of ["vs", "pool"] as const) {
+  for (const cfg of [chains.hedera]) for (const kind of ["vs", "pool"] as const) {
     const call = auditDisputeCall(cfg, kind, "7");
     assert.equal(call.to, kind === "vs" ? account : other);
-    assert.equal(call.value ?? 0n, cfg.id === "arc" ? 2_000_000_000_000_000_000n : 0n);
+    assert.equal(call.value ?? 0n, 0n, "the bond is pulled as ERC-20 USDC, never sent as value");
     const decoded = decodeFunctionData({ abi, data: call.data });
     assert.equal(decoded.functionName, kind === "vs" ? "disputeResolution" : "dispute");
     assert.deepEqual(decoded.args, [7n]);
@@ -39,7 +39,7 @@ test("audit transactions use only existing dispute selectors with the exact nati
 });
 
 test("proposal reads are authoritative and bind the configured chain, contract and deadline", async () => {
-  const cfg = marketChains({ arc: {}, base: { mimirV3: account, mimirPool: other } }).chains.base;
+  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
   const reads: string[] = [];
   const client = { getChainId: async () => cfg.chainId, getBlock: async () => ({ timestamp: 200n }), readContract: async (r: any) => {
     reads.push(r.functionName);assert.equal(r.address, account);assert.deepEqual(r.args ?? [], r.functionName === "disputeWindow" ? [] : [7n]);
@@ -144,7 +144,7 @@ test("receipt scheduling retains mined disputes and rotates older due jobs fairl
 });
 
 test("the receipt adapter rejects inclusion in an orphaned block", async () => {
-  const cfg = marketChains({ arc: { mimirV3: account, mimirPool: other }, base: {} }).chains.arc;
+  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
   const pub = { getTransactionReceipt: async () => ({ status: "success", blockNumber: 1n, blockHash: hash }), getBlock: async () => ({ hash: `0x${"2".repeat(64)}` }) } as unknown as PublicClient;
   const io = auditIO(cfg, pub, undefined, undefined, "observe", { proposal, status: "challenged", txHash: hash }, async () => {});
   assert.equal(await io.receipt(hash), null);
@@ -177,7 +177,7 @@ test("an unknown bond-approval transaction is reconciled before any further audi
 
 test("audit transaction signing retains the local account instead of switching to RPC wallet signing", async () => {
   const signer = privateKeyToAccount(`0x${"1".repeat(64)}`);
-  const cfg = marketChains({ arc: { mimirV3: account, mimirPool: other }, base: {} }).chains.arc;
+  const cfg = marketChains({ hedera: { mimirV3: account, mimirPool: other } }).chains.hedera;
   const wallet = { account: signer, chain: undefined, sendTransaction: async (args: any) => { assert.equal(args.account, signer);return hash; } } as unknown as WalletClient;
   const pub = { call: async () => ({ data: "0x" }) } as unknown as PublicClient;
   const job: AuditJob = { proposal: { ...proposal, chainId: cfg.chainId, contract: account }, status: "pending" };
