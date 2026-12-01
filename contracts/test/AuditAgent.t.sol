@@ -208,8 +208,10 @@ contract AuditAgentTest {
         _must(3, signer, abi.encodeWithSignature("disputeWithPermit(uint256,uint256,uint8,bytes32,bytes32)", ids[3], PROPOSED + WINDOW, v, r, s), 0);
         require(_state(3, ids[3]) == 2);
     }
-    // Only the pool is deployed on Hedera: MimirV3Erc20 is over the EIP-170 limit and stays undeployed there.
+    // The pool fits EIP-170 with room to spare. MimirV3Erc20 is within ~1 KB of the limit, and via-IR gives it a different
+    // size depending on what else is in the compile (23,497 bytes alone, 24,718 next to this file), so its real check is
+    // scripts/hedera/deploy-markets.mts, which refuses to send a runtime over the limit.
     function test_deployedRuntimesFitEip170() public view {
-        require(markets[3].code.length <= 24_576, "EIP170 runtime exceeded");
+        require(markets[3].code.length <= 24_576, "pool runtime over EIP-170");
     }
 }
