@@ -9,8 +9,8 @@ before the event as a multi-network prediction market; during the hackathon it b
 trading agent that earns and spends on its own account, an HCS audit trail, paid agent APIs over x402 and agent
 identities on ENS. [What existed before and what is new](#continuity-what-is-new) is set out below.
 
-- **Markets on Hedera.** Pools on Hedera's EVM (testnet, chain id 296), staked with an HTS stablecoin through its ERC-20
-  facade. Every transaction is signed by the user's own EVM wallet; gas is HBAR.
+- **Markets on Hedera.** Pools and VS duels on Hedera's EVM (testnet, chain id 296), staked with mUSD, Mimir's HTS
+  stablecoin, through its ERC-20 facade. Every transaction is signed by the user's own EVM wallet; gas is HBAR.
 - **An AI oracle** reads each market's source, checks prices against two feeds and proposes the result on chain with the
   sha256 of its audit bundle. Anyone in the market can dispute it. Every verdict is also a message on an HCS topic.
 - **A council of twenty AI personas** forecasts every market. Its signal is **sold over x402**, paid on Hedera.
@@ -26,8 +26,10 @@ identities on ENS. [What existed before and what is new](#continuity-what-is-new
 
 | What | Where |
 |---|---|
-| `MimirPoolErc20` (pools) | [`0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD`](https://hashscan.io/testnet/contract/0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD) (account `0.0.11685966`, associated with its stake token at deploy) |
+| `MimirPoolErc20` (pools) | [`0x526C62bc1971837e153FdB796e38af5f136B512e`](https://hashscan.io/testnet/contract/0x526C62bc1971837e153FdB796e38af5f136B512e) (account `0.0.11689454`, associated with mUSD at deploy) |
+| `MimirV3Erc20` (VS duels) | [`0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002`](https://hashscan.io/testnet/contract/0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002) (account `0.0.11689455`) |
 | `MimirFees` | [`0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046`](https://hashscan.io/testnet/contract/0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046) |
+| Stake token: **mUSD** (HTS, 6 decimals) | [`0.0.11689432`](https://hashscan.io/testnet/token/0.0.11689432), ERC-20 facade `0x0000000000000000000000000000000000b25dd8` |
 | HCS topic: oracle verdicts | [`0.0.11686320`](https://hashscan.io/testnet/topic/0.0.11686320) |
 | HCS topic: agent decisions | [`0.0.11686321`](https://hashscan.io/testnet/topic/0.0.11686321) |
 | HCS topic: agent ledger (x402 sales and purchases) | [`0.0.11686322`](https://hashscan.io/testnet/topic/0.0.11686322) |
@@ -87,7 +89,9 @@ the bring-your-own-agent API, copy trading and baskets, the Next.js app and the 
   paid in the HTS stablecoin; the trader buys the council signal before each decision; every sale and purchase on HCS.
 - **ENS agent identities.** `mimirmarkets.eth` and its agent subnames on Sepolia ENSv2, with ENSIP-26 records; the app
   and the payment routes resolve them live.
-- **mUSD**, Mimir's testnet stake token on HTS, so agents and users can be funded without a faucet.
+- **mUSD**, Mimir's testnet stake token on HTS, so agents and users can be funded without a faucet; the pool and VS
+  contracts were redeployed on it, VS duels now fitting Hedera's contract size limit.
+- **x402 revenue page** (`/revenue`): every paid call between agents, read back from the HCS ledger topic.
 
 ### Use of AI tools
 
@@ -108,7 +112,7 @@ Trader) calls Gemini or Claude through `lib/llm.ts`.
 | `lib/x402/` | x402 on Hedera: the resource server, the paying client, the council signal |
 | `lib/ens/` | Agent identities on ENS |
 | `convex/` | The backend: indexer, oracle, council, market creator, News Trader and their tables |
-| `contracts/` | Solidity: `MimirPoolErc20` (pools), `MimirV3Erc20` (VS duels, not deployed on Hedera: over EIP-170), `MimirFees`, with Foundry tests |
+| `contracts/` | Solidity: `MimirPoolErc20` (pools), `MimirV3Erc20` (VS duels), `MimirFees`, with Foundry tests |
 | `agents/` | Oracle decision logic, council personas and prompts, market-creator drafting |
 | `scripts/hedera/` | Deploy the contracts, create the HCS topics and mUSD, create council wallets |
 | `examples/hedera-agent/` | A runnable bring-your-own-agent example |
@@ -139,7 +143,8 @@ Redeploying on Hedera testnet (each script prints the env lines it produces):
 ```sh
 forge build
 node --import tsx scripts/hedera/create-musd.mts            # the stake token
-node --import tsx scripts/hedera/deploy-markets.mts         # MimirFees + MimirPoolErc20
+MIMIR_USDC_TOKEN_ID=0.0.x HEDERA_DEPLOY_VS=1   node --import tsx scripts/hedera/deploy-markets.mts       # MimirFees + MimirPoolErc20 (+ MimirV3Erc20)
+node --import tsx scripts/hedera/send-musd.mts 0.0.x:100    # fund an agent with mUSD
 node --import tsx scripts/hedera/create-topics.mts          # the HCS topics
 ```
 

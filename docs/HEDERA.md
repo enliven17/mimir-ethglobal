@@ -261,15 +261,22 @@ UI shows. The pool contract takes its token at deploy, so a new token means a ne
 
 ## Deployed contracts (Hedera testnet)
 
-Indexed from block **43788539**. Minimum stake **0.1 USDC**, dispute window **3600 s** (the testnet exemption; the
+Indexed from block **43799149**. Minimum stake **0.1 mUSD**, dispute window **3600 s** (the testnet exemption; the
 contracts refuse under a day on mainnet).
 
 | Contract | Address | Notes |
 |---|---|---|
-| `MimirPoolErc20` | [`0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD`](https://hashscan.io/testnet/contract/0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD) | Hedera account `0.0.11685966`; associated with USDC in its constructor |
+| `MimirPoolErc20` | [`0x526C62bc1971837e153FdB796e38af5f136B512e`](https://hashscan.io/testnet/contract/0x526C62bc1971837e153FdB796e38af5f136B512e) | Account `0.0.11689454`; associated with mUSD in its constructor |
+| `MimirV3Erc20` (VS duels) | [`0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002`](https://hashscan.io/testnet/contract/0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002) | Account `0.0.11689455`; auto-associates on its first mUSD (unlimited automatic associations) |
 | `MimirFees` | [`0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046`](https://hashscan.io/testnet/contract/0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046) | Entry fee 0.5%, never above 1% |
-| USDC (Circle) | [`0.0.429274`](https://hashscan.io/testnet/token/0.0.429274) | ERC-20 facade `0x0000000000000000000000000000000000068cda` |
-| `MimirV3Erc20` (VS duels) | not deployed | Its bytecode is over the EIP-170 size limit; pools only for now |
+| mUSD (stake token) | [`0.0.11689432`](https://hashscan.io/testnet/token/0.0.11689432) | ERC-20 facade `0x0000000000000000000000000000000000b25dd8`; treasury and supply key: the deployer `0.0.11685915` |
+
+The first pool (`0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD`, on Circle's USDC `0.0.429274`) is retired: the pool takes
+its token at deploy, and the testnet markets moved to mUSD.
+
+`MimirV3Erc20` is about 1 KB under EIP-170 when compiled on its own, but via-IR sizes it differently depending on what
+else is in the compile (it measures 24,718 bytes next to the Foundry audit test). The deploy script checks the runtime it
+is about to send and refuses one over the limit; rebuild with `forge build contracts/MimirV3Erc20.sol` if it does.
 
 ## Redeploying
 
