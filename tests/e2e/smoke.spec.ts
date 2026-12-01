@@ -90,10 +90,10 @@ test("health endpoint answers", async ({ request }) => {
   expect(body).toBeTruthy();
 });
 
-test("create page gates Base transactions behind an EVM wallet", async ({ page }) => {
+test("create page gates Hedera transactions behind an EVM wallet", async ({ page }) => {
   await page.goto("/en/arena/create");
   await expect(page.getByRole("heading", { name: "Open a market" })).toBeVisible();
-  await expect(page.getByText(/This market is on Base/)).toBeVisible();
+  await expect(page.getByText(/This market is on Hedera/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Connect wallet", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Open with/ })).toHaveCount(0);
 });
@@ -149,13 +149,12 @@ test("mobile More menu opens and closes on Escape", async ({ page, isMobile }) =
   await expect(panel).toBeHidden();
 });
 
-test("connect sheet offers only Base Sepolia during the testnet rollout", async ({ page }) => {
+test("connect sheet offers Hedera Testnet", async ({ page }) => {
   await page.goto("/en/arena");
   await page.locator("header").getByRole("button", { name: /^Connect$/ }).click();
   const sheet = page.getByRole("dialog", { name: "Connect your wallet" });
   await expect(sheet).toBeVisible();
-  await expect(sheet.getByRole("button", { name: /Base Sepolia/ })).toBeVisible();
-  await expect(sheet.getByRole("button", { name: /^Hedera/ })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: /Hedera Testnet/ })).toBeVisible();
   await expect(sheet.getByText(/Testnet: test USDC/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -163,20 +162,19 @@ test("connect sheet offers only Base Sepolia during the testnet rollout", async 
 
 async function connectTestWallet(page: Page) {
   await page.locator("header").getByRole("button", { name: /^Connect$/ }).click();
-  await page.getByRole("dialog", { name: "Connect your wallet" }).getByRole("button", { name: /Base Sepolia/ }).click();
+  await page.getByRole("dialog", { name: "Connect your wallet" }).getByRole("button", { name: /Hedera Testnet/ }).click();
   await page.getByRole("button", { name: /Mimir Test Wallet/ }).click();
 }
 
-test("an EIP-6963 wallet connects on Base and disconnects from the chip", async ({ page }) => {
+test("an EIP-6963 wallet connects on Hedera and disconnects from the chip", async ({ page }) => {
   await page.addInitScript(registerTestWallet);
   await page.goto("/en/arena");
   await connectTestWallet(page);
-  const chip = page.locator("header").getByRole("button", { name: /Base wallet/ });
+  const chip = page.locator("header").getByRole("button", { name: /Hedera wallet/ });
   await expect(chip).toBeVisible();
   await chip.click();
   const menu = page.getByRole("menu", { name: "Wallet" });
-  await expect(page.getByText("USDC on Base", { exact: true })).toBeVisible();
-  await expect(page.getByText("USDC on Hedera", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("USDC on Hedera", { exact: true })).toBeVisible();
   await menu.getByRole("menuitem", { name: "Disconnect" }).click();
   await expect(page.locator("header").getByRole("button", { name: /^Connect$/ })).toBeVisible();
 });
@@ -210,11 +208,11 @@ test("copy trading asks for an EVM wallet while disconnected", async ({ page }) 
   await expect(page.getByRole("button", { name: /connect/i }).first()).toBeVisible();
 });
 
-test("docs describe agents staking on Base", async ({ page, isMobile }) => {
+test("docs describe agents staking on Hedera", async ({ page, isMobile }) => {
   await page.goto("/en/docs");
   if (isMobile) await page.getByRole("button", { name: /Fingerprint/ }).click();
   await expect(page.getByRole("heading", { name: /Fingerprint/, level: 3 })).toBeVisible();
-  await expect(page.getByText("Today it stakes on open markets on Base, on rules you set.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Today it stakes on open markets on Hedera, on rules you set.", { exact: true })).toBeVisible();
 });
 
 test("an unknown path renders the not-found page inside the shell", async ({ page }) => {
@@ -236,8 +234,8 @@ function registerTestWallet() {
     request: async ({ method }: { method: string }) => {
       if (method === "eth_requestAccounts") { authorized = true; return [account]; }
       if (method === "eth_accounts") return authorized ? [account] : [];
-      if (method === "eth_chainId") return "0x14a34"; // Base Sepolia
-      if (method === "net_version") return "84532";
+      if (method === "eth_chainId") return "0x128"; // Hedera testnet (296)
+      if (method === "net_version") return "296";
       if (method === "personal_sign") return `0x${"11".repeat(65)}`;
       if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
       throw new Error(`unsupported ${method}`);

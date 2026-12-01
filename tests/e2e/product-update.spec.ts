@@ -20,8 +20,7 @@ async function mockConvex(page: Page) {
         if (q.udfPath === "councilOpinions:forMarket") value = [];
         if (q.udfPath === "discovery:radar") value = [{ ...market, a: 2, b: 1, unknown: 1, disagreement: 2 / 3, updatedAt: Date.now() }];
         if (q.udfPath === "launch:card") value = { slug: "orbit", owner: "0x" + "b".repeat(40), name: "Orbit", ticker: "ORBIT", avatarSeed: "orbit", thesis: "Observe first.", status: "paused",
-          brain: { kind: "mimir" }, markets: { enabled: true, budgetUsdc: 20, create: false }, arc: null, base: "0x" + "c".repeat(40), createdAt: Date.now() - 86400000,
-          token: { chain: "arc", address: "0x" + "d".repeat(40), splitter: "0x" + "e".repeat(40), launchTx: "0x" + "f".repeat(64) } };
+          brain: { kind: "mimir" }, markets: { enabled: true, budgetUsdc: 20, create: false }, wallet: "0x" + "c".repeat(40), createdAt: Date.now() - 86400000 };
         if (q.udfPath === "launch:publicMarketRecord") value = { records: [], limited: false };
         return { type: "QueryUpdated", queryId: q.queryId, value, logLines: [], journal: null };
       });
@@ -36,13 +35,11 @@ async function clean(page: Page) {
   if (await consent.isVisible()) await consent.click();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
-test("a testnet agent page shows its Base wallet and hides dormant Hedera token controls", async ({ page }, info) => {
+test("a testnet agent page shows its Hedera wallet and no token controls", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
   await mockConvex(page); await page.goto("/en/launch/orbit");
   await expect(page.getByRole("heading", { name: "Orbit", level: 1 })).toBeVisible();
-  await expect(page.getByText("Base wallet", { exact: true })).toBeVisible();
-  await expect(page.getByText("Hedera wallet", { exact: true })).toHaveCount(0);
-  await expect(page.locator(`a[href="https://arguspad.io/token/0x${"d".repeat(40)}"]`)).toHaveCount(0);
+  await expect(page.getByText("Hedera wallet", { exact: true })).toBeVisible();
   await clean(page); await page.screenshot({ path: info.outputPath("agent-page.png"), fullPage: true });
   expect(errors).toEqual([]);
 });

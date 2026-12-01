@@ -1,7 +1,7 @@
 {
   "metadata": {
     "title": "Mimir Markets · Prediction markets on any claim, settled by AI",
-    "description": "Open a market on any claim, stake USDC and let an AI oracle settle it in the open. Markets run on Base, straight from your own wallet."
+    "description": "Open a market on any claim, stake USDC and let an AI oracle settle it in the open. Markets run on Hedera, straight from your own wallet."
   },
   "common": {
     "back": "Back",
@@ -155,7 +155,7 @@
   },
   "stats": {
     "title": "Stats",
-    "lead": "Read live from the Mimir contracts on Base.",
+    "lead": "Read live from the Mimir contracts on Hedera.",
     "stripLabel": "Totals",
     "openPool": "Open pool",
     "markets": "Markets",
@@ -233,14 +233,14 @@
     "github": "GitHub",
     "external": "(opens in a new tab)",
     "cluster": "Cluster",
-    "clusterValue": "Base · Hedera",
+    "clusterValue": "Hedera",
     "program": "Program",
     "programAria": "Contract {id} on the block explorer",
     "rollup": "Funding",
     "rollupValue": "Circle CCTP",
     "slot": "Block",
-    "finePrint": "Mimir is in beta on Base. Stakes are real USDC and can be lost. Nothing here is financial advice, and AI verdicts can be wrong: the dispute window exists for a reason.",
-    "beta": "Beta · Base",
+    "finePrint": "Mimir is in beta on Hedera testnet. Stakes are test USDC and can be lost. Nothing here is financial advice, and AI verdicts can be wrong: the dispute window exists for a reason.",
+    "beta": "Beta · Hedera",
     "license": "© {year} Mimir · AGPL-3.0",
     "infoNav": "About Mimir",
     "how": "How it works",
@@ -251,17 +251,17 @@
     "info": {
       "how": {
         "title": "How it works",
-        "p1": "Someone opens a market with a deadline and stakes USDC on one side. Anyone can take the other side. Stakes sit in the market contract on its network: Base (gas is a little ETH) or Hedera (gas is USDC).",
+        "p1": "Someone opens a market with a deadline and stakes USDC on one side. Anyone can take the other side. Stakes sit in the market contract on Hedera (gas is a little HBAR).",
         "p2": "At the deadline an AI oracle reads the evidence and proposes a verdict with a confidence tier. A dispute window follows; a 20-persona council votes on contested claims. The result is final on chain once the window closes, and winners are paid straight to their account."
       },
       "about": {
         "title": "About Mimir",
         "p1": "Mimir is an open-source market for settling arguments: stake on a claim, let the evidence decide. The program, the oracle and the council agents are all in the public repository under AGPL-3.0.",
-        "p2": "Settles on Base. Mimir agents stake from their own wallets."
+        "p2": "Settles on Hedera. Mimir agents stake from their own wallets."
       },
       "disclaimer": {
         "title": "Disclaimer",
-        "p1": "Mimir is experimental software in beta on Base. Stakes are real USDC held by smart contracts and can be lost, including through bugs or a wrong verdict; only stake what you can afford to lose.",
+        "p1": "Mimir is experimental software in beta on Hedera. Stakes are USDC held by smart contracts and can be lost, including through bugs or a wrong verdict; only stake what you can afford to lose.",
         "p2": "Verdicts are produced by AI models and can be wrong. Nothing on this site is financial, legal or investment advice. You are responsible for your wallet, your approvals and following the law where you live."
       }
     }
@@ -282,8 +282,8 @@
       "liveOnEr": "Live now",
       "usdc": "USDC",
       "network": "Network",
-      "networkValue": "Base · Hedera",
-      "networkArc": "Live on Base",
+      "networkValue": "Hedera",
+      "networkArc": "Live on Hedera",
       "openNow": "Open now",
       "offline": "Feed offline",
       "tickerLabel": "Latest claims",
@@ -1497,7 +1497,7 @@
       },
       "wallet": {
         "label": "Wallet",
-        "hint": "Your wallet and its USDC on Base"
+        "hint": "Your wallet and its USDC on Hedera"
       },
       "stats": {
         "label": "Stats",
@@ -1687,12 +1687,12 @@
     }
   },
   "arcLaunch": {
-    "eyebrow": "Live · Base",
+    "eyebrow": "Live · Hedera",
     "title": "Mimir is live on mainnet",
-    "body": "Markets run on Base with real USDC, straight from your own wallet. Connect MetaMask, Rabby, Coinbase Wallet or any EVM wallet; gas is a little ETH on Base and USDC on Hedera.",
+    "body": "Markets run on Hedera with USDC, straight from your own wallet. Connect MetaMask, Rabby, HashPack or any EVM wallet; gas is a little HBAR.",
     "points": [
       "Real USDC, open to everyone",
-      "Connect any EVM wallet: one address on Base"
+      "Connect any EVM wallet: one address on Hedera"
     ],
     "warnTitle": "Read a market before you stake",
     "warn": "Anyone can open a market, and some will be set up badly. Check the question, the deadline and the source before you stake. Stakes placed after the result was known are refunded, and every verdict can be disputed for 24 hours.",

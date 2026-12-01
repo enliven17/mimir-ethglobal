@@ -18,7 +18,7 @@ export default function Doctrine() {
         <span>
           Mimir · <span className="text-[#c81e1e]">Doc. 001</span>
         </span>
-        <span>BSC</span>
+        <span>Hedera</span>
       </div>
       <h3 className="m-0 mt-6 font-display text-[clamp(2.4rem,7vw,3.6rem)] leading-[0.92] text-[#1d1a17]">
         The Fingerprint <span className="text-[#d22a22]">Doctrine.</span>
