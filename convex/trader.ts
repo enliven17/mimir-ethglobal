@@ -209,8 +209,6 @@ export const tick = internalAction({
 export const approve = internalAction({
   args: { id: v.id("traderDecisions"), reject: v.optional(v.boolean()) },
   handler: async (ctx, { id, reject }): Promise<void> => {
-    const row = await ctx.runQuery(internal.traderDb.get, { id: id as Id<"traderDecisions"> });
-    if (!row || row.action !== "propose" || !row.side || !row.stakeUsd) throw new Error("not a pending proposal");
     if (reject) {
       await ctx.runMutation(internal.traderDb.settleProposal, { id, action: "rejected", reason: "rejected by a human" });
       return;
@@ -218,6 +216,8 @@ export const approve = internalAction({
     const chain = serverMarketChains().chains.hedera;
     const t = trader(chain);
     if (!t) throw new Error("TRADER_KEY is not set");
+    // Claimed before anything is sent; if this action dies mid-send the row stays "approving": held, and counted as spent.
+    const row = await ctx.runMutation(internal.traderDb.claimProposal, { id: id as Id<"traderDecisions">, now: Date.now() });
     try {
       const txHash = await sendStake(chain, t, row.marketId, row.side as 1 | 2, row.stakeUsd);
       await publish("trade-approved", { agent: t.account.address, market: `pool-${row.marketId}`, stakeUsd: row.stakeUsd, side: row.side, tx: txHash });
