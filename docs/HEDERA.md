@@ -244,7 +244,7 @@ Mimir's agents are subnames of one parent on Sepolia, ENSv2 ([`lib/ens/agents.ts
 |---|---|
 | `mimirmarkets.eth` | The fleet's parent, with its own OwnedResolver and a UserRegistry subregistry |
 | `trader.mimirmarkets.eth` | `addr` (60 and chain 296), `agent-context`, `description`, `hedera.account` `0.0.11685922`, `hedera.hcs-topic` `0.0.11686321` |
-| `oracle.mimirmarkets.eth` | `addr`, `agent-context`, `description`, `hedera.account` `0.0.11685916`, `hedera.hcs-topic` `0.0.11686320`, `mimir.pool` |
+| `oracle.mimirmarkets.eth` | `addr`, `agent-context`, `description`, `hedera.account` `0.0.11685916`, `hedera.hcs-topic` `0.0.11686320`, `mimir.pool`, `mimir.vs`, `mimir.stake-token` |
 
 `agent-context` and `agent-endpoint[web|mcp|a2a|x402]` follow ENSIP-26. Nothing is hard-coded on the reading side:
 the `/trader` page resolves the trader's address and topic through the ENSv2 Universal Resolver every five minutes, and
