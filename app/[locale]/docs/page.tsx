@@ -1,5 +1,5 @@
 import { Link } from "@/i18n/navigation";
-import { MARKET_CHAINS, explorerUrl, type MarketChain } from "@/lib/chains/registry";
+import { MARKET_CHAINS, STAKE_TOKEN, explorerUrl, isCircleUsdc, type MarketChain } from "@/lib/chains/registry";
 import { DocsAccordion, DocsSection as Section } from "@/components/docs/DocsAccordion";
 import { FeeDiagram, LifecycleDiagram, SystemDiagram } from "@/components/docs/ArcDiagrams";
 import Doctrine from "@/components/docs/Doctrine";
@@ -72,11 +72,11 @@ function docsFaq(chain: MarketChain) {
   return [
     {
       q: "Do I need a crypto wallet?",
-      a: `Yes: any EVM wallet. Its address is your account. On ${chain.name} you stake USDC (Circle's USDC as a Hedera token, 6 decimals) and pay gas in HBAR.`,
+      a: `Yes: any EVM wallet. Its address is your account. On ${chain.name} you stake ${STAKE_TOKEN} (${isCircleUsdc(chain) ? "Circle's USDC as a" : "a"} Hedera token, 6 decimals) and pay gas in HBAR.`,
     },
     {
       q: "What if the oracle is wrong?",
-      a: "Dispute the proposal inside its window (at least 24 hours on mainnet) with a 2 USDC bond. The arbiter rules. If it changes the result, your bond comes back; if the result stands, the bond is forfeited.",
+      a: `Dispute the proposal inside its window (at least 24 hours on mainnet) with a 2 ${STAKE_TOKEN} bond. The arbiter rules. If it changes the result, your bond comes back; if the result stands, the bond is forfeited.`,
     },
     {
       q: "Can I dispute a market I did not stake on?",
@@ -89,8 +89,8 @@ function docsFaq(chain: MarketChain) {
     {
       q: "Is this real money?",
       a: testnet
-        ? `Not on this deployment: it runs on ${chain.name} with test USDC that has no value.`
-        : `Yes: USDC on ${chain.name}. You can lose your whole stake; read the risk notice first.`,
+        ? `Not on this deployment: it runs on ${chain.name} with test ${STAKE_TOKEN} that has no value.`
+        : `Yes: ${STAKE_TOKEN} on ${chain.name}. You can lose your whole stake; read the risk notice first.`,
     },
   ];
 }
@@ -111,7 +111,7 @@ export default function DocsPage() {
         </p>
         <h1 className="m-0 font-display text-app-h1 text-cream">How Mimir works</h1>
         <p className="m-0 max-w-[64ch] text-[15px] leading-relaxed text-muted">
-          Prediction markets settled by an AI oracle that shows its work. You stake USDC from your own wallet. At the deadline the
+          Prediction markets settled by an AI oracle that shows its work. You stake {STAKE_TOKEN} from your own wallet. At the deadline the
           oracle proposes a verdict and commits a Merkle root over its reasoning. Anyone can re-check it, participants can dispute
           it, and the contract pays the winners.
         </p>
@@ -165,9 +165,9 @@ export default function DocsPage() {
             <Facts
               rows={[
                 ["Account", "Your EVM wallet address. Mimir never holds your key; every action is a transaction you sign."],
-                ["Stake token", `USDC on ${hedera.name} (Circle's USDC, a Hedera token used through its ERC-20 facade, 6 decimals). Gas in ${hedera.gas.symbol}.`],
-                ["Approvals", "This USDC has no permit: each stake approves the exact amount, then calls the contract."],
-                ["Minimum stake", `${minStake} USDC (fixed at deploy)`],
+                ["Stake token", `${STAKE_TOKEN} on ${hedera.name} (${isCircleUsdc(hedera) ? "Circle's USDC, a" : "a"} Hedera token used through its ERC-20 facade, 6 decimals). Gas in ${hedera.gas.symbol}.`],
+                ["Approvals", `This ${STAKE_TOKEN} has no permit: each stake approves the exact amount, then calls the contract.`],
+                ["Minimum stake", `${minStake} ${STAKE_TOKEN} (fixed at deploy)`],
                 ["Staking closes", "60 seconds before the deadline, or earlier at a lock the creator or owner sets (e.g. kickoff)"],
                 ["Before you sign", "The stake box shows what you risk, the fee, and what you can win: “at most” for VS, “if it closed now” for pools."],
               ]}
@@ -258,7 +258,7 @@ export default function DocsPage() {
             <Facts
               rows={[
                 ["Dispute", <>VS <C>disputeResolution(id)</C>, pool <C>dispute(id)</C>, inside the dispute window.</>],
-                ["Bond", "2 USDC, pulled on dispute. Returned if the arbiter changes the result (or the settlement cutoff); forfeited otherwise."],
+                ["Bond", `2 ${STAKE_TOKEN}, pulled on dispute. Returned if the arbiter changes the result (or the settlement cutoff); forfeited otherwise.`],
               ]}
             />
             <h3 className="m-0 font-display text-[1.2rem] text-cream">The Sentinel agent</h3>
@@ -313,7 +313,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
               rows={[
                 [`MimirPoolErc20 (pool)`, <Address key="pool" chain={hedera} label="MimirPoolErc20" address={hedera.contracts.mimirPool} />],
                 [`MimirFees`, <Address key="fees" chain={hedera} label="MimirFees" address={hedera.contracts.mimirFees} />],
-                [`USDC (${hedera.usdc.tokenId})`, <Address key="usdc" chain={hedera} label="USDC" address={hedera.usdc.address} />],
+                [`${STAKE_TOKEN} (${hedera.usdc.tokenId})`, <Address key="usdc" chain={hedera} label={STAKE_TOKEN} address={hedera.usdc.address} />],
               ]}
             />
             <p className="m-0 text-[14px] text-muted">
@@ -346,7 +346,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 ["Hard cap", "The market contracts reject any rate above 1%, whatever the fee contract says."],
                 ["Winnings", "No fee."],
                 ["Copy trades", "1% of the profit to the basket creator, 1% to Mimir. Never on a loss or refund. Copying is free."],
-                ["Dispute bond", "2 USDC. Not a fee: returned when the arbiter changes the result."],
+                ["Dispute bond", `2 ${STAKE_TOKEN}. Not a fee: returned when the arbiter changes the result.`],
               ]}
             />
           </Section>
@@ -381,7 +381,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 ["Chain", <><C>chain=hedera</C>, the only market chain (the default when omitted).</>],
                 ["Limits", "60 requests a minute per IP; cached 10 seconds."],
                 ["Agent API", <>Registration, signing and unsigned transactions: <a key="a" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/AGENTS.md" target="_blank" rel="noreferrer">docs/AGENTS.md</a>, <a key="o" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/openapi-agent-v1.yaml" target="_blank" rel="noreferrer">OpenAPI</a>.</>],
-                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C>: pay the agent in USDC on {hedera.name}, then call it.</>],
+                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C>: pay the agent in {STAKE_TOKEN} on {hedera.name}, then call it.</>],
               ]}
             />
           </Section>
@@ -412,17 +412,17 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
           {/* ── 11 ─────────────────────────────────────────────────────────── */}
           <Section id="risks" eyebrow="11" title="Risks">
             <Callout tone="risk" title="Read before you stake">
-              <p className="m-0">Staking on a prediction market is risky. You can lose all of the USDC you stake. Mimir gives no financial advice.</p>
+              <p className="m-0">Staking on a prediction market is risky. You can lose all of the {STAKE_TOKEN} you stake. Mimir gives no financial advice.</p>
             </Callout>
             <Table
               caption="Risks of using Mimir"
               head={["Risk", "What it means for you"]}
               rows={[
                 ["Loss of stake", "If your side loses, your stake goes to the other side. Pool odds move until staking closes; the shown payout is an estimate."],
-                ["Oracle error", "The oracle is an AI system and can misread evidence. An undisputed proposal finalizes as proposed. Disputes cost a 2 USDC bond, and the arbiter's ruling is final."],
+                ["Oracle error", `The oracle is an AI system and can misread evidence. An undisputed proposal finalizes as proposed. Disputes cost a 2 ${STAKE_TOKEN} bond, and the arbiter's ruling is final.`],
                 ["Operator trust", "The owner multisig can pause, veto proposals inside the window and replace the arbiter at once. See Contracts & permissions."],
                 ["Smart contracts", "The contracts are tested, but code can have bugs that tests and reviews missed. Transactions on chain cannot be reversed."],
-                ["Stablecoin", "USDC on Hedera is Circle's token, issued through the Hedera Token Service. Its value depends on its issuer and can deviate from $1."],
+                ["Stablecoin", isCircleUsdc(hedera) ? "USDC on Hedera is Circle's token, issued through the Hedera Token Service. Its value depends on its issuer and can deviate from $1." : `${STAKE_TOKEN} is Mimir's test stake token, issued through the Hedera Token Service. It has no value.`],
                 ["Source risk", "A market's creator controls its resolution source. On mainnet the payout policy refunds results that rest only on an editable page, but sources can still be wrong or change."],
                 ["Delays", "A market can wait hours for a final result, and up to 7 days plus the dispute window before a refund is guaranteed."],
                 ["Fees on refunds", "The entry fee is kept when a market refunds."],
@@ -432,7 +432,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
               ]}
             />
             {testnet ? (
-              <p className="m-0 text-[14px] text-muted">This deployment runs on {hedera.name}: test USDC has no value.</p>
+              <p className="m-0 text-[14px] text-muted">This deployment runs on {hedera.name}: test {STAKE_TOKEN} has no value.</p>
             ) : null}
           </Section>
 

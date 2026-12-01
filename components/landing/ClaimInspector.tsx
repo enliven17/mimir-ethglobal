@@ -11,6 +11,7 @@ import { creatorShare, featuredClaim, landingPhase, poolUsdc, timeLeft, type Lan
 import { formatUsdcBare, unitsToUsdc } from "@/lib/money";
 import { useLandingFeed } from "./LandingFeed";
 import { PixelArrow } from "./icons";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 const usdc = (n: number) => formatUsdcBare(n);
 
@@ -60,7 +61,7 @@ function Inspector({ claim, now }: { claim: LandingClaim; now: number }) {
       <dl className="kv">
         <dt>{t("pool")}</dt>
         <dd>
-          <RollingNumber value={poolUsdc(claim)} format={usdc} flash /> USDC
+          <RollingNumber value={poolUsdc(claim)} format={usdc} flash /> {STAKE_TOKEN}
         </dd>
         <dt>{t("seats")}</dt>
         <dd>

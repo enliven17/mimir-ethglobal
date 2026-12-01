@@ -13,11 +13,12 @@ import "@/components/landing/landing.css";
 import JsonLd from "@/components/seo/JsonLd";
 import GetStarted from "@/components/landing/GetStarted";
 import { organization, pageMeta, website } from "@/lib/seo";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const metadata = pageMeta({
   path: "/",
   title: "Mimir Markets · Prediction markets on any claim, settled by AI",
-  description: "Open a market on any claim, stake USDC and let an AI oracle settle it in the open. Connect any EVM wallet; markets settle on Hedera.",
+  description: `Open a market on any claim, stake ${STAKE_TOKEN} and let an AI oracle settle it in the open. Connect any EVM wallet; markets settle on Hedera.`,
 });
 
 

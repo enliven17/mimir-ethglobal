@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 /** Installable app: the browser's "add to home screen" and the Android APK (a Trusted Web Activity) read this. */
 export default function manifest(): MetadataRoute.Manifest {
@@ -6,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Mimir Markets",
     short_name: "Mimir Markets",
-    description: "Stake USDC on any claim. An AI oracle settles it in the open. Markets settle on Hedera, from any EVM wallet.",
+    description: `Stake ${STAKE_TOKEN} on any claim. An AI oracle settles it in the open. Markets settle on Hedera, from any EVM wallet.`,
     start_url: "/en/arena",
     scope: "/",
     display: "standalone",

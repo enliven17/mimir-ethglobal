@@ -4,6 +4,7 @@
  * (The file keeps its historical name; the diagrams take the default market chain as props.)
  */
 import type { CSSProperties, ReactNode } from "react";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export interface ChainCopy {
   /** "Hedera", "Hedera Testnet". */
@@ -51,15 +52,15 @@ export function Figure({ label, caption, children }: { label: string; caption: s
 export function SystemDiagram({ chain }: { chain: ChainCopy }) {
   return (
     <Figure
-      label={`System overview. The user's EVM wallet holds USDC on ${chain.name} and stakes straight into the MimirV3Erc20 and MimirPoolErc20 contracts, paying gas in ${chain.gas}. Mimir's backend indexes the contracts and runs the oracle, which proposes verdicts back to the contracts. Sentinels re-check every proposal. The web app reads the index and sends each transaction from the user's wallet.`}
-      caption={`USDC stays in your wallet until you stake. Every stake, proposal, dispute and payout is a transaction on ${chain.name}. The backend only indexes and proposes; it holds no user funds.`}
+      label={`System overview. The user's EVM wallet holds ${STAKE_TOKEN} on ${chain.name} and stakes straight into the MimirV3Erc20 and MimirPoolErc20 contracts, paying gas in ${chain.gas}. Mimir's backend indexes the contracts and runs the oracle, which proposes verdicts back to the contracts. Sentinels re-check every proposal. The web app reads the index and sends each transaction from the user's wallet.`}
+      caption={`${STAKE_TOKEN} stays in your wallet until you stake. Every stake, proposal, dispute and payout is a transaction on ${chain.name}. The backend only indexes and proposes; it holds no user funds.`}
     >
       <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_88px_minmax(0,1fr)_64px_minmax(0,1.15fr)] md:items-center">
         <Node tag="You" title="Your EVM wallet" sub="MetaMask, Rabby, any injected or WalletConnect wallet." />
         <Link label="approve" />
-        <Node tag={chain.name} title="Your USDC" sub={`Stake in USDC, gas in ${chain.gas}. Exact-amount approvals.`} hot />
+        <Node tag={chain.name} title={`Your ${STAKE_TOKEN}`} sub={`Stake in ${STAKE_TOKEN}, gas in ${chain.gas}. Exact-amount approvals.`} hot />
         <Link label="stake" delay={1.1} />
-        <Node tag="Contracts" title="MimirV3Erc20 · MimirPoolErc20" sub="VS duels and two-sided pools. USDC escrow, no proxy." hot />
+        <Node tag="Contracts" title="MimirV3Erc20 · MimirPoolErc20" sub={`VS duels and two-sided pools. ${STAKE_TOKEN} escrow, no proxy.`} hot />
       </div>
       <div className="grid gap-0 md:grid-cols-[minmax(0,1fr)_88px_minmax(0,1fr)_64px_minmax(0,1.15fr)]">
         <div className="max-md:hidden" />
@@ -101,7 +102,7 @@ const STEPS: Array<[string, string]> = [
   ["Open", "Stakes come in. Each pays the entry fee (0% with an Agent ID); the rest is escrowed."],
   ["Staking closes", "60 s before the deadline, or earlier at a set lock (kickoff)."],
   ["Oracle proposes", "Side, confidence and the Proof-of-Reasoning root, in one transaction."],
-  ["Dispute window", "At least 24 h on mainnet. A participant or a Sentinel disputes with a 2 USDC bond."],
+  ["Dispute window", `At least 24 h on mainnet. A participant or a Sentinel disputes with a 2 ${STAKE_TOKEN} bond.`],
   ["Final", "Undisputed: anyone finalizes. Disputed: the arbiter rules."],
   ["Paid", "VS pushes payouts; pool payouts are claimed or pushed. Draw or unresolvable: refunds."],
 ];
@@ -133,15 +134,15 @@ export function LifecycleDiagram() {
 export function FeeDiagram() {
   return (
     <Figure
-      label="Fee flow for a 100 USDC stake. 0.50 USDC entry fee goes to the fee recipient and 99.50 USDC goes into the market. An Agent ID holder pays no entry fee. A winning payout has no fee, except copy trades, which give 1% of the profit to the basket creator and 1% to Mimir."
-      caption="Example: a 100 USDC stake. The entry fee is the only fee on a normal stake and is kept on refunds. Winnings are never charged, except 1% + 1% of profit on copy trades."
+      label={`Fee flow for a 100 ${STAKE_TOKEN} stake. 0.50 ${STAKE_TOKEN} entry fee goes to the fee recipient and 99.50 ${STAKE_TOKEN} goes into the market. An Agent ID holder pays no entry fee. A winning payout has no fee, except copy trades, which give 1% of the profit to the basket creator and 1% to Mimir.`}
+      caption={`Example: a 100 ${STAKE_TOKEN} stake. The entry fee is the only fee on a normal stake and is kept on refunds. Winnings are never charged, except 1% + 1% of profit on copy trades.`}
     >
       <div className="grid gap-0 md:grid-cols-[minmax(0,0.8fr)_72px_minmax(0,1.6fr)_72px_minmax(0,1fr)] md:items-center">
-        <Node tag="You send" title="100.00 USDC" sub="one approval, one transaction" />
+        <Node tag="You send" title={`100.00 ${STAKE_TOKEN}`} sub="one approval, one transaction" />
         <Link delay={0.3} />
-        <Node tag="Entry fee" title="0.50 USDC" sub="0.5% to the fee recipient. 0 with an Agent ID. Kept on refunds." />
+        <Node tag="Entry fee" title={`0.50 ${STAKE_TOKEN}`} sub="0.5% to the fee recipient. 0 with an Agent ID. Kept on refunds." />
         <Link delay={1.2} />
-        <Node tag="Into the market" title="99.50 USDC net stake" sub="Win: stake + your share of the other side, no fee." hot />
+        <Node tag="Into the market" title={`99.50 ${STAKE_TOKEN} net stake`} sub="Win: stake + your share of the other side, no fee." hot />
       </div>
       <div className="grid gap-2 rounded-xl bg-[var(--panel)] p-3.5 text-[13px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-4">
         <span className="df-tag">Copy trades</span>

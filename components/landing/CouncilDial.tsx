@@ -11,6 +11,7 @@ import { formatUsdcBare } from "@/lib/money";
 import { requestScrollRefresh, useLandingFeed } from "./LandingFeed";
 import { PixelArrow } from "./icons";
 import PeepAvatar from "@/components/ui/PeepAvatar";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 type Tab = "stake" | "council";
 const TABS: Tab[] = ["stake", "council"];
@@ -67,7 +68,7 @@ function StakePane() {
         <div className="l-mock-row">
           <span className="k">{t("mockPool")}</span>
           <span className="font-mono text-[22px] leading-none text-cream">
-            {claim ? formatUsdcBare(poolUsdc(claim)) : "-"} <small className="text-[12px] text-muted">USDC</small>
+            {claim ? formatUsdcBare(poolUsdc(claim)) : "-"} <small className="text-[12px] text-muted">{STAKE_TOKEN}</small>
           </span>
         </div>
         <div className="l-mock-btn">{t("mockPick")}</div>

@@ -5,6 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const alt = "Mimir Markets: prediction markets on any claim, settled by AI";
 export const size = { width: 1200, height: 630 };
@@ -46,7 +47,7 @@ export default async function Image() {
             <span style={{ color: "#FF2B2B" }}>Settle.</span>
           </div>
           <div style={{ display: "flex", marginTop: 36, fontSize: 32, lineHeight: 1.35, color: "#A89D93" }}>
-            Stake USDC on any claim. An AI oracle settles it in the open, on Hedera.
+            Stake {STAKE_TOKEN} on any claim. An AI oracle settles it in the open, on Hedera.
           </div>
           <div style={{ display: "flex", marginTop: "auto", fontFamily: "Mono", fontSize: 24, letterSpacing: 2 }}>mimirmarkets.xyz</div>
         </div>

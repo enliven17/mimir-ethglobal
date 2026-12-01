@@ -4,6 +4,7 @@
  * Keep every row traceable to a function name.
  */
 import { C, Table } from "./primitives";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export function RolesTable() {
   return (
@@ -86,7 +87,7 @@ export function RolesTable() {
 
 /** What no role, Mimir included, can do. Each line is enforced by contract code, not policy. */
 export const NOBODY_CAN: Array<[string, string]> = [
-  ["Move escrowed USDC to an arbitrary address.", "Every outbound transfer goes to a participant (payout, refund), a disputer (bond back), or an accrued-fee balance that only its owner can pull."],
+  [`Move escrowed ${STAKE_TOKEN} to an arbitrary address.`, "Every outbound transfer goes to a participant (payout, refund), a disputer (bond back), or an accrued-fee balance that only its owner can pull."],
   ["Upgrade or swap the contract code.", "No proxy, no delegatecall, no selfdestruct."],
   ["Change the token, the fee contract, the minimum stake, the bond or the dispute window.", "All are immutable, set in the constructor."],
   ["Charge more than 1% entry fee.", "MAX_ENTRY_BPS reverts above 100 bps, whatever the fee contract returns."],

@@ -11,6 +11,7 @@ import { ledgerEntries, type LedgerEntry } from "@/lib/landing";
 import { formatUsdcBare } from "@/lib/money";
 import { useLandingFeed } from "./LandingFeed";
 import { PixelArrow } from "./icons";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 function LedgerCard({ entry }: { entry: LedgerEntry }) {
   const t = useTranslations("home.ledger");
@@ -36,7 +37,7 @@ function LedgerCard({ entry }: { entry: LedgerEntry }) {
       <div className="l-card-foot">
         <span>{t(`side.${side}` as "side.1")}</span>
         <span className="font-mono text-cream">
-          {formatUsdcBare(pool)} <small className="text-[11px] text-muted">USDC</small>
+          {formatUsdcBare(pool)} <small className="text-[11px] text-muted">{STAKE_TOKEN}</small>
         </span>
       </div>
     </Link>
