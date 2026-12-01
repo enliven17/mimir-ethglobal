@@ -7,7 +7,7 @@
 import { z } from "zod";
 
 import { api } from "@/convex/_generated/api";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
+import { MARKET_CHAINS, STAKE_TOKEN } from "@/lib/chains/registry";
 import { COUNCIL_AGENTS } from "@/lib/launch/council-view";
 import { agentPay, callPriceUsd, newAgentCall, PAY_HEADER, parsePayment, quote } from "@/lib/launch/paid-call";
 import { launchCx } from "@/lib/launch/request";
@@ -40,7 +40,7 @@ async function offer(id: string) {
       agent: id, name: w.name, ticker: w.ticker, priceUsd: usd,
       // Its Hedera wallet, paid through MimirAgentPay with a fresh callId.
       accepts: quote(usd, w.wallet, payContract ? { contract: payContract, ...newAgentCall() } : null),
-      howTo: `Approve ERC-20 USDC (6 decimals, the HTS token's facade) to payTo, then call pay(agent, units, callId) on it. Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
+      howTo: `Approve ERC-20 ${STAKE_TOKEN} (6 decimals, the HTS token's facade) to payTo, then call pay(agent, units, callId) on it. Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
     },
   };
 }

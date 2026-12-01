@@ -11,6 +11,7 @@ import { ImageResponse } from "next/og";
 import { arcMarketDetail } from "@/lib/server/market-index";
 import { allowRequest, clientIp } from "@/lib/server/rate-limit";
 import { cardModel, parseCardQuery, type CardModel, type Tone } from "@/lib/telegram-card";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const runtime = "nodejs";
 
@@ -75,7 +76,7 @@ function Card({ c, horn }: { c: CardModel; horn: string }) {
                 <span>{s.tag ? s.tag.toUpperCase() : `${s.pct}%`}</span>
               </div>
               <div style={{ display: "flex", marginTop: 8, fontSize: 24, color: CREAM, height: 32, overflow: "hidden" }}>{s.label}</div>
-              <div style={{ display: "flex", marginTop: 6, fontFamily: "Mono", fontSize: 22, color: s.lead ? CREAM : MUTED }}>{s.usdc} USDC</div>
+              <div style={{ display: "flex", marginTop: 6, fontFamily: "Mono", fontSize: 22, color: s.lead ? CREAM : MUTED }}>{s.usdc} {STAKE_TOKEN}</div>
             </div>
           ))}
         </div>

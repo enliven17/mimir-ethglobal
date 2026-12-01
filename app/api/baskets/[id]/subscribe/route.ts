@@ -24,6 +24,7 @@ import { normalizeOwner, verifyOwnerSignature } from "@/lib/owner";
 import { storeEnabled } from "@/lib/server/store";
 import { allowRequest, clientIp, tooManyRequests } from "@/lib/server/rate-limit";
 import { basketFail, basketJson, readJsonBody } from "@/lib/server/basket-http";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,7 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
     return basketFail(
       400,
       "bad_cap",
-      `perMarketCapUsdc must be 0 (unfollow) or ${MIN_FOLLOW_CAP_USDC}-${MAX_FOLLOW_CAP_USDC} USDC`,
+      `perMarketCapUsdc must be 0 (unfollow) or ${MIN_FOLLOW_CAP_USDC}-${MAX_FOLLOW_CAP_USDC} ${STAKE_TOKEN}`,
     );
   }
 

@@ -66,6 +66,7 @@ import { storeEnabled } from "@/lib/server/store";
 import { allowRequest, clientIp } from "@/lib/server/rate-limit";
 import { MAX_BODY_BYTES, readLimitedJson } from "@/lib/server/body-limit";
 import { impersonatesReserved, isReservedAgentId } from "@/lib/agents/reserved";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const dynamic = "force-dynamic";
 
@@ -343,7 +344,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
         await recordRequest(agent.agentId, env.action, false, "daily_cap").catch(() => undefined);
         return {
           status: 403,
-          body: { ok: false, reason: "daily_cap", message: `over ${agent.limits.maxDailyUsdc} USDC at risk today` },
+          body: { ok: false, reason: "daily_cap", message: `over ${agent.limits.maxDailyUsdc} ${STAKE_TOKEN} at risk today` },
         };
       }
     }
@@ -373,7 +374,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
         signer: agent.arcOperator,
         transactions: prepared.transactions,
         submit:
-          "Sign each transaction with the operator key and send it to Hedera, in order, waiting for each to land (an approve comes first when the USDC allowance is short). Gas is HBAR.",
+          `Sign each transaction with the operator key and send it to Hedera, in order, waiting for each to land (an approve comes first when the ${STAKE_TOKEN} allowance is short). Gas is HBAR.`,
       },
     };
   }

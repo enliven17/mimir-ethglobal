@@ -9,6 +9,7 @@ import { ImageResponse } from "next/og";
 import { parseBetRef } from "@/lib/bet-share";
 import { arcMarketDetail } from "@/lib/server/market-index";
 import { allowRequest, clientIp } from "@/lib/server/rate-limit";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 export const runtime = "nodejs";
 
@@ -89,7 +90,7 @@ export async function GET(req: Request) {
               >
                 <div style={{ display: "flex", fontFamily: "Mono", fontSize: 16, letterSpacing: 3, color: s.on ? RED : MUTED }}>{s.on ? "MY SIDE" : "THE OTHER SIDE"}</div>
                 <div style={{ display: "flex", marginTop: 8, fontSize: 26, color: CREAM, whiteSpace: "nowrap", overflow: "hidden" }}>{clamp(s.label, 24)}</div>
-                <div style={{ display: "flex", marginTop: 6, fontFamily: "Mono", fontSize: 22, color: MUTED }}>{`${s.usd} USDC`}</div>
+                <div style={{ display: "flex", marginTop: 6, fontFamily: "Mono", fontSize: 22, color: MUTED }}>{`${s.usd} ${STAKE_TOKEN}`}</div>
               </div>
             ))}
           </div>

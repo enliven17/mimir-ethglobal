@@ -9,7 +9,7 @@ import type { Address } from "viem";
 
 import { api } from "@/convex/_generated/api";
 import { indexToDecimal6 } from "@/lib/chains/amounts";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
+import { MARKET_CHAINS, STAKE_TOKEN } from "@/lib/chains/registry";
 import { fail, launchCx, readSigned } from "@/lib/launch/request";
 import { normalizeOwner } from "@/lib/owner";
 import { circleSendGas, circleSendUsdc, walletGasWei, walletUsdcWei } from "@/lib/server/chain-circle";
@@ -55,7 +55,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     } else {
       const wei = BigInt(Math.floor(amount * 1e6)) * 1_000_000_000_000n;
       const free = await walletUsdcWei(cfg, wallet.address);
-      if (wei > free) return fail(400, `Only ${indexToDecimal6(free)} USDC is free to withdraw.`);
+      if (wei > free) return fail(400, `Only ${indexToDecimal6(free)} ${STAKE_TOKEN} is free to withdraw.`);
       tx = await circleSendUsdc(cfg, wallet, to as Address, wei);
     }
     await c.client.mutation(api.launch.logEvent, { secret: c.secret, slug: id, kind: "rules", text: `owner withdrew ${amount} ${asset.toUpperCase()} (${tx.slice(0, 10)}…)` });

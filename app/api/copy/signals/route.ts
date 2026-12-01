@@ -21,7 +21,7 @@
 import { zeroAddress } from "viem";
 import { actionCalls, type MarketAction } from "@/lib/chains/calls";
 import { usdcAllowanceWei } from "@/lib/chains/client";
-import { marketChain } from "@/lib/chains/registry";
+import { marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
 import { arcPositions } from "@/lib/server/market-index";
 import { getAgent } from "@/lib/agents/store";
@@ -205,7 +205,7 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
   if (reservation === null) {
     await releaseCopy(permission.id, t.claimId).catch(() => undefined);
     await recordRequest(agent.agentId, "challenge", false, "daily_cap").catch(() => undefined);
-    return fail(403, "daily_cap", `over ${agent.limits.maxDailyUsdc} USDC at risk today`);
+    return fail(403, "daily_cap", `over ${agent.limits.maxDailyUsdc} ${STAKE_TOKEN} at risk today`);
   }
 
   const referrer = await copyReferrer(permission.signalAgentId).catch(() => zeroAddress);
@@ -223,7 +223,7 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
     stakeUnits: stakeUnits.toString(),
     signer: agent.arcOperator,
     referrer,
-    transactions: calls.map((c, i) => ({ chainId: chain.chainId, to: c.to, data: c.data, value: "0", description: calls.length > 1 && i === 0 ? "approve USDC for exactly this stake" : `copy: challenge VS #${t.claimId}` })),
+    transactions: calls.map((c, i) => ({ chainId: chain.chainId, to: c.to, data: c.data, value: "0", description: calls.length > 1 && i === 0 ? `approve ${STAKE_TOKEN} for exactly this stake` : `copy: challenge VS #${t.claimId}` })),
     submit: "Sign each transaction with the operator key, send them to Hedera in order (an approve comes first when the allowance is short), then report the last tx hash.",
   });
 }
