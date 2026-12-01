@@ -121,6 +121,8 @@ export default defineSchema({
     evidenceHash: v.string(),
     bundle: v.string(),
     txHash: v.string(),
+    /** Where the verdict was also published on Hedera Consensus Service (lib/hedera/hcs.ts); absent when HCS is off. */
+    hcs: v.optional(v.object({ topicId: v.string(), sequence: v.number() })),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
   /**
