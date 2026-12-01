@@ -48,6 +48,8 @@ export const NAV_MORE_GROUPS: readonly NavGroup[] = [
       { href: "/baskets", key: "strategies", matchNested: true, also: ["/copy"] },
       // The News Trader: an AI agent trading the pools from its own Hedera account.
       { href: "/trader", key: "trader" },
+      // x402 payments between agents, read from the HCS ledger.
+      { href: "/revenue", key: "revenue" },
       { href: "/stats", key: "stats" },
     ],
   },

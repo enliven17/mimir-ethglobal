@@ -44,6 +44,7 @@ const PAGES: { path: string; name: string }[] = [
   { path: "/en/arena/create", name: "create claim" },
   { path: "/en/stats", name: "stats" },
   { path: "/en/trader", name: "news trader" },
+  { path: "/en/revenue", name: "x402 revenue" },
   { path: "/en/agents", name: "agents" },
   { path: "/en/agents/new", name: "register agent" },
   { path: "/en/council", name: "council" },

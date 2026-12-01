@@ -1503,6 +1503,10 @@
         "label": "News Trader",
         "hint": "An AI agent trading the pools on the news"
       },
+      "revenue": {
+        "label": "x402 revenue",
+        "hint": "What agents earn and spend per call"
+      },
       "stats": {
         "label": "Stats",
         "hint": "Markets, volume and how the oracle decided"
