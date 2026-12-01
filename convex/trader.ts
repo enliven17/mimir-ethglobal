@@ -174,8 +174,9 @@ async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: 
 }
 
 export const tick = internalAction({
-  args: {},
-  handler: async (ctx): Promise<void> => {
+  // reconsider: look again at markets decided in the last two hours (a manual run; held markets stay held).
+  args: { reconsider: v.optional(v.boolean()) },
+  handler: async (ctx, { reconsider }): Promise<void> => {
     const e = process.env;
     if (e.MIMIR_BACKEND_OFF === "1" || e.MIMIR_PAUSE_TRADER === "1") return;
     const chain = serverMarketChains().chains.hedera;
@@ -187,7 +188,7 @@ export const tick = internalAction({
       ctx.runQuery(internal.traderDb.recentlyDecided, { since: now - REEVAL_MS }),
       ctx.runQuery(internal.traderDb.heldMarkets, {}),
     ]);
-    const skip = new Set([...recent, ...held]);
+    const skip = new Set([...(reconsider ? [] : recent), ...held]);
     const mine = t.account.address.toLowerCase();
     const todo = open
       .filter((m) => m.kind === "pool" && m.creator.toLowerCase() !== mine && !skip.has(`${m.kind}:${m.marketId}`))
