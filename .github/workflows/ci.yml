@@ -40,9 +40,12 @@ jobs:
         env:
           NEXT_PUBLIC_CONVEX_URL: https://mimir-ci.convex.cloud
           NEXT_PUBLIC_HEDERA_NETWORK: testnet
-          NEXT_PUBLIC_MIMIR_POOL_ADDRESS: '0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD'
+          NEXT_PUBLIC_MIMIR_POOL_ADDRESS: '0x526C62bc1971837e153FdB796e38af5f136B512e'
+          NEXT_PUBLIC_MIMIR_V3_ADDRESS: '0x0F12670da9e2B6E24947edfd5E6Abd88a3C40002'
           NEXT_PUBLIC_MIMIR_FEES_ADDRESS: '0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046'
-          NEXT_PUBLIC_MIMIR_FROM_BLOCK: '43788539'
+          NEXT_PUBLIC_MIMIR_FROM_BLOCK: '43799149'
+          NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID: '0.0.11689432'
+          NEXT_PUBLIC_MIMIR_USDC_SYMBOL: mUSD
       # Browser smoke: every page on desktop + mobile, no console errors, no
       # horizontal overflow. Runs against the build above.
       - run: npx playwright install --with-deps chromium webkit
