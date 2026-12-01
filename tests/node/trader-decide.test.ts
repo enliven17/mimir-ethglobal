@@ -22,9 +22,9 @@ test("no edge, no trade", () => {
 
 test("a clear edge stakes the underpriced side within the per-trade cap", () => {
   const d = decideTrade({ ...base, probabilityA: 0.2, pool: { a: 8, b: 2 } });
-  assert.equal(d.action, "stake");
-  assert.ok(d.action !== "skip" && d.side === 2 && d.stakeUsd > 0 && d.stakeUsd <= DEFAULT_GUARDRAILS.maxStakeUsd);
-  assert.ok(d.action !== "skip" && d.expectedProfitUsd > 0);
+  if (d.action !== "stake") return assert.fail(`expected a stake, got ${d.action}`);
+  assert.ok(d.side === 2 && d.stakeUsd > 0 && d.stakeUsd <= DEFAULT_GUARDRAILS.maxStakeUsd);
+  assert.ok(d.expectedProfitUsd > 0);
 });
 
 test("low confidence skips even with an edge", () => {
