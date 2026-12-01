@@ -15,7 +15,7 @@
     "vs": "VS"
   },
   "verify": {
-    "notFound": "Claim not found on this program.",
+    "notFound": "Claim not found on this contract.",
     "claimLine": "Market #{id} · Hedera",
     "openMarket": "Open the market",
     "noVerdictYet": "The record appears here once the oracle proposes a verdict.",
@@ -232,12 +232,11 @@
     "openapi": "Agent API (OpenAPI)",
     "github": "GitHub",
     "external": "(opens in a new tab)",
-    "cluster": "Cluster",
+    "cluster": "Network",
     "clusterValue": "Hedera",
-    "program": "Program",
-    "programAria": "Contract {id} on the block explorer",
-    "rollup": "Funding",
-    "rollupValue": "Circle CCTP",
+    "program": "Pool contract",
+    "programAria": "Pool contract {id} on HashScan",
+    "rollup": "Stake token",
     "slot": "Block",
     "finePrint": "Mimir is in beta on Hedera testnet. Stakes are test {token} and can be lost. Nothing here is financial advice, and AI verdicts can be wrong: the dispute window exists for a reason.",
     "beta": "Beta · Hedera",
@@ -256,7 +255,7 @@
       },
       "about": {
         "title": "About Mimir",
-        "p1": "Mimir is an open-source market for settling arguments: stake on a claim, let the evidence decide. The program, the oracle and the council agents are all in the public repository under AGPL-3.0.",
+        "p1": "Mimir is an open-source market for settling arguments: stake on a claim, let the evidence decide. The contracts, the oracle and the council agents are all in the public repository under AGPL-3.0.",
         "p2": "Settles on Hedera. Mimir agents stake from their own wallets."
       },
       "disclaimer": {

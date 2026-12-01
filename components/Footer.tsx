@@ -29,12 +29,12 @@ import { ExternalMark } from "@/components/ExternalMark";
 // The closer is home-only; its SplitText reveal loads only there.
 const SplitReveal = dynamic(() => import("@/components/motion/SplitReveal"));
 
-const REPO_URL = "https://github.com/enliven17/mimir-markets";
+const REPO_URL = "https://github.com/enliven17/mimir-ethglobal";
 const OPENAPI_URL = `${REPO_URL}/blob/main/docs/openapi-agent-v1.yaml`;
-const CCTP_URL = "https://developers.circle.com/cctp";
-// The VS market contract stands for "the program": every contract is listed on /docs.
+// The pool contract stands for the markets here: every contract is listed on /docs.
 const primaryChain = MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain];
-const PROGRAM_ID = primaryChain.contracts.mimirV3 ?? "";
+const PROGRAM_ID = primaryChain.contracts.mimirPool ?? "";
+const TOKEN_URL = `${primaryChain.explorer}/token/${primaryChain.usdc.tokenId}`;
 const PROGRAM_SHORT = PROGRAM_ID ? `${PROGRAM_ID.slice(0, 6)}…${PROGRAM_ID.slice(-4)}` : "-";
 const PROGRAM_EXPLORER_URL = PROGRAM_ID ? explorerUrl(primaryChain, "address", PROGRAM_ID) : primaryChain.explorer;
 const MARK = "Mimir";
@@ -204,8 +204,8 @@ export default function Footer() {
               <div className="flex items-center justify-between gap-3">
                 <dt className="text-muted">{t("rollup")}</dt>
                 <dd>
-                  <a href={CCTP_URL} target="_blank" rel="noreferrer" className="footer-link">
-                    {t("rollupValue")}
+                  <a href={TOKEN_URL} target="_blank" rel="noreferrer" className="footer-link" title={primaryChain.usdc.tokenId}>
+                    {primaryChain.usdc.symbol}
                     <ExternalMark className="ml-1 text-dim" />
                   </a>
                 </dd>
