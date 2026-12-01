@@ -8,12 +8,11 @@
  *
  *   X402_TRADER_PRICE   USDC per forecast, default 0.05
  */
-import { ConvexHttpClient } from "convex/browser";
 import { NextResponse, type NextRequest } from "next/server";
 import { withX402 } from "@x402/next";
 
-import { api } from "@/convex/_generated/api";
 import { agentHederaAccount } from "@/lib/ens/agents";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { estimateMarket } from "@/lib/trader/estimate";
 import { fetchHeadlines } from "@/lib/trader/news";
 import { parseMarketRef } from "@/lib/x402/council-signal";
@@ -33,9 +32,8 @@ async function payTo(): Promise<string> {
 async function handler(req: NextRequest): Promise<NextResponse> {
   const ref = parseMarketRef(req.nextUrl.searchParams.get("market"));
   if (!ref) return NextResponse.json({ success: false, error: "market must be like pool-12" }, { status: 400 });
-  const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
-  if (!url) return NextResponse.json({ success: false, error: "backend not configured" }, { status: 503 });
-  const market = await new ConvexHttpClient(url).query(api.markets.market, { chain: "hedera", ...ref });
+  // From the index, or straight from the chain when the backend is off.
+  const market = await arcMarketDetail(ref.kind, ref.marketId, "hedera").catch(() => null);
   if (!market) return NextResponse.json({ success: false, error: "no such market" }, { status: 404 });
   const headlines = await fetchHeadlines(market.question).catch(() => []);
   const estimate = await estimateMarket(market, headlines).catch(() => null);

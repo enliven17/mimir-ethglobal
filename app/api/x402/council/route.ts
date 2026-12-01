@@ -13,6 +13,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { withX402 } from "@x402/next";
 
 import { api } from "@/convex/_generated/api";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { councilSignal, parseMarketRef, type CouncilOpinion } from "@/lib/x402/council-signal";
 import { hederaAccountId, usdcRoute, x402Server } from "@/lib/x402/hedera-server";
 
@@ -24,13 +25,13 @@ const price = /^\d+(\.\d{1,6})?$/.test(process.env.X402_COUNCIL_PRICE ?? "") ? p
 async function handler(req: NextRequest): Promise<NextResponse> {
   const ref = parseMarketRef(req.nextUrl.searchParams.get("market"));
   if (!ref) return NextResponse.json({ success: false, error: "market must be like pool-12" }, { status: 400 });
+  // The market from the index, or straight from the chain when the backend is off; opinions only exist in the backend.
   const url = process.env.NEXT_PUBLIC_CONVEX_URL?.trim();
-  if (!url) return NextResponse.json({ success: false, error: "backend not configured" }, { status: 503 });
-  const convex = new ConvexHttpClient(url);
+  const convex = url && process.env.NEXT_PUBLIC_CONVEX_OFF !== "1" ? new ConvexHttpClient(url) : null;
   const [market, opinions, take] = await Promise.all([
-    convex.query(api.markets.market, { chain: "hedera", ...ref }),
-    convex.query(api.councilOpinions.forMarket, { chain: "hedera", ...ref }),
-    convex.query(api.councilDb.takeFor, { chain: "hedera", ...ref }),
+    arcMarketDetail(ref.kind, ref.marketId, "hedera"),
+    convex ? convex.query(api.councilOpinions.forMarket, { chain: "hedera", ...ref }).catch(() => []) : [],
+    convex ? convex.query(api.councilDb.takeFor, { chain: "hedera", ...ref }).catch(() => null) : null,
   ]);
   if (!market) return NextResponse.json({ success: false, error: "no such market" }, { status: 404 });
   const voices: CouncilOpinion[] = [...opinions, ...(take ? [{ slug: take.slug, lean: take.lean, confidence: take.confidence, text: take.text, at: take.at }] : [])];
