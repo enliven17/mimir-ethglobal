@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The stake box on a market (Base or Arc: the account is on the market's chain). VS: challenge the creator (you take side B),
+ * The stake box on a market (Hedera: the account is on the market's chain). VS: challenge the creator (you take side B),
  * shown as "risk X, win at most Y" since every later challenger shrinks your
  * share. Pool: pick a side, shown as what it would return if it closed now.
  */
@@ -51,7 +51,7 @@ export default function StakePanel({
   useEffect(() => {
     if (!contract) return;
     let live = true;
-    // The contract's caps are in its own units (6 dp on Base): scale them to index units like everything else here.
+    // The contract's caps are in its own units (6 dp): scale them to index units like everything else here.
     readStakeLimits(chainPublicClient(cfg), contract, m.marketId).then(
       (l) => live && setLimits({ ...l, maxMarket: toIndexUnits(cfg, l.maxMarket), maxAccount: toIndexUnits(cfg, l.maxAccount) }),
       () => {},

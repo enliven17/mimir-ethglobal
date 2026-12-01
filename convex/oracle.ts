@@ -1,6 +1,6 @@
 "use node";
 
-// The oracle as a Convex cron step on Hedera (lib/chains/registry.ts). Each tick, from the index (arc.oracleWork):
+// The oracle as a Convex cron step on Hedera (lib/chains/registry.ts). Each tick, from the index (markets.oracleWork):
 //   decide   past-deadline markets: agents/oracle/decide.ts (resolver spec, deadline prices, evidence + LLM, tiers),
 //            then propose on chain with evidenceHash = sha256(audit bundle); the bundle is kept in arcVerdicts
 //   finalize proposals whose dispute window has closed

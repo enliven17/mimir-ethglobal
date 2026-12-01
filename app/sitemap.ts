@@ -4,7 +4,7 @@ import { marketPath } from "@/lib/chains/links";
 import { absolute } from "@/lib/seo";
 import { arcMarketList } from "@/lib/server/market-index";
 
-/** Public pages plus every Arc market from the backend index (refreshed hourly). */
+/** Public pages plus every Hedera market from the backend index (refreshed hourly). */
 export const revalidate = 3600;
 
 const PAGES: Array<[path: string, priority: number, freq: MetadataRoute.Sitemap[number]["changeFrequency"]]> = [

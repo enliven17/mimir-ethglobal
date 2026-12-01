@@ -155,7 +155,7 @@ test("connect sheet offers only Base Sepolia during the testnet rollout", async 
   const sheet = page.getByRole("dialog", { name: "Connect your wallet" });
   await expect(sheet).toBeVisible();
   await expect(sheet.getByRole("button", { name: /Base Sepolia/ })).toBeVisible();
-  await expect(sheet.getByRole("button", { name: /^Arc/ })).toHaveCount(0);
+  await expect(sheet.getByRole("button", { name: /^Hedera/ })).toHaveCount(0);
   await expect(sheet.getByText(/Testnet: test USDC/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
@@ -176,7 +176,7 @@ test("an EIP-6963 wallet connects on Base and disconnects from the chip", async 
   await chip.click();
   const menu = page.getByRole("menu", { name: "Wallet" });
   await expect(page.getByText("USDC on Base", { exact: true })).toBeVisible();
-  await expect(page.getByText("USDC on Arc", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("USDC on Hedera", { exact: true })).toHaveCount(0);
   await menu.getByRole("menuitem", { name: "Disconnect" }).click();
   await expect(page.locator("header").getByRole("button", { name: /^Connect$/ })).toBeVisible();
 });

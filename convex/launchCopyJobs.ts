@@ -46,7 +46,7 @@ export const arcOne = internalAction({
         a,
       );
     } catch (err) {
-      log.error("arc copy job failed", { key: a.key, err });
+      log.error("copy job failed", { key: a.key, err });
       return "failed";
     }
   },

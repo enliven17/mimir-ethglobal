@@ -1,5 +1,5 @@
 /**
- * GET /api/markets?state=live|closing|settled|all&kind=vs|pool&chain=base|arc&limit=: markets on every chain (or one)
+ * GET /api/markets?state=live|closing|settled|all&kind=vs|pool&chain=hedera&limit=: markets on Hedera
  * from the backend index, public and read-only (lib/server/public-markets.ts). The CLI reads this. Rate-limited per IP.
  */
 import { NextResponse } from "next/server";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   const state = (sp.get("state") ?? "all").toLowerCase() as MarketFilter;
   const kind = sp.get("kind")?.toLowerCase();
   const chain = sp.get("chain")?.toLowerCase();
-  if (chain && chain !== "arc" && chain !== "base") return NextResponse.json({ success: false, error: "chain must be base or arc" }, { status: 400 });
+  if (chain && chain !== "hedera") return NextResponse.json({ success: false, error: "chain must be hedera" }, { status: 400 });
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 100) || 100, 1), 500);
   if (!FILTERS.has(state)) return NextResponse.json({ success: false, error: "state must be live, closing, settled or all" }, { status: 400 });
   if (kind && kind !== "vs" && kind !== "pool") return NextResponse.json({ success: false, error: "kind must be vs or pool" }, { status: 400 });

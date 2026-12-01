@@ -9,12 +9,12 @@
  *
  *   {}                                   gated instructions: copy[] and skipped[]
  *   { prepare: { permissionId, claimId } }  re-gates that one copy and returns
- *                                          the unsigned Arc challenge transaction
+ *                                          the unsigned Hedera challenge transaction
  *   { report: { permissionId, claimId, executed, signature?, skipReason? } }
  *                                          records the outcome in the ledger
  *
  * Nothing is staked here and no key is held: the agent signs and submits with
- * its Arc operator key. An executed report is checked against the Arc index
+ * its Hedera operator key. An executed report is checked against the Hedera index
  * and recorded at the operator's actual stake, so the ledger the caps
  * are derived from cannot be talked down.
  */
@@ -151,8 +151,8 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
   }
 
   // Re-gated at prepare time: the list a moment ago is advice, this is the decision.
-  if (!onArc()) return fail(503, "chain_unavailable", "Arc markets are not configured on this deployment");
-  if (!agent.arcOperator) return fail(409, "no_arc_operator", "set an Arc operator first (setArcOperator): copies are sent from it");
+  if (!onArc()) return fail(503, "chain_unavailable", "Hedera markets are not configured on this deployment");
+  if (!agent.arcOperator) return fail(409, "no_arc_operator", "set an Hedera operator first (setArcOperator): copies are sent from it");
   const instructions = await buildCopyInstructions([permission], executorAddress(agent));
   const instruction = instructions.find((i) => i.claimId === t.claimId);
   if (!instruction) {
@@ -265,14 +265,14 @@ function onArc(): boolean {
   return Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
 }
 
-/** Where the executing agent stakes from: its Arc operator. */
+/** Where the executing agent stakes from: its Hedera operator. */
 function executorAddress(agent: AgentRecord): string {
   return (agent.arcOperator ?? "").toLowerCase();
 }
 
 /**
- * Who earns the 1% referrer share of a winning copy: the copied agent's owner (their bound Arc account, else the
- * agent's Arc operator). House personas have no owner to pay, so their copies carry no referrer and no copy fee.
+ * Who earns the 1% referrer share of a winning copy: the copied agent's owner (their bound Hedera account, else the
+ * agent's Hedera operator). House personas have no owner to pay, so their copies carry no referrer and no copy fee.
  */
 async function copyReferrer(signalAgentId: string): Promise<`0x${string}`> {
   const signal = await getAgent(signalAgentId).catch(() => null);

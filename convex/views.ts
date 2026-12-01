@@ -60,8 +60,8 @@ export const oracle = query({
 
 
 /**
- * VS markets where any of `wallets` (lowercase Arc addresses) holds a challenger position, in `statuses`, with every
- * position: the Arc side of baskets and copy trading (lib/server/market-baskets.ts).
+ * VS markets where any of `wallets` (lowercase Hedera addresses) holds a challenger position, in `statuses`, with every
+ * position: the Hedera side of baskets and copy trading (lib/server/market-baskets.ts).
  */
 export const challengedBy = query({
   args: { wallets: v.array(v.string()), statuses: v.array(v.string()), limit: v.optional(v.number()) },
@@ -88,7 +88,7 @@ export const challengedBy = query({
   },
 });
 
-/** Total staked per Arc address (gross of nothing: the net stakes the index holds), for the campaign board. */
+/** Total staked per Hedera address (gross of nothing: the net stakes the index holds), for the campaign board. */
 export const volumeByUser = query({
   args: {},
   handler: async (ctx) => {

@@ -1,18 +1,17 @@
 /**
  * The user's market session: the connected EVM wallet (an EOA) IS the account. Every market call (create, stake,
  * dispute, claim, cancel) is a plain transaction from that wallet: `eth_sendTransaction` with the call's native value,
- * after switching the wallet to the session's chain, then a wait for the receipt. On Arc the value and the gas are both
+ * after switching the wallet to the session's chain, then a wait for the receipt. On Hedera the value and the gas are both
  * native USDC (18 dp), so nothing needs an approval.
  *
- * The session keeps its chain id so another chain (Base, a later phase) can plug in its own session without the forms
- * changing. Pure and isomorphic: the wallet and the chain reads come in as functions, so it is tested without either.
+ * The session keeps its chain id: the wallet is switched to Hedera right before each send. Pure and isomorphic: the wallet and the chain reads come in as functions, so it is tested without either.
  */
 import { numberToHex, type Address, type Hex } from "viem";
 
 export interface ArcCall {
   to: Address;
   data: Hex;
-  /** Native value in wei (on Arc: USDC, 18 dp). */
+  /** Native value in wei (on Hedera: USDC, 18 dp). */
   value?: bigint;
 }
 

@@ -1,9 +1,9 @@
 /**
  * Who owns a Mimir account: an EVM wallet (0x address). The connected wallet is the user's identity on every chain
- * Mimir runs on (Arc, Base): it signs readable messages with EIP-191 personal_sign.
+ * Mimir runs on (Hedera): it signs readable messages with EIP-191 personal_sign.
  *
  * A plain wallet's (EOA) signature is recovered offline. A smart wallet's (ERC-1271, or ERC-6492 before it is deployed)
- * is checked on chain, on Arc and then on Base, only when the signature is not a plain 65-byte one.
+ * is checked on chain, on Hedera, only when the signature is not a plain 65-byte one.
  */
 import { createPublicClient, getAddress, isAddress, verifyMessage, type Address, type Hex } from "viem";
 

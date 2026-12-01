@@ -5,7 +5,7 @@ import { arcLandingFeed } from "../../lib/market/landing";
 
 const m = (over: object) => ({ kind: "pool" as const, marketId: 1, question: "q", category: "crypto", labelA: "Yes", labelB: "No", stakeA: "2000000000000000000", stakeB: "1000000000000000000", deadline: 9, status: "open" as const, winner: 0, summary: "", participants: 2, ...over });
 
-test("arc markets become the landing feed: 6-dp units, live pool only, readable labels", () => {
+test("markets become the landing feed: 6-dp units, live pool only, readable labels", () => {
   const feed = arcLandingFeed([m({}), m({ kind: "vs", marketId: 3, status: "resolved", winner: 1 })]);
   assert.equal(feed.claimCount, 2);
   assert.equal(feed.totalResolved, 1);

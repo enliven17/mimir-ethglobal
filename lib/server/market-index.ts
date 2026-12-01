@@ -22,7 +22,7 @@ function convex(): ConvexHttpClient | null {
   return client;
 }
 
-/** Every position an Arc account holds, each with its market. */
+/** Every position an Hedera account holds, each with its market. */
 export async function arcPositions(arcAccount: string) {
   const c = convex();
   if (OFF) return [];
@@ -30,7 +30,7 @@ export async function arcPositions(arcAccount: string) {
   return c.query(api.markets.positionsOf, { user: arcAccount });
 }
 
-/** VS markets the given Arc addresses challenged, in the given statuses, each with its positions. */
+/** VS markets the given Hedera addresses challenged, in the given statuses, each with its positions. */
 export async function arcChallengedBy(wallets: string[], statuses: string[], limit: number) {
   const c = convex();
   if (OFF) return [];
@@ -38,7 +38,7 @@ export async function arcChallengedBy(wallets: string[], statuses: string[], lim
   return c.query(api.views.challengedBy, { wallets: wallets.map((w) => w.toLowerCase()), statuses, limit });
 }
 
-/** The council's Arc wallets (slug → address), from the Convex view. */
+/** The council's Hedera wallets (slug → address), from the Convex view. */
 export async function arcCouncilWallets(): Promise<Map<string, string>> {
   const c = convex();
   if (!c) return new Map();

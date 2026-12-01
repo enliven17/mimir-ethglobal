@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const chain = sp.get("chain") ?? undefined;
   const kind = sp.get("kind") ?? undefined;
-  if (chain && chain !== "arc" && chain !== "base") return NextResponse.json(null, { status: 400 });
+  if (chain && chain !== "hedera") return NextResponse.json(null, { status: 400 });
   if (kind && kind !== "vs" && kind !== "pool") return NextResponse.json(null, { status: 400 });
   try {
     if (sp.get("q") === "market") {

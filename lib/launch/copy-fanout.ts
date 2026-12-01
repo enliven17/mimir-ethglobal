@@ -29,7 +29,7 @@ export async function copyArcStake(
     }
     return subs.length;
   } catch (err) {
-    log.warn("arc copy fan-out failed", { copyKey, marketId: market.marketId, err });
+    log.warn("copy fan-out failed", { copyKey, marketId: market.marketId, err });
     return 0;
   }
 }

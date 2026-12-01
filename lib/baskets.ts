@@ -280,7 +280,7 @@ export function simulateVirtualBasket(
 /** The slice of an indexed market row this module reads. */
 export interface IndexedClaim {
   id: number;
-  /** The market's chain (absent = Arc). Ids repeat across chains. */
+  /** The market's chain (absent = Hedera). Ids repeat across chains. */
   chain?: "hedera";
   creator: string;
   state: number;
@@ -383,7 +383,7 @@ export function settlementsFromClaims(
 /** A position a basket member holds that a follower can copy right now. */
 export interface MirrorSignal {
   claimId: number;
-  /** The chain the members staked on: the copy goes there too (absent = Arc). */
+  /** The chain the members staked on: the copy goes there too (absent = Hedera). */
   chain?: "hedera";
   /** Members holding this claim, with the stake they put in. */
   members: { agentId: string; stakeUnits: string }[];

@@ -1,6 +1,6 @@
 "use client";
 
-/** /dashboard (Portfolio): the connected wallet's side of Mimir on Arc (MarketDashboard). */
+/** /dashboard (Portfolio): the connected wallet's side of Mimir on Hedera (MarketDashboard). */
 import MarketDashboard from "@/components/market/dashboard/MarketDashboard";
 import PullToRefresh from "@/components/app/PullToRefresh";
 import { arcArenaEnabled } from "@/components/market/arena/enabled";

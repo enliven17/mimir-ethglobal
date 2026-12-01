@@ -114,7 +114,7 @@ export async function readPool(cfg: Pick<MarketChain, "id" | "usdc">, client: Cl
       stakeA: totalA.toString(),
       stakeB: totalB.toString(),
       volumeUsd: indexToUsd(totalA + totalB),
-      // ponytail: participants is filled from the positions table in arc.apply (no on-chain count for pools).
+      // ponytail: participants is filled from the positions table in markets.apply (no on-chain count for pools).
       participants: 0,
       isPrivate: false,
       ...timing(deadline, proposal[1], proposal[2], window),

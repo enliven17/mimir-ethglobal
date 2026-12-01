@@ -1,9 +1,9 @@
 import "server-only";
 
 /**
- * Baskets and copy trading on the market chains (Arc, and Base where members stake there): the pure functions of
- * lib/baskets.ts and lib/copy-signals.ts, fed from the Convex index. Each claim keeps its chain; a copy follows it. Members resolve to the addresses that stake on Arc: a
- * persona's Circle wallet, an agent's Arc operator. Addresses are lowercase.
+ * Baskets and copy trading on Hedera: the pure functions of
+ * lib/baskets.ts and lib/copy-signals.ts, fed from the Convex index. Each claim keeps its chain; a copy follows it. Members resolve to the addresses that stake on Hedera: a
+ * persona's Circle wallet, an agent's Hedera operator. Addresses are lowercase.
  */
 import type { IndexedClaim } from "@/lib/baskets";
 import { store } from "./store";
@@ -43,7 +43,7 @@ export async function arcClaimsChallengedBy(wallets: string[], states: number[],
     resolved_at: m.status === "resolved" ? m.deadline : 0,
     max_challengers: 100,
     delegated: false,
-    // No fee on winnings on Arc (entry fees are already out of the stakes); copies add theirs at payout.
+    // No fee on winnings on Hedera (entry fees are already out of the stakes); copies add theirs at payout.
     platform_fee_bps: 0,
     agent_fee_bps: 0,
     challengers: m.positions.filter((p) => p.side === 2).map((p) => ({ addr: p.user, stake: units(p.amount) })),

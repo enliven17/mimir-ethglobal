@@ -1,5 +1,5 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
-// Jev's triage of new Arc markets (lib/jev-triage.ts): written by the indexer (convex/indexer.ts) when a market
+// Jev's triage of new Hedera markets (lib/jev-triage.ts): written by the indexer (convex/indexer.ts) when a market
 // appears, read by the council before it spends a model call on a take. No rows while TYPESAFE_API_KEY is unset.
 import { v } from "convex/values";
 import { internalMutation, internalQuery, query } from "./_generated/server";

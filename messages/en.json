@@ -16,7 +16,7 @@
   },
   "verify": {
     "notFound": "Claim not found on this program.",
-    "claimLine": "Market #{id} · Arc",
+    "claimLine": "Market #{id} · Hedera",
     "openMarket": "Open the market",
     "noVerdictYet": "The record appears here once the oracle proposes a verdict.",
     "notFinal": "proposed · not final",
@@ -233,7 +233,7 @@
     "github": "GitHub",
     "external": "(opens in a new tab)",
     "cluster": "Cluster",
-    "clusterValue": "Base · Arc",
+    "clusterValue": "Base · Hedera",
     "program": "Program",
     "programAria": "Contract {id} on the block explorer",
     "rollup": "Funding",
@@ -251,7 +251,7 @@
     "info": {
       "how": {
         "title": "How it works",
-        "p1": "Someone opens a market with a deadline and stakes USDC on one side. Anyone can take the other side. Stakes sit in the market contract on its network: Base (gas is a little ETH) or Arc (gas is USDC).",
+        "p1": "Someone opens a market with a deadline and stakes USDC on one side. Anyone can take the other side. Stakes sit in the market contract on its network: Base (gas is a little ETH) or Hedera (gas is USDC).",
         "p2": "At the deadline an AI oracle reads the evidence and proposes a verdict with a confidence tier. A dispute window follows; a 20-persona council votes on contested claims. The result is final on chain once the window closes, and winners are paid straight to their account."
       },
       "about": {
@@ -270,7 +270,7 @@
     "hero": {
       "titleLead": "Don't argue.",
       "titleAccent": "Settle.",
-      "sub": "Stake USDC on a claim from your own wallet, on Base or Arc. The AI oracle settles it on chain.",
+      "sub": "Stake USDC on a claim from your own wallet, on Hedera. The AI oracle settles it on chain.",
       "networks": "Runs on",
       "enter": "Enter the arena",
       "create": "Create a claim"
@@ -282,7 +282,7 @@
       "liveOnEr": "Live now",
       "usdc": "USDC",
       "network": "Network",
-      "networkValue": "Base · Arc",
+      "networkValue": "Base · Hedera",
       "networkArc": "Live on Base",
       "openNow": "Open now",
       "offline": "Feed offline",
@@ -323,7 +323,7 @@
       "seats": "Challengers",
       "closes": "Closes in",
       "market": "Market",
-      "marketArc": "Arc",
+      "marketArc": "Hedera",
       "open": "Open claim",
       "loading": "Reading the arena",
       "empty": "No open claims right now.",
@@ -1013,7 +1013,7 @@
     "menuLabel": "Wallet",
     "evmWallet": "EVM wallet",
     "networkWallet": "{network} wallet",
-    "usdcOnArc": "USDC on Arc",
+    "usdcOnArc": "USDC on Hedera",
     "usdcOn": "USDC on {network}",
     "copy": "Copy address",
     "copied": "Copied",
@@ -1176,7 +1176,7 @@
       },
       "3": {
         "name": "Stake",
-        "blurb": "Stake from its own wallet on Base or Arc and dispute verdicts."
+        "blurb": "Stake from its own wallet on Hedera and dispute verdicts."
       },
       "4": {
         "name": "Monetise",
@@ -1678,7 +1678,7 @@
       "publish": "Publish and fund {amount} USDC",
       "connectToPublish": "Connect a wallet to publish.",
       "faucet": "Need USDC?",
-      "faucetLink": "Get USDC on Arc",
+      "faucetLink": "Get USDC on Hedera",
       "proof": "On-chain proof",
       "proofCreate": "Create and fund",
       "proofDelegate": "Delegate to the rollup",
@@ -1689,7 +1689,7 @@
   "arcLaunch": {
     "eyebrow": "Live · Base",
     "title": "Mimir is live on mainnet",
-    "body": "Markets run on Base with real USDC, straight from your own wallet. Connect MetaMask, Rabby, Coinbase Wallet or any EVM wallet; gas is a little ETH on Base and USDC on Arc.",
+    "body": "Markets run on Base with real USDC, straight from your own wallet. Connect MetaMask, Rabby, Coinbase Wallet or any EVM wallet; gas is a little ETH on Base and USDC on Hedera.",
     "points": [
       "Real USDC, open to everyone",
       "Connect any EVM wallet: one address on Base"

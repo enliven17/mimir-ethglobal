@@ -36,12 +36,12 @@ async function clean(page: Page) {
   if (await consent.isVisible()) await consent.click();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
-test("a testnet agent page shows its Base wallet and hides dormant Arc token controls", async ({ page }, info) => {
+test("a testnet agent page shows its Base wallet and hides dormant Hedera token controls", async ({ page }, info) => {
   const errors: string[] = []; page.on("pageerror", (error) => errors.push(error.message));
   await mockConvex(page); await page.goto("/en/launch/orbit");
   await expect(page.getByRole("heading", { name: "Orbit", level: 1 })).toBeVisible();
   await expect(page.getByText("Base wallet", { exact: true })).toBeVisible();
-  await expect(page.getByText("Arc wallet", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Hedera wallet", { exact: true })).toHaveCount(0);
   await expect(page.locator(`a[href="https://arguspad.io/token/0x${"d".repeat(40)}"]`)).toHaveCount(0);
   await clean(page); await page.screenshot({ path: info.outputPath("agent-page.png"), fullPage: true });
   expect(errors).toEqual([]);

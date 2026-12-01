@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * /dashboard: the connected wallet's USDC on every enabled market chain (Base first; ETH for gas on Base), any payout a
- * contract parked for it (a refused push, pulled with withdraw()), its record, and every position it holds on any
- * chain, each with its network, live from Convex.
+ * /dashboard: the connected wallet's USDC on Hedera (and its HBAR for gas), any payout a
+ * contract parked for it (a refused push, pulled with withdraw()), its record, and every position it holds,
+ * live from Convex.
  * Payouts are pushed to the account at settlement (VS) or by the oracle
  * (pools), so there is nothing to claim here except a parked one.
  */
@@ -85,7 +85,7 @@ function Body({ address }: { account: ReturnType<typeof useMarketAccount>; addre
 
   return (
     <>
-      {/* Same address on every chain: one balance card per enabled chain (Base first), each with its own parked payouts. */}
+      {/* One balance card, with its parked payouts. */}
       {CHAINS.map((c) => (
         <ChainBalance key={c} chain={c} address={address} />
       ))}
@@ -165,7 +165,7 @@ function ShareWin({ chain, kind, marketId, side, question, label }: { chain: Mar
 /** The enabled chains, fixed for the build: one hook set each, always in this order. */
 const CHAINS = MARKET_CHAINS.enabled;
 
-/** One chain's balance card: USDC (and ETH for gas on Base), plus payouts a contract parked there. */
+/** The balance card: USDC (and HBAR for gas), plus payouts a contract parked there. */
 function ChainBalance({ chain, address }: { chain: MarketChainId; address: Address }) {
   const account = useMarketAccount(chain);
   const cfg = account.chainConfig;

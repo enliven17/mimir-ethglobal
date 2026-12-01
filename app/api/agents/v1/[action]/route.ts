@@ -9,7 +9,7 @@
  * pointless, 429 for rate limits, 503 when the database or chain is down.
  *
  * On-chain writes never touch a key here: they return unsigned transactions on the
- * request's market chain (`chain`: "base", the default, or "arc") for the agent to
+ * request's market chain (`chain`: "hedera", the default) for the agent to
  * sign with its operator key (one EVM address on both chains) and send itself.
  */
 import {
@@ -291,7 +291,7 @@ async function handleRegister(env: AgentEnvelope): Promise<Handled> {
 
 // ── everything else ─────────────────────────────────────────────────────────
 
-/** Live markets the agent opened from its Arc operator (the index). */
+/** Live markets the agent opened from its Hedera operator (the index). */
 async function activeMarketsOf(agent: AgentRecord): Promise<number> {
   if (!agent.arcOperator || !arcAgentsEnabled()) return 0;
   const operator = agent.arcOperator.toLowerCase();
@@ -353,12 +353,12 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
     }
     if (!agent.arcOperator) {
       if (reservation !== null) await releaseStake(reservation, "no_arc_operator").catch(() => undefined);
-      throw new AgentEnvelopeError("set an operator first (setArcOperator): transactions are sent from it, on Base and Arc", 409, "no_arc_operator");
+      throw new AgentEnvelopeError("set an operator first (setArcOperator): transactions are sent from it, on Hedera", 409, "no_arc_operator");
     }
-    let arc;
+    let prepared;
     try {
       await onChain(() => assertArcStakeAllowed(write as unknown as { action: string; params: Record<string, unknown> }, env.body, agent.arcOperator as `0x${string}`));
-      arc = await onChain(() => prepareChainWrite(write as unknown as { action: string; params: Record<string, unknown> }, env.body, agent.arcOperator as `0x${string}`));
+      prepared = await onChain(() => prepareChainWrite(write as unknown as { action: string; params: Record<string, unknown> }, env.body, agent.arcOperator as `0x${string}`));
     } catch (err) {
       if (reservation !== null) await releaseStake(reservation, "prepare_failed").catch(() => undefined);
       throw err;
@@ -369,9 +369,9 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
       body: {
         ok: true,
         action: env.action,
-        chain: arc.chain,
+        chain: prepared.chain,
         signer: agent.arcOperator,
-        transactions: arc.transactions,
+        transactions: prepared.transactions,
         submit:
           "Sign each transaction with the operator key and send it to Hedera, in order, waiting for each to land (an approve comes first when the USDC allowance is short). Gas is HBAR.",
       },
@@ -532,7 +532,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
           ok: true,
           payoutWallet: agent.payoutWallet,
           // The contracts pay a referrer's share straight to it at payout: nothing accrues here to claim.
-          note: "Referrer and copy fees are paid by the contracts (on Base and Arc) directly to the wallet named in the stake.",
+          note: "Referrer and copy fees are paid by the contracts (on Hedera) directly to the wallet named in the stake.",
         },
       };
     }
@@ -548,7 +548,7 @@ function requireArc(): void {
 
 function requireArcOperator(agent: AgentRecord): `0x${string}` {
   requireArc();
-  if (!agent.arcOperator) throw new AgentEnvelopeError("set an Arc operator first (setArcOperator)", 409, "no_arc_operator");
+  if (!agent.arcOperator) throw new AgentEnvelopeError("set an Hedera operator first (setArcOperator)", 409, "no_arc_operator");
   return agent.arcOperator as `0x${string}`;
 }
 

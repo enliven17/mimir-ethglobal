@@ -61,7 +61,7 @@ export const POOL_ABI = parseAbi([
   "function getProposal(uint256) view returns (uint8 proposed, uint256 proposedAt, uint256 disputedAt, address disputer, uint256 bond, bytes32 evidenceHash)",
 ]);
 
-/** One decoded log as an arcEvents row; its amount in index units (Base ×1e12).  */
+/** One decoded log as a marketEvents row; its amount in index units (×1e12).  */
 export function eventRow(cfg: { id: MarketChain["id"]; usdc: Pick<MarketChain["usdc"], "decimals"> }, kind: Kind, log: DecodedLog) {
   const a = log.args;
   const user = (a.challenger ?? a.creator ?? a.user ?? a.participant ?? a.recipient ?? a.disputer ?? a.caller) as string | undefined;

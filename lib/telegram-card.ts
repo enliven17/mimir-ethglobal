@@ -28,7 +28,7 @@ export const CAPTION_MAX = 1024;
 
 export interface CardQuery {
   type: CardType;
-  /** The market's chain ("chain" param; absent = Arc, every card URL from before Base). */
+  /** The market's chain ("chain" param; absent = hedera). */
   chain?: "hedera";
   kind: CardKind;
   id: number;
@@ -76,7 +76,7 @@ export function cardUrl(
   return `${origin}/api/telegram/card/${type}?${q}`;
 }
 
-/** The card a personal Arc event gets: the market's new state, from this holder's point of view. */
+/** The card a personal Hedera event gets: the market's new state, from this holder's point of view. */
 export function cardTypeFor(
   e: { type: "new" | "proposed" | "resolved" | "cancelled"; winner: number; stakeA?: string; stakeB?: string; settlementCutoff?: number; eligibleA?: string; eligibleB?: string },
   side: number,

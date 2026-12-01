@@ -12,7 +12,7 @@ export type MarketPhase = "open" | "awaiting" | "proposed" | "disputed" | "resol
 export type MarketFilter = "live" | "closing" | "settled" | "all";
 
 export interface IndexedMarket {
-  /** Absent on Arc rows indexed before Base. */
+  /** Always "hedera" (absent reads as hedera). */
   chain?: "hedera";
   kind: MarketKind;
   marketId: number;
@@ -114,17 +114,17 @@ export function oldCliGone(req: Request): Response | null {
   const v = /^mimir-terminal\/0\.(\d+)\./.exec(req.headers.get("user-agent") ?? "");
   if (!v || Number(v[1]) >= 4) return null;
   return Response.json(
-    { success: false, error: "Mimir markets now settle on Arc. Update the CLI: npm i -g mimir-terminal@latest" },
+    { success: false, error: "Mimir markets now settle on Hedera. Update the CLI: npm i -g mimir-terminal@latest" },
     { status: 410 },
   );
 }
 
 /**
- * "vs-12", "pool-3", "12" or "#12" (VS by default, Arc) → kind and id; "base-pool-3" names a Base market. Null when it
- * isn't one. `chain` is only set when the ref names one.
+ * "vs-12", "pool-3", "12" or "#12" (VS by default), optionally "hedera-pool-3" → kind and id. Null when it isn't one.
+ * `chain` is only set when the ref names one.
  */
 export function parseMarketRef(ref: string): { chain?: "hedera"; kind: MarketKind; marketId: number } | null {
-  const m = /^(?:(arc|base)[-:])?(?:(vs|pool)[-#:]?)?#?(\d{1,9})$/i.exec(ref.trim());
+  const m = /^(?:(hedera)[-:])?(?:(vs|pool)[-#:]?)?#?(\d{1,9})$/i.exec(ref.trim());
   if (!m) return null;
   const chain = m[1]?.toLowerCase() as "hedera" | undefined;
   return { ...(chain ? { chain } : {}), kind: (m[2]?.toLowerCase() as MarketKind | undefined) ?? "vs", marketId: Number(m[3]) };

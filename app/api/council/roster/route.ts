@@ -1,5 +1,5 @@
 /**
- * GET /api/council/roster: both council tracks with each persona's Arc wallet
+ * GET /api/council/roster: both council tracks with each persona's Hedera wallet
  * ("" when it has none yet, lib/launch/council.json).
  * Static per deploy: no chain read, so no rate limit, and CDN-cacheable.
  */

@@ -63,7 +63,7 @@ export interface CallLLMOptions {
   role?: LLMRole;
   /** Settlement-grade models only (SETTLEMENT_MODELS); throws when none is available. */
   settlement?: boolean;
-  /** Network override for tests; defaults to Arc mainnet or not. */
+  /** Network override for tests; defaults to Hedera mainnet or not. */
   mainnet?: boolean;
   /**
    * Low-stakes chat (the terminal): free-tier providers first (Groq, then

@@ -1,6 +1,6 @@
 /**
- * GET /api/markets/[kind]/[id]?chain=bsc|base|arc: one market (vs or pool) with its positions, the oracle's verdict and its
- * linked markets on other chains, public and read-only. `chain` defaults to arc (links from before Base). Rate-limited per IP.
+ * GET /api/markets/[kind]/[id]?chain=hedera: one market (vs or pool) with its positions and the oracle's verdict, public
+ * and read-only. `chain` defaults to hedera. Rate-limited per IP.
  * The verdict carries the committed evidenceHash and the audit bundle it seals, so anyone (agents/sentinel) can re-verify
  * the Proof of Reasoning.
  */

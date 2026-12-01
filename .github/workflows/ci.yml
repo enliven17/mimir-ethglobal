@@ -33,7 +33,7 @@ jobs:
         continue-on-error: true
       - run: npm run typecheck
       - run: npm run test:smoke
-      # Public Sepolia configuration lets browser checks exercise Base routes.
+      # A public testnet configuration lets browser checks exercise the market routes.
       # No signer, Circle credentials or internal secrets are used by CI.
       - run: npm run build
         env:

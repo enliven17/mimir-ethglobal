@@ -1,6 +1,6 @@
 /**
  * POST /api/telegram/market-events: the Convex indexer (convex/indexer.ts) posts
- * what changed on any market chain (Base, Arc); this route turns it into Telegram messages:
+ * what changed on any market chain (Hedera); this route turns it into Telegram messages:
  *   new        a market opened → every chat that wants new markets
  *   proposed   the oracle proposed a result → each participant's linked chats
  *   resolved   settled (won / lost / refunded) → each participant's linked chats
@@ -21,7 +21,7 @@ export const maxDuration = 60;
 
 interface ArcEvent {
   type: "new" | "proposed" | "resolved" | "cancelled";
-  /** Absent from indexers older than Base: Arc. */
+  /** Always "hedera". */
   chain?: "hedera";
   kind: "vs" | "pool";
   marketId: number;
@@ -37,7 +37,7 @@ interface ArcEvent {
   winner: number;
   summary: string;
   disputableUntil: number;
-  /** Arc account → the side it holds (1 or 2). */
+  /** Hedera account → the side it holds (1 or 2). */
   holders: Array<{ user: string; side: number }>;
 }
 

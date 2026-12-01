@@ -94,7 +94,7 @@ export const tick = internalAction({
         await copyArcStake(ctx, copyLog, launchCopyKey(a.slug), pick.market, pick.side, tx);
       } catch (err) {
         const msg = (err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 200);
-        console.warn(`[launch-arc] ${a.id}: ${msg}`);
+        console.warn(`[launch] ${a.id}: ${msg}`);
         await say("error", `market step failed: ${msg}`).catch(() => undefined);
       }
     }

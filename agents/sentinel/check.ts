@@ -1,6 +1,6 @@
 /**
- * The Sentinel's audit of one oracle proposal: deterministic checks only, no model. A Sentinel is any Binance
- * Agent ID holder; on BSC the contracts let it dispute without a position (contracts/MimirV3Erc20.sol _isSentinel).
+ * The Sentinel's audit of one oracle proposal: deterministic checks only, no model. A Sentinel that disputes is a
+ * participant in the market (contracts/MimirPoolErc20.sol dispute).
  *
  * It checks, against what is on chain:
  *   1. the published bundle re-hashes to the committed Proof-of-Reasoning root (lib/verdict-bundle.ts);

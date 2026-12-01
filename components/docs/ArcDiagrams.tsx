@@ -6,11 +6,11 @@
 import type { CSSProperties, ReactNode } from "react";
 
 export interface ChainCopy {
-  /** "BNB Smart Chain", "BSC Testnet", "Base", ... */
+  /** "Hedera", "Hedera Testnet". */
   name: string;
-  /** Gas token symbol: "BNB", "ETH", "USDC". */
+  /** Gas token symbol: "HBAR". */
   gas: string;
-  /** "BscScan", "BaseScan", ... */
+  /** "HashScan". */
   explorer: string;
 }
 

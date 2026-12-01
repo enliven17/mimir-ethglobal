@@ -2,7 +2,7 @@
  * Mimir Council: two juries of AI personas that bet on prediction markets.
  *
  * Each persona is an autonomous economic actor with:
- *   - Its own Circle wallet on Arc (ARC_COUNCIL_WALLETS, addresses in
+ *   - Its own Circle wallet on Hedera (ARC_COUNCIL_WALLETS, addresses in
  *     lib/launch/council.json), staking USDC on Mimir markets
  *   - A distinct decision-making strategy:
  *       • LLM-biased: an LLM call with a personality prompt prefix

@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 // The markets on Hedera (lib/chains/registry.ts) as indexed from MimirPool (kind "pool") and, where deployed, MimirV3
-// (kind "vs") by convex/indexer.ts. The arc* table names are historical: every market row carries its `chain`
+// (kind "vs") by convex/indexer.ts. Every market row carries its `chain`
 // ("hedera"), and (chain, kind, marketId) is the key; reads treat a missing chain as "hedera".
 // Amounts are 18-dp index-unit strings (lib/chains/amounts.ts: Hedera's 6-dp USDC is scaled by 1e12 on the way in;
 // 18 dp overflows int64 past ~9.2 USDC); the *Usd floats are for sorting and display.
@@ -203,7 +203,7 @@ export default defineSchema({
 
   /**
    * The app's own records, once Postgres tables (convex/appStore.ts, lib/server/store.ts): agents and their API
-   * keys, nonces and replies, baskets, copy permissions, invites, Arc account bindings, Telegram chats, the campaign,
+   * keys, nonces and replies, baskets, copy permissions, invites, Hedera account bindings, Telegram chats, the campaign,
    * rate-limit counters and the wallet relay. One row per record: `t` is the old table name, `k` its primary key,
    * `d` the row with the old column names, `i1`/`i2` the one or two columns a table is looked up by (an owner, a
    * follower, a status). Every write goes through a secret-checked mutation; conditional writes are atomic there.

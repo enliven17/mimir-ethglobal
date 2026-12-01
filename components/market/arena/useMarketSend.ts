@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Send market actions from the connected wallet on the account's chain (lib/chains/send.ts: Arc one tx with the USDC
- * as value; Base a permit signature then one tx, or approve + call), then nudge that chain's Convex indexer so the
+ * Send market actions from the connected wallet on Hedera (lib/chains/send.ts: approve + call when the allowance is
+ * short), then nudge the Convex indexer so the
  * page shows the result in seconds instead of on the next cron tick.
  */
 import { useCallback, useState } from "react";

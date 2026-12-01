@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * First steps on Arc, shown on the Arena until done or dismissed: connect an EVM wallet, add USDC on Arc, place a
+ * First steps on Hedera, shown on the Arena until done or dismissed: connect an EVM wallet, add USDC on Hedera, place a
  * first stake. Every step reads real state; nothing is ticked by hand. Funding counts as done once the wallet has
  * staked (a spent balance is not a step undone), and once all three are done the card is gone for good.
  */
@@ -15,7 +15,7 @@ import WalletFunding from "@/components/wallet/WalletFunding";
 import { SURFACE } from "@/components/arena/surface";
 import { useMarketAccount } from "./arena/useMarketAccount";
 
-const KEY = "mimir:arc-onboarding-hidden";
+const KEY = "mimir:onboarding-hidden";
 
 export default function MarketOnboarding() {
   const account = useMarketAccount();

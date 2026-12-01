@@ -16,7 +16,7 @@
  *   4. Size the stake: Kelly at the real pool odds against the persona's
  *      bankroll (lib/kelly.ts challengerKellyStake, capped), the base stake
  *      for rule personas.
- *   5. Stake from the persona's Arc wallet (convex/council.ts).
+ *   5. Stake from the persona's Hedera wallet (convex/council.ts).
  *
  * Every LLM verdict is logged (lib/server/forecasts.ts), staked on or not: scoring only
  * the stakes would hide the calls a persona got wrong by abstaining.
@@ -58,7 +58,7 @@ export interface RunnerContext {
   recordForecasts?: boolean;
   /** The house market-creator's address; rule personas only act on its markets. null: unknown. */
   houseCreator?: string | null;
-  /** Network override for tests; defaults to Arc mainnet or not. */
+  /** Network override for tests; defaults to Hedera mainnet or not. */
   mainnet?: boolean;
 }
 

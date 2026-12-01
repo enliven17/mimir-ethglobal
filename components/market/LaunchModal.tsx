@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Everyone, once: Mimir is live on Arc mainnet, and a market is only as good as its terms (question, deadline,
+ * Everyone, once: Mimir is live on Hedera mainnet, and a market is only as good as its terms (question, deadline,
  * source). A first visit reads the terms card first; the modal follows once they are accepted. Dismissal is
  * remembered in localStorage; a blocked or cleared store just means it shows again, never an error. Waits a beat
  * after load so it does not fight the landing's own entrance.

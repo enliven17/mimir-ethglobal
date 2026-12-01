@@ -1,9 +1,8 @@
 /**
  * The amount convention (lib/chains/registry.ts): off chain, every USDC amount is an 18-dp integer ("index units",
- * wei-like, a decimal string in Convex), whatever chain it came from. On chain, Arc takes 18 dp (native USDC) and Base
- * takes 6 dp (ERC-20 USDC).
+ * wei-like, a decimal string in Convex). On chain, Hedera's USDC (an HTS token through its ERC-20 facade) has 6 dp.
  *
- *   toIndexUnits     chain → index: exact (Base ×1e12). The indexer applies it to every amount it reads.
+ *   toIndexUnits     chain → index: exact (×1e12). The indexer applies it to every amount it reads.
  *   toChainUnits     index → chain: exact or it throws SubUnitAmountError. Every transaction builder uses it, so a
  *                    stake can never silently send less (or more) than what the user saw.
  *   floorToChain     index → index, rounded DOWN to what the chain can carry: for computed amounts (a max that fits,
@@ -15,7 +14,7 @@ export const INDEX_DECIMALS = 18;
 
 type HasUsdc = { usdc: Pick<MarketChain["usdc"], "decimals"> };
 
-/** How many index units one on-chain unit is: 1 on Arc, 1e12 on Base. */
+/** How many index units one on-chain unit is: 1e12 for 6-dp USDC. */
 export const unitScale = (chain: HasUsdc): bigint => 10n ** BigInt(INDEX_DECIMALS - chain.usdc.decimals);
 
 export class SubUnitAmountError extends Error {

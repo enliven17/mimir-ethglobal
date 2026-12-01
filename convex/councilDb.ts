@@ -1,5 +1,5 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
-// The council's memory on Arc: every persona decision (stake, abstain, retry) per market, for the reasoning shown on
+// The council's memory on Hedera: every persona decision (stake, abstain, retry) per market, for the reasoning shown on
 // market pages and so a considered "no" is not re-asked of the LLM until it expires.
 import { v } from "convex/values";
 import { internalMutation, internalQuery, query } from "./_generated/server";

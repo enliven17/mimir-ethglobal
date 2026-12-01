@@ -1,6 +1,6 @@
 // The market indexer on Hedera (convex/crons.ts): pulls MimirPool (and, where deployed, MimirV3) logs since the
 // cursor, re-reads every market they touch from the chain (so contract logic is never re-implemented here) and hands
-// the snapshots to arc.apply in one transaction. Hedera's 6-dp USDC amounts are scaled to the 18-dp index unit on the
+// the snapshots to markets.apply in one transaction. Hedera's 6-dp USDC amounts are scaled to the 18-dp index unit on the
 // way in (readVs / readPool below, eventRow in lib/chains/indexer.ts).
 // Finality: Hedera is aBFT (a block once read through the relay is final), so the indexer follows its head directly.
 // Without the pool contract in the Convex env the chain is disabled: the run returns at once.
