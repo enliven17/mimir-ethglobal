@@ -4,7 +4,9 @@
  *
  * USDC amounts are 6-decimal base units, carried as strings (or bigint) by the
  * APIs, so the `*Units` helpers take those directly.
+ * The unit shown is the stake token's symbol ("USDC" or "mUSD").
  */
+import { STAKE_TOKEN } from "./chains/registry";
 
 const USDC_DECIMALS = 6;
 const UNITS_PER_USDC = 10 ** USDC_DECIMALS;
@@ -22,14 +24,14 @@ export function unitsToUsdc(units: bigint | string | number | null | undefined):
 
 /** Full display string with unit: "1,234.56 USDC", "<0.000001 USDC", "0 USDC". */
 export function formatUsdc(value: number): string {
-  if (!Number.isFinite(value) || value === 0) return "0 USDC";
+  if (!Number.isFinite(value) || value === 0) return `0 ${STAKE_TOKEN}`;
   const abs = Math.abs(value);
-  if (abs < 0.000001) return "<0.000001 USDC";
-  if (abs < 1) return `${trimFixed(value, 6)} USDC`;
+  if (abs < 0.000001) return `<0.000001 ${STAKE_TOKEN}`;
+  if (abs < 1) return `${trimFixed(value, 6)} ${STAKE_TOKEN}`;
   return `${value.toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })} USDC`;
+  })} ${STAKE_TOKEN}`;
 }
 
 /** Bare number ("1,234.56", "12") for layouts that render the unit separately. */

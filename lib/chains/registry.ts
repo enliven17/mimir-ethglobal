@@ -182,6 +182,9 @@ export const MARKET_CHAINS: MarketChains = marketChains({
   },
 });
 
+/** The stake token's symbol for UI copy: "mUSD" (Mimir's testnet token) or "USDC" (Circle's). */
+export const STAKE_TOKEN = MARKET_CHAINS.chains.hedera.usdc.symbol;
+
 /** The backend's view (Convex jobs, server routes that run there): the same chain from the non-public env names. */
 export function serverMarketChains(e: Record<string, string | undefined> = process.env): MarketChains {
   return marketChains({

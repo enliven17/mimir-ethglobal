@@ -8,14 +8,15 @@ import {
   formatUsdcUnitsBare,
   unitsToUsdc,
 } from "../../lib/money";
+import { STAKE_TOKEN } from "../../lib/chains/registry";
 
 test("formatUsdc renders dust, sub-dollar and dollar amounts distinctly", () => {
-  assert.equal(formatUsdc(0), "0 USDC");
-  assert.equal(formatUsdc(Number.NaN), "0 USDC");
-  assert.equal(formatUsdc(0.0000001), "<0.000001 USDC");
-  assert.equal(formatUsdc(0.5), "0.5 USDC");
-  assert.equal(formatUsdc(0.123456), "0.123456 USDC");
-  assert.equal(formatUsdc(1234.5), "1,234.50 USDC");
+  assert.equal(formatUsdc(0), `0 ${STAKE_TOKEN}`);
+  assert.equal(formatUsdc(Number.NaN), `0 ${STAKE_TOKEN}`);
+  assert.equal(formatUsdc(0.0000001), `<0.000001 ${STAKE_TOKEN}`);
+  assert.equal(formatUsdc(0.5), `0.5 ${STAKE_TOKEN}`);
+  assert.equal(formatUsdc(0.123456), `0.123456 ${STAKE_TOKEN}`);
+  assert.equal(formatUsdc(1234.5), `1,234.50 ${STAKE_TOKEN}`);
 });
 
 test("formatUsdcBare drops trailing zeros and the unit", () => {
@@ -31,5 +32,5 @@ test("base units convert at 6 decimals from bigint, string or number", () => {
   assert.equal(unitsToUsdc(undefined), 0);
   assert.equal(unitsToUsdc("not a number"), 0);
   assert.equal(formatUsdcUnitsBare("1234567890"), "1,234.57");
-  assert.equal(formatUsdcUnits(3_000_000n), "3.00 USDC");
+  assert.equal(formatUsdcUnits(3_000_000n), `3.00 ${STAKE_TOKEN}`);
 });

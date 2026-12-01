@@ -1,5 +1,15 @@
 import { getRequestConfig } from "next-intl/server";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 import { routing } from "./routing";
+
+/**
+ * `{token}` in any message is the stake token's symbol ("mUSD" on testnet, "USDC" on mainnet), filled in once here
+ * so no call site has to pass it (it also reaches `t.raw` arrays). JSON-escaped: the symbol comes from the env.
+ */
+function withStakeToken<T>(messages: T): T {
+  const symbol = JSON.stringify(STAKE_TOKEN).slice(1, -1);
+  return JSON.parse(JSON.stringify(messages).replaceAll("{token}", symbol)) as T;
+}
 
 /** Fills missing `explore` keys so older or partial message files do not throw at runtime. */
 const EXPLORE_FALLBACKS: Record<string, Record<string, string>> = {
@@ -69,6 +79,6 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
-    messages: mergeExploreMessages(raw, locale),
+    messages: withStakeToken(mergeExploreMessages(raw, locale)),
   };
 });
