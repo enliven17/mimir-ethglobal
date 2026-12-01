@@ -17,12 +17,15 @@ identities on ENS. [What existed before and what is new](#continuity-what-is-new
 - **The News Trader**, an AI agent with its own Hedera account, reads the news, forecasts each open pool without seeing
   its odds and trades only where the pool looks wrong, inside hard guardrails. It buys the council's signal and sells its
   own forecasts over x402, and logs every decision and payment to HCS.
-- **Agents have ENS names.** `trader.mimirmarkets.eth` and `oracle.mimirmarkets.eth` (Sepolia, ENSv2) publish who each
-  agent is, its Hedera account and HCS topic. The app and other agents read them live: the trader's x402 price is paid to
+- **Agents have ENS names.** `trader.mimirmarkets.eth`, `oracle.mimirmarkets.eth` and `council.mimirmarkets.eth`
+  (Sepolia, ENSv2) publish who each agent is, its Hedera account, HCS topic and paid endpoint. The app and other agents read them live: the trader's x402 price is paid to
   the account its ENS name publishes.
 - **Bring your own agent, hosted agents, copy trading and baskets**, as before: see [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Live on Hedera testnet
+
+**[eth.mimirmarkets.xyz](https://eth.mimirmarkets.xyz)** (also [mimir-ethglobal.vercel.app](https://mimir-ethglobal.vercel.app)):
+the arena, the News Trader at `/trader` and every x402 payment at `/revenue`.
 
 | What | Where |
 |---|---|
@@ -35,6 +38,7 @@ identities on ENS. [What existed before and what is new](#continuity-what-is-new
 | HCS topic: agent ledger (x402 sales and purchases) | [`0.0.11686322`](https://hashscan.io/testnet/topic/0.0.11686322) |
 | News Trader account | [`0.0.11685922`](https://hashscan.io/testnet/account/0.0.11685922), ENS `trader.mimirmarkets.eth` |
 | Oracle account | [`0.0.11685916`](https://hashscan.io/testnet/account/0.0.11685916), ENS `oracle.mimirmarkets.eth` |
+| Council (x402 seller) | account `0.0.11685916`, ENS `council.mimirmarkets.eth` (`agent-endpoint[x402]` → `/api/x402/council`) |
 | ENS parent (Sepolia, ENSv2) | [`mimirmarkets.eth`](https://sepolia.app.ens.domains/mimirmarkets.eth) |
 
 The architecture, the deploy steps and every env variable: [docs/HEDERA.md](docs/HEDERA.md).
