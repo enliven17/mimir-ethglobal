@@ -183,22 +183,6 @@ export const prune = mutation({
   },
 });
 
-/** Data import (scripts/migrate/neon-to-convex.mjs): rows as they come, by key; run with `npx convex run`. */
-export const importRows = internalMutation({
-  args: { rows: v.array(v.object({ t: v.string(), k: v.string(), d: v.any(), i1: v.optional(v.string()), i2: v.optional(v.string()), at: v.number() })) },
-  handler: async (ctx, { rows }) => {
-    await assertMarketDeployment(ctx);
-    let written = 0;
-    for (const r of rows) {
-      const existing = await row(ctx, r.t, r.k);
-      if (existing) await ctx.db.replace(existing._id, r);
-      else await ctx.db.insert("appStore", r);
-      written++;
-    }
-    return written;
-  },
-});
-
 /** Clears expired relay answers and old rate-limit windows, nonces and replies (convex/crons.ts). */
 export const sweep = internalMutation({
   args: {},

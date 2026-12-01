@@ -40,8 +40,6 @@ export const sync = internalAction({
     const cfg = serverMarketChains().chains[chainId];
     if (!cfg.enabled) return; // not configured (or not in MARKET_CHAINS) on this deployment
     await ctx.runMutation(internal.arcAdmin.beat, { name: `${chainId}-sync` });
-    // Rows from before Base carry no chain: tag them "arc" first (cheap once done).
-    if (chainId === "arc") await ctx.runMutation(internal.chainMigrate.run, {});
     const { mimirV3, mimirPool, fromBlock } = cfg.contracts as { mimirV3: `0x${string}`; mimirPool: `0x${string}`; fromBlock: bigint };
     const client = createPublicClient({ transport: chainTransport(cfg) });
 
