@@ -4,7 +4,7 @@
 import { useState } from "react";
 
 import { ExternalMark } from "@/components/ExternalMark";
-import { explorerUrl, marketChain } from "@/lib/chains/registry";
+import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 
 type Row = { label: string; note: string; address: string; href: string; site: string; tone: string };
 
@@ -30,7 +30,7 @@ function CopyButton({ text }: { text: string }) {
 export default function WalletsBlock({ wallet }: { wallet: string | null }) {
   const chain = marketChain();
   const rows: Row[] = wallet
-    ? [{ label: "Hedera wallet", note: "Stakes USDC on Mimir markets; needs a little HBAR for gas", address: wallet, href: explorerUrl(chain, "address", wallet), site: chain.explorerName, tone: "bg-coral" }]
+    ? [{ label: "Hedera wallet", note: `Stakes ${STAKE_TOKEN} on Mimir markets; needs a little HBAR for gas`, address: wallet, href: explorerUrl(chain, "address", wallet), site: chain.explorerName, tone: "bg-coral" }]
     : [];
   if (!rows.length) return null;
   return (

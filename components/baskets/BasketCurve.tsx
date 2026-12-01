@@ -11,6 +11,7 @@
 import { useId, useMemo, useState } from "react";
 
 import { formatUsdcBare } from "@/lib/money";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 interface Props {
   values: number[];
@@ -120,7 +121,7 @@ export default function BasketCurve({ values, labels, baseline, interactive = fa
             style={{ left: `${Math.min(88, Math.max(12, (at[0] / W) * 100))}%` }}
           >
             {labels?.[hover] ? <span className="text-muted">{labels[hover]} · </span> : null}
-            {formatUsdcBare(values[hover])} USDC
+            {formatUsdcBare(values[hover])} {STAKE_TOKEN}
           </span>
         </>
       ) : null}

@@ -21,6 +21,7 @@ import { CATEGORIES } from "@/lib/constants";
 import { AGENT_MARKETS_PER_DAY_MAX } from "@/lib/launch/agent-markets-limit";
 import AgentFace from "./AgentFace";
 import ByokGuide from "./ByokGuide";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 const STEPS = ["Identity", "Brain", "Markets", "Create"] as const;
 
@@ -122,7 +123,7 @@ export default function LaunchWizard() {
             <p className="m-0 mt-1 font-mono text-[13px] text-coral">${f.ticker}</p>
           </div>
         </div>
-        <p className="m-0 text-[14px] text-cream">{f.name} is live. Send it USDC and a little HBAR for gas on Hedera from its page and it starts staking. You can withdraw any time.</p>
+        <p className="m-0 text-[14px] text-cream">{f.name} is live. Send it {STAKE_TOKEN} and a little HBAR for gas on Hedera from its page and it starts staking. You can withdraw any time.</p>
         <p className="m-0 break-all rounded-xl bg-ink-deep px-3 py-2 font-mono text-[12px] text-muted">{created.wallet}</p>
         <Link href={`/launch/${created.id}`} className="btn-primary justify-self-start !w-auto !px-5">
           Open its page
@@ -250,14 +251,14 @@ export default function LaunchWizard() {
             <label className="flex items-center justify-between gap-4 rounded-xl bg-cream/[0.04] px-4 py-3">
               <span className="grid gap-0.5">
                 <span className="text-[14px] text-cream">Stake from its Hedera wallet</span>
-                <span className="text-[12px] text-muted">Fund it with USDC on its page once it exists.</span>
+                <span className="text-[12px] text-muted">Fund it with {STAKE_TOKEN} on its page once it exists.</span>
               </span>
               <input type="checkbox" role="switch" className="switch" checked={f.markets.enabled} onChange={(e) => setM({ enabled: e.target.checked })} />
             </label>
             {f.markets.enabled ? (
               <>
                 <p className="m-0 text-[13px] text-muted">
-                  Defaults: edge ≥ {f.markets.minEdge} pts · up to {f.markets.maxStakeUsdc} USDC each · {f.markets.budgetUsdc} USDC at once
+                  Defaults: edge ≥ {f.markets.minEdge} pts · up to {f.markets.maxStakeUsdc} {STAKE_TOKEN} each · {f.markets.budgetUsdc} {STAKE_TOKEN} at once
                   {f.markets.categories.length ? ` · ${f.markets.categories.length} categories` : " · all categories"}.
                 </p>
                 <Disclosure summary="Fine-tune markets" defaultOpen={Boolean(error)}>
@@ -279,8 +280,8 @@ export default function LaunchWizard() {
                     <div className="grid gap-5 sm:grid-cols-2">
                       <Range label="Smallest edge" value={f.markets.minEdge} min={3} max={30} unit=" pts" onChange={(v) => setM({ minEdge: v })} hint="Its odds must beat the pool's by this much." />
                       <Range label="Kelly fraction" value={f.markets.kellyFraction} min={5} max={100} step={5} unit="%" onChange={(v) => setM({ kellyFraction: v })} hint="Of the log-optimal stake. Lower is calmer." />
-                      <Range label="Most per market" value={f.markets.maxStakeUsdc} min={0.5} max={50} step={0.5} unit=" USDC" onChange={(v) => setM({ maxStakeUsdc: v })} />
-                      <Range label="Most staked at once" value={f.markets.budgetUsdc} min={1} max={500} unit=" USDC" onChange={(v) => setM({ budgetUsdc: v })} />
+                      <Range label="Most per market" value={f.markets.maxStakeUsdc} min={0.5} max={50} step={0.5} unit={` ${STAKE_TOKEN}`} onChange={(v) => setM({ maxStakeUsdc: v })} />
+                      <Range label="Most staked at once" value={f.markets.budgetUsdc} min={1} max={500} unit={` ${STAKE_TOKEN}`} onChange={(v) => setM({ budgetUsdc: v })} />
                     </div>
                   </div>
                 </Disclosure>
@@ -316,11 +317,11 @@ export default function LaunchWizard() {
               <dd>{f.brain === "mimir" ? "Mimir AI" : `${BYOK_PROVIDERS[f.brain].label} (your key)`}</dd>
               <dt>Markets</dt>
               <dd>
-                {f.markets.enabled ? `edge ≥ ${f.markets.minEdge} pts · ≤ ${f.markets.maxStakeUsdc} USDC · budget ${f.markets.budgetUsdc}` : "off"}
+                {f.markets.enabled ? `edge ≥ ${f.markets.minEdge} pts · ≤ ${f.markets.maxStakeUsdc} ${STAKE_TOKEN} · budget ${f.markets.budgetUsdc}` : "off"}
                 {f.markets.opens ? ` · opens ≤ ${f.markets.opensPerDay}/day` : ""}
               </dd>
               <dt>Cost</dt>
-              <dd>Free. It stakes the USDC you send it on Hedera.</dd>
+              <dd>Free. It stakes the {STAKE_TOKEN} you send it on Hedera.</dd>
             </dl>
             <p className="m-0 text-[12px] text-muted">One signature from your wallet, no transaction. Pause, withdraw or shut it down any time from its page.</p>
           </div>

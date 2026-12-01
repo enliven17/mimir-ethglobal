@@ -35,6 +35,7 @@ import PeepAvatar from "@/components/ui/PeepAvatar";
 import { followMessage, MAX_FOLLOW_CAP_USDC, MIN_FOLLOW_CAP_USDC, type MirrorSignal } from "@/lib/baskets";
 import { shortenAddress } from "@/lib/constants";
 import { formatUsdcBare, formatUsdcUnitsBare } from "@/lib/money";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 interface Member {
   agentId: string;
@@ -454,7 +455,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
                       </Button>
                     ) : (
                       <span className="font-mono text-[13px] tabular-nums text-muted">
-                        {formatUsdcUnitsBare(s.suggestedStakeUnits)} USDC
+                        {formatUsdcUnitsBare(s.suggestedStakeUnits)} {STAKE_TOKEN}
                       </span>
                     )}
                   </li>

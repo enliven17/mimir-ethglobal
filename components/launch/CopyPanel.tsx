@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useMimirWallet } from "@/hooks/useMimirWallet";
 
 import { signedPost } from "@/lib/launch/client";
-import { explorerUrl, marketChain } from "@/lib/chains/registry";
+import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { ExternalMark } from "@/components/ExternalMark";
 import { trackProductEvent } from "@/lib/product-analytics";
 
@@ -86,7 +86,7 @@ export default function CopyPanel({ slug, ticker }: { slug: string; ticker: stri
         <span className="text-[12px] text-muted">Most per stake</span>
         <span className="flex items-center gap-2">
           <input className="input font-mono" inputMode="decimal" value={maxStake} onChange={(e) => setMaxStake(e.target.value)} />
-          <span className="shrink-0 text-[13px] text-muted">USDC</span>
+          <span className="shrink-0 text-[13px] text-muted">{STAKE_TOKEN}</span>
         </span>
       </label>
 
@@ -137,12 +137,12 @@ function CopyWallet({
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[13px] text-cream">On {cfg.label}</span>
           <span className="font-mono text-[13px] tabular-nums text-cream">
-            {wallet.balanceUsdc?.toFixed(2) ?? "?"} USDC · {wallet.balanceHbar?.toFixed(4) ?? "?"} HBAR
+            {wallet.balanceUsdc?.toFixed(2) ?? "?"} {STAKE_TOKEN} · {wallet.balanceHbar?.toFixed(4) ?? "?"} HBAR
           </span>
         </div>
         <p className="m-0 break-all font-mono text-[12px] leading-relaxed text-muted">{wallet.address}</p>
         <div className="flex items-center justify-between gap-2 text-[12px]">
-          <span className="text-dim">{`Send USDC and a little HBAR (gas) on ${cfg.label}`}</span>
+          <span className="text-dim">{`Send ${STAKE_TOKEN} and a little HBAR (gas) on ${cfg.label}`}</span>
           <span className="flex items-center gap-3">
             <button type="button" className="text-cream hover:text-coral" onClick={() => void navigator.clipboard?.writeText(wallet.address)}>
               Copy
@@ -163,8 +163,8 @@ function CopyWallet({
         }}
       >
         <span className="text-[13px] text-muted">Withdraw</span>
-        <input className="input !w-28 font-mono" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={`Amount in USDC on ${cfg.label}`} />
-        <span className="text-[13px] text-muted">USDC</span>
+        <input className="input !w-28 font-mono" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={`Amount in ${STAKE_TOKEN} on ${cfg.label}`} />
+        <span className="text-[13px] text-muted">{STAKE_TOKEN}</span>
         <button type="submit" disabled={busy} className="rounded-full bg-cream/[0.08] px-4 py-2 text-[14px] text-cream hover:bg-cream/15">
           Withdraw
         </button>

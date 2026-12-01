@@ -11,7 +11,7 @@ import { sendEvmTransaction } from "@/components/market/useEvmWallet";
 import { useMimirWallet } from "@/hooks/useMimirWallet";
 import { toChainUnits } from "@/lib/chains/amounts";
 import { ERC20_ABI } from "@/lib/chains/client";
-import { marketChain } from "@/lib/chains/registry";
+import { marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { signedPost } from "@/lib/launch/client";
 
 /** USDC in index units (18 dp), whole micro-USDC. */
@@ -50,7 +50,7 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
     });
   };
   const post = <T,>(path: string, action: "status" | "withdraw", body: unknown) => signedPost<T>(`/api/launch/${slug}/${path}`, { owner, signMessage, action, agent: slug, body });
-  const setStatus = (s: "live" | "paused" | "killed") => act(async () => (await post("status", "status", { status: s }), s === "killed" ? "Shut down: it stakes no more. Withdraw its USDC any time." : s === "paused" ? "Paused." : "Running again."));
+  const setStatus = (s: "live" | "paused" | "killed") => act(async () => (await post("status", "status", { status: s }), s === "killed" ? `Shut down: it stakes no more. Withdraw its ${STAKE_TOKEN} any time.` : s === "paused" ? "Paused." : "Running again."));
 
   return (
     <section className="grid gap-4 rounded-2xl bg-cream/[0.04] p-5">
@@ -65,15 +65,15 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
             void act(async () => {
               const tx = await sendUsdc(n);
               setFund("");
-              return `Sent ${n} USDC to its wallet (${tx.slice(0, 10)}…). It stakes from it.`;
+              return `Sent ${n} ${STAKE_TOKEN} to its wallet (${tx.slice(0, 10)}…). It stakes from it.`;
             });
           }}
         >
           <label className="grid gap-1.5">
-            <span className="text-[13px] text-muted">Fund it (USDC on {cfg.label})</span>
-            <input className="input !w-32 font-mono" inputMode="decimal" placeholder="0.00" value={fund} onChange={(e) => setFund(e.target.value)} aria-label="USDC to send" />
+            <span className="text-[13px] text-muted">Fund it ({STAKE_TOKEN} on {cfg.label})</span>
+            <input className="input !w-32 font-mono" inputMode="decimal" placeholder="0.00" value={fund} onChange={(e) => setFund(e.target.value)} aria-label={`${STAKE_TOKEN} to send`} />
           </label>
-          <button type="submit" disabled={busy} className="btn-primary !w-auto !px-5">Send USDC</button>
+          <button type="submit" disabled={busy} className="btn-primary !w-auto !px-5">Send {STAKE_TOKEN}</button>
         </form>
       ) : null}
       {status !== "killed" && target ? (
@@ -111,8 +111,8 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
         }}
       >
         <label className="grid gap-1.5">
-          <span className="text-[13px] text-muted">Withdraw (USDC on {cfg.label})</span>
-          <input className="input !w-32 font-mono" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="USDC to withdraw" />
+          <span className="text-[13px] text-muted">Withdraw ({STAKE_TOKEN} on {cfg.label})</span>
+          <input className="input !w-32 font-mono" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label={`${STAKE_TOKEN} to withdraw`} />
         </label>
         <button type="submit" disabled={busy} className="btn-ghost !w-auto !px-5">Withdraw</button>
       </form>
@@ -131,7 +131,7 @@ export default function OwnerControls({ slug, owner, status, wallet }: { slug: s
             disabled={busy}
             className="text-[14px] text-coral hover:underline"
             onClick={() => {
-              if (window.confirm("Shut it down for good? It stops staking. Open stakes settle on their own, and you can withdraw its USDC any time.")) void setStatus("killed");
+              if (window.confirm(`Shut it down for good? It stops staking. Open stakes settle on their own, and you can withdraw its ${STAKE_TOKEN} any time.`)) void setStatus("killed");
             }}
           >
             Shut down

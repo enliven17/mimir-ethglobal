@@ -21,6 +21,7 @@ import OwnerControls from "./OwnerControls";
 import WalletsBlock from "./WalletsBlock";
 import FollowButton from "@/components/discovery/FollowButton";
 import PublicMarketRecord from "./PublicMarketRecord";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 type Council = CouncilAgent & { displayName: string; bio: string };
 type Bet = { chain?: "hedera"; kind: "vs" | "pool"; marketId: number; label: string; question: string; usdc: number; outcome: "open" | "won" | "lost" | "refunded"; pnl: number };
@@ -106,8 +107,8 @@ function RecordSection({ slug }: { slug: string }) {
       <Strip label={t("recordTitle")} className="overflow-hidden rounded-2xl">
         <StripCell label={t("arcStakes")} value={bets.length} />
         <StripCell label={t("winRate")} value={won + lost ? `${Math.round((won / (won + lost)) * 100)}%` : "-"} />
-        <StripCell label={t("arcPnl")} value={`${usd(bets.reduce((x, b) => x + b.pnl, 0))} USDC`} />
-        <StripCell label={t("atRisk")} value={`${bets.filter((b) => b.outcome === "open").reduce((x, b) => x + b.usdc, 0).toFixed(2)} USDC`} />
+        <StripCell label={t("arcPnl")} value={`${usd(bets.reduce((x, b) => x + b.pnl, 0))} ${STAKE_TOKEN}`} />
+        <StripCell label={t("atRisk")} value={`${bets.filter((b) => b.outcome === "open").reduce((x, b) => x + b.usdc, 0).toFixed(2)} ${STAKE_TOKEN}`} />
       </Strip>
 
       <div className="grid gap-5">
