@@ -5,7 +5,7 @@
 // At most one stake per agent per tick. Circle signs approve + stake and we broadcast them (lib/server/circle-sign.ts);
 // gas is HBAR, which the owner or Mimir sends it (no gas station). No HBAR = no stake.
 // The budget (markets.budgetUsdc) counts what is out.
-// Env: LAUNCH_ARC=1 to run, LAUNCH_ARC_DRY_RUN=1 to decide without staking, plus the Circle and LLM keys the council uses.
+// Env: LAUNCH_AGENTS=1 to run, LAUNCH_DRY_RUN=1 to decide without staking, plus the Circle and LLM keys the council uses.
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
 import { indexToUsd, usdToIndex } from "../lib/chains/amounts";
@@ -30,7 +30,7 @@ export const tick = internalAction({
   handler: async (ctx) => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     const e = process.env;
-    if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_ARC !== "1") return;
+    if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_AGENTS !== "1") return;
     const cfg = serverMarketChains(e).chains.hedera;
     if (!cfg.enabled) return;
     const agents = await ctx.runMutation(internal.launch.claimMarketAgents, { now: Date.now(), everyMs: EVERY_MS, max: AGENTS_PER_TICK });
@@ -78,7 +78,7 @@ export const tick = internalAction({
         const label = pick.side === 1 ? pick.market.labelA : pick.market.labelB;
         const amount = pick.stakeUsdc.toFixed(2);
         const why = `${Math.round(pick.p * 100)}% vs pool ${Math.round((pick.p - pick.edge) * 100)}%: ${pick.why}`.slice(0, 200);
-        if (e.LAUNCH_ARC_DRY_RUN === "1") {
+        if (e.LAUNCH_DRY_RUN === "1") {
           await say("hold", `[dry run] would stake ${amount} USDC on "${label}" in #${pick.market.marketId}. ${why}`);
           continue;
         }

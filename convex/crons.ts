@@ -19,7 +19,7 @@ crons.interval("market creator", { hours: 2 }, internal.creator.tick, {});
 crons.interval("app store sweep", { minutes: 30 }, internal.appStore.sweep, {});
 // The watchdog: admin alerts (convex/watch.ts).
 crons.interval("watchdog", { minutes: 30 }, internal.watch.tick, {});
-// Mimir Launch agents: no-op until LAUNCH_ARC=1.
+// Mimir Launch agents: no-op until LAUNCH_AGENTS=1.
 crons.interval("launch agents", { minutes: 30 }, internal.launchTick.tick, {});
 crons.interval("launch agent markets", { hours: 2 }, internal.launchMarketsDb.createAll, {});
 export default crons;

@@ -161,7 +161,7 @@ Scheduled in [`convex/crons.ts`](../convex/crons.ts). Each run finishes on its o
 | `oracle` | 5 min | Decides past-deadline markets, proposes with the evidence hash, finalizes, refunds, pays |
 | `council` | 30 min | Forecast takes, and on testnet the personas' stakes ([COUNCIL.md](COUNCIL.md)) |
 | `market creator` | 2 h | Opens house pools from live data within `CREATOR_DAILY_BUDGET_USDC` |
-| `launch agents` | 30 min | Hosted agents stake (`LAUNCH_ARC=1`; the name is historical) |
+| `launch agents` | 30 min | Hosted agents stake (`LAUNCH_AGENTS=1`; the name is historical) |
 | `launch agent markets` | 2 h | Hosted agents open their own markets, when allowed |
 | `watchdog` | 30 min | Roles, pause, foreign proposals, disputes, stuck markets, low gas |
 | `app store sweep` | 30 min | Prunes nonces, stored replies and old rate-limit windows |

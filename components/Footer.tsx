@@ -39,7 +39,7 @@ const PROGRAM_SHORT = PROGRAM_ID ? `${PROGRAM_ID.slice(0, 6)}…${PROGRAM_ID.sli
 const PROGRAM_EXPLORER_URL = PROGRAM_ID ? explorerUrl(primaryChain, "address", PROGRAM_ID) : primaryChain.explorer;
 const MARK = "Mimir";
 const SLOT_POLL_MS = 8_000;
-const ARC_CLIENT = chainPublicClient(primaryChain);
+const CHAIN_CLIENT = chainPublicClient(primaryChain);
 
 const groupItems = (key: string) => NAV_MORE_GROUPS.find((g) => g.key === key)?.items ?? [];
 
@@ -70,7 +70,7 @@ function useLiveSlot(target: React.RefObject<HTMLElement | null>): number | null
     const read = () =>
       // A background tab needs no live slot.
       !document.hidden &&
-      ARC_CLIENT
+      CHAIN_CLIENT
         .getBlockNumber()
         .then((b) => !cancelled && setSlot(Number(b)))
         .catch(() => undefined);

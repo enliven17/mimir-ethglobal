@@ -89,12 +89,12 @@ contracts are set; nothing breaks without them. The ones that matter:
 | Base | `NEXT_PUBLIC_BASE_NETWORK` (`testnet` = Sepolia / `mainnet`), `NEXT_PUBLIC_BASE_RPC`, `NEXT_PUBLIC_MIMIR_BASE_V3_ADDRESS`, `NEXT_PUBLIC_MIMIR_BASE_POOL_ADDRESS`, `NEXT_PUBLIC_MIMIR_BASE_FEES_ADDRESS`, `NEXT_PUBLIC_MIMIR_BASE_FROM_BLOCK`, `NEXT_PUBLIC_MIMIR_BASE_MIN_STAKE`; backend `BASE_NETWORK`, `BASE_RPC`, `MIMIR_BASE_*`, `BASE_CREATOR_WALLET`, `BASE_COUNCIL_WALLETS` |
 | Arc | `NEXT_PUBLIC_ARC_NETWORK` (`testnet`/`mainnet`), `NEXT_PUBLIC_ARC_RPC`, `NEXT_PUBLIC_ARC_EXPLORER`, `NEXT_PUBLIC_MIMIR_V3_ADDRESS`, `NEXT_PUBLIC_MIMIR_POOL_ADDRESS`, `NEXT_PUBLIC_MIMIR_FEES_ADDRESS`, `NEXT_PUBLIC_MIMIR_ARC_FROM_BLOCK`, `NEXT_PUBLIC_MIMIR_MIN_STAKE` |
 | Wallets | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (phone wallets in ConnectKit; optional) |
-| Backend | `NEXT_PUBLIC_CONVEX_URL`; on the backend itself: `MIMIR_V3_ADDRESS`, `MIMIR_POOL_ADDRESS`, `ORACLE_KEY` (one oracle key for every chain; `ARC_ORACLE_KEY` is a deprecated alias), `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET`, `CIRCLE_WALLET_SET_ID`, `ARC_COUNCIL_WALLETS`, `ARC_CREATOR_WALLET`, the model keys |
+| Backend | `NEXT_PUBLIC_CONVEX_URL`; on the backend itself: `MIMIR_V3_ADDRESS`, `MIMIR_POOL_ADDRESS`, `ORACLE_KEY` (one oracle key for every chain; `ARC_ORACLE_KEY` is a deprecated alias), `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET`, `CIRCLE_WALLET_SET_ID`, `HEDERA_COUNCIL_WALLETS`, `HEDERA_CREATOR_WALLET`, the model keys |
 | Models | `ORACLE_GEMINI_API_KEY` (the oracle's own, a list allowed), `COUNCIL_GEMINI_API_KEY`, `GEMINI_API_KEY(S)`, `ANTHROPIC_API_KEY` / `ORACLE_ANTHROPIC_API_KEY` |
 | Jev (optional) | `TYPESAFE_API_KEY`, `JEV_MODEL`: triage and moderation before the full model; off when empty ([CHAINS.md](docs/CHAINS.md#jev-optional)) |
 | Council | `COUNCIL_BETS` (`0` on mainnet), `COUNCIL_TAKES_PER_CREATOR_DAY`, see [docs/COUNCIL.md](docs/COUNCIL.md) |
 | App records | `NEXT_PUBLIC_CONVEX_URL` + `MIMIR_INTERNAL_SECRET` (the same on the site and the backend): agents, baskets, copy permissions, account links and Telegram chats live in the backend (`convex/appStore.ts`) |
-| Launch | `LAUNCH_ARC`, `LAUNCH_BYOK_SECRET`, `PINATA_JWT` (token images), `BASE_RPC_URL` (Clanker launches and claims) |
+| Launch | `LAUNCH_AGENTS`, `LAUNCH_BYOK_SECRET`, `PINATA_JWT` (token images), `BASE_RPC_URL` (Clanker launches and claims) |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `MIMIR_INTERNAL_SECRET`, `TELEGRAM_ADMIN_IDS` |
 | Analytics | `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_REGION` |
 

@@ -3,7 +3,7 @@
 // Mimir Launch: one agent opens one market, if its owner turned that on (convex/launchMarketsDb.ts schedules it).
 // The brain drafts it; lib/launch/agent-markets.ts holds it to the house creator's bar; the pool opens from the agent's
 // own Circle wallet on Hedera with its seed stake (USDC, plus HBAR for gas). Under the agent lease,
-// so it never overlaps a tick spending from the same agent. LAUNCH_ARC_DRY_RUN=1 drafts and checks without opening.
+// so it never overlaps a tick spending from the same agent. LAUNCH_DRY_RUN=1 drafts and checks without opening.
 import { v } from "convex/values";
 
 import { internal } from "./_generated/api";
@@ -22,7 +22,7 @@ export const createOne = internalAction({
   handler: async (ctx, { id }) => {
     await ctx.runQuery(internal.marketDeployment.check, {});
     const e = process.env;
-    if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_ARC !== "1" || e.LAUNCH_AGENT_MARKETS !== "1") return;
+    if (e.MIMIR_BACKEND_OFF === "1" || e.LAUNCH_AGENTS !== "1" || e.LAUNCH_AGENT_MARKETS !== "1") return;
     const registry = serverMarketChains(e);
     if (!registry.chains.hedera.enabled) return;
     const lease = await ctx.runMutation(internal.launchAgentsDb.acquire, { id });
@@ -67,7 +67,7 @@ export const createOne = internalAction({
       const seed = indexToUsd(seedWei);
       const [usdc, gas] = await Promise.all([walletUsdcWei(cfg, w.address), walletGasWei(cfg, w.address)]);
       if (gas === 0n || a.budgetUsdc - a.openUsdc < seed || indexToUsd(usdc) < seed) return void (await say("hold", `wanted to open "${draft.question.slice(0, 90)}" but its wallet lacks the seed stake (USDC) or HBAR for gas`));
-      if (e.LAUNCH_ARC_DRY_RUN === "1") return void (await say("hold", `[dry run] would open "${draft.question.slice(0, 120)}" (${draft.category}), closing ${new Date(draft.deadline * 1000).toISOString()}`));
+      if (e.LAUNCH_DRY_RUN === "1") return void (await say("hold", `[dry run] would open "${draft.question.slice(0, 120)}" (${draft.category}), closing ${new Date(draft.deadline * 1000).toISOString()}`));
       try {
         const tx = await circleCreatePool(cfg, w, draft, seedWei);
         await ctx.runMutation(internal.launchMarketsDb.record, {

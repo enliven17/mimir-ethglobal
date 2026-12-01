@@ -93,7 +93,7 @@ function setup(cfg: MarketChain) {
   // Operator addresses: markets they hold a position in settle on firm verdicts only (decide.ts). The council's and
   // the market creator's Circle wallets are ours too, so a market baiting them is held to the same bar.
   const house = new Set(
-    [account.address, ...houseAddresses(e), ...(e.ARC_HOUSE_ADDRESSES ?? "").split(",")].map((s) => s.trim().toLowerCase()).filter(Boolean),
+    [account.address, ...houseAddresses(e), ...(e.HOUSE_ADDRESSES ?? "").split(",")].map((s) => s.trim().toLowerCase()).filter(Boolean),
   );
   // Mainnet: only results resting on something the creator cannot edit pay out (lib/oracle-payout-policy.ts).
   const mainnet = cfg.network === "mainnet";
