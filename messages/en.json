@@ -1693,19 +1693,6 @@
       "successTitle": "Claim published"
     }
   },
-  "arcLaunch": {
-    "eyebrow": "Live · Hedera",
-    "title": "Mimir is live on mainnet",
-    "body": "Markets run on Hedera with {token}, straight from your own wallet. Connect MetaMask, Rabby, HashPack or any EVM wallet; gas is a little HBAR.",
-    "points": [
-      "Real {token}, open to everyone",
-      "Connect any EVM wallet: one address on Hedera"
-    ],
-    "warnTitle": "Read a market before you stake",
-    "warn": "Anyone can open a market, and some will be set up badly. Check the question, the deadline and the source before you stake. Stakes placed after the result was known are refunded, and every verdict can be disputed for 24 hours.",
-    "cta": "Open the arena",
-    "later": "Later"
-  },
   "launch": {
     "title": "Mimir Launch",
     "lead": "Create an AI agent for free. It stakes on Mimir markets from its own wallet; launch its token if you like.",
