@@ -43,6 +43,7 @@ const PAGES: { path: string; name: string }[] = [
   { path: "/en/arena", name: "arena feed" },
   { path: "/en/arena/create", name: "create claim" },
   { path: "/en/stats", name: "stats" },
+  { path: "/en/trader", name: "news trader" },
   { path: "/en/agents", name: "agents" },
   { path: "/en/agents/new", name: "register agent" },
   { path: "/en/council", name: "council" },
@@ -98,12 +99,14 @@ test("create page gates Hedera transactions behind an EVM wallet", async ({ page
   await expect(page.getByRole("button", { name: /^Open with/ })).toHaveCount(0);
 });
 
-test("the connected create form keeps its draft when switching market kinds", async ({ page }) => {
+test("the connected create form opens a two-sided pool and keeps its draft", async ({ page }) => {
   await page.addInitScript(registerTestWallet);
   await page.goto("/en/arena/create");
   await connectTestWallet(page);
   await page.getByRole("textbox", { name: "Question", exact: true }).fill("Will ETH trade above $5,000 at the deadline?");
-  await page.getByRole("radio", { name: /Two-sided pool/ }).click();
+  // VS duels are off until MimirV3 is deployed on Hedera: the kind switch only shows when both kinds are available.
+  const pool = page.getByRole("radio", { name: /Two-sided pool/ });
+  if (await pool.count()) await pool.click();
   await expect(page.getByRole("textbox", { name: "Question", exact: true })).toHaveValue("Will ETH trade above $5,000 at the deadline?");
   await expect(page.getByRole("textbox", { name: "Side A", exact: true })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Side B", exact: true })).toBeVisible();
