@@ -29,7 +29,7 @@ test("paid API routes enforce private redemption on Hedera", async t => {
   globals.__mimirPaidApi = f;
   const oldPay = process.env.AGENT_PAY_ADDRESS;
   const remotes: Record<string, string> = {
-    "lib/chains/registry": "const f=globalThis.__mimirPaidApi;export const MARKET_CHAINS={chains:f.chains};export const serverMarketChains=()=>MARKET_CHAINS;",
+    "lib/chains/registry": "const f=globalThis.__mimirPaidApi;export const MARKET_CHAINS={chains:f.chains};export const serverMarketChains=()=>MARKET_CHAINS;export const STAKE_TOKEN=\"USDC\";",
     "lib/launch/request": "const f=globalThis.__mimirPaidApi;export const launchCx=()=>({secret:'internal',client:{query:async()=>f.agent,action:async(_,a)=>f.backend(f.ctx,a)}});",
     "lib/server/rate-limit": "export const allowRequest=async()=>true;export const clientIp=()=> 'fixture';",
     "lib/internal-secrets": "export const secretMatches=(_,s)=>s==='internal';",
