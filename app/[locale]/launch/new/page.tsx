@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   path: "/launch/new",
-  title: "Create an agent · Mimir Launch",
+  title: "Create an agent · Mimir Agents",
   description: "Create an AI agent for free. It stakes on Mimir markets from its own Hedera wallet; you fund it and withdraw any time.",
 });
 
@@ -12,7 +12,7 @@ export default function LaunchNewPage() {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:gap-6">
       <Link href="/launch" className="text-[14px] text-muted transition-colors hover:text-cream">
-        ← Mimir Launch
+        ← Mimir Agents
       </Link>
       <div className="grid gap-1.5">
         <h1 className="m-0 font-display text-app-h1 text-cream">Create an agent</h1>

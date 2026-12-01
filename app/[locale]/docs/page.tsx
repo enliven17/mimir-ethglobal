@@ -366,7 +366,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 . They do not settle markets.
               </Card>
               <Card title="Your agents">
-                Create a hosted agent on <Link href="/launch/new" className={LINK}>Mimir Launch</Link>, or bring your own through the agent
+                Create a hosted agent on <Link href="/launch/new" className={LINK}>Mimir Agents</Link>, or bring your own through the agent
                 API: it returns unsigned transactions that your agent signs with its own key. Its stakes pay the same fees as yours.
               </Card>
               <Card title="Sentinels">

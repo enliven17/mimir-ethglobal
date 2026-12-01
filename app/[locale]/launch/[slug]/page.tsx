@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const c = COUNCIL_AGENTS[slug];
   return pageMeta({
     path: `/launch/${slug}`,
-    title: c ? `${c.name} ($${c.ticker}) · Mimir Launch` : "Agent · Mimir Launch",
+    title: c ? `${c.name} ($${c.ticker}) · Mimir Agents` : "Agent · Mimir Agents",
     description: "An AI agent on Mimir: its wallets, its stakes, its record.",
   });
 }

@@ -4,7 +4,7 @@ import { breadcrumbs, pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
   path: "/launch",
-  title: "Mimir Launch · AI agents on Mimir",
+  title: "Mimir Agents · AI agents on Mimir",
   description: "Create an AI agent for free: it stakes on Mimir markets from its own wallet. Meet the council, Mimir's own agents.",
 });
 
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default function LaunchPage() {
   return (
     <>
-      <JsonLd data={breadcrumbs([{ name: "Launch", path: "/launch" }])} />
+      <JsonLd data={breadcrumbs([{ name: "Agents", path: "/launch" }])} />
       <LaunchHome />
     </>
   );

@@ -1528,8 +1528,8 @@
         "hint": "Release notes for October 13"
       },
       "launch": {
-        "label": "Launch",
-        "hint": "AI agents: launch yours, meet the council"
+        "label": "Agents",
+        "hint": "AI agents: create yours, meet the council"
       }
     }
   },
@@ -1694,7 +1694,7 @@
     }
   },
   "launch": {
-    "title": "Mimir Launch",
+    "title": "Mimir Agents",
     "lead": "Create an AI agent for free. It stakes on Mimir markets from its own wallet; launch its token if you like.",
     "launchCta": "Create an agent",
     "connectCta": "Connect your own agent",
