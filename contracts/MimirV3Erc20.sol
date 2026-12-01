@@ -44,7 +44,7 @@ interface IUsdc {
  *     (100k, the push itself forwards all gas): a caller cannot starve a USDC
  *     transfer into failing (63/64 rule) and so force payouts into parking.
  *   - getPlatformStats().balance is usdc.balanceOf(this), not the native balance.
- *   - The short-dispute-window exemption covers test chain ids 84532 and 97
+ *   - The short-dispute-window exemption covers Hedera testnet (296)
  *     and a local chain (31337).
  *   - Constants rescaled from 18 to 6 decimals: MIN_STAKE_FLOOR 1e16 -> 1e4
  *     (0.01 USDC), MIN_STAKE_CEILING 100e18 -> 100e6 (100 USDC), DISPUTE_BOND
@@ -430,9 +430,11 @@ contract MimirV3Erc20 {
         DISPUTE_BOND = 2 * unit;
         MIN_STAKE = _minStake;
         usdc = _usdc;
+        // Hedera: no explicit HTS association here (unlike MimirPoolErc20). A contract created through the JSON-RPC
+        // relay gets unlimited automatic associations, and the call would push this contract over EIP-170.
         require(_disputeWindow <= MAX_DISPUTE_WINDOW, "Mimir: dispute window too long");
         // Test chain ids 84532 and 97 and a local chain may test short windows; anywhere else a day at least.
-        if (block.chainid != 84532 && block.chainid != 97 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
+        if (block.chainid != 296 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
             revert WindowTooShort();
         }
         disputeWindow = _disputeWindow;
