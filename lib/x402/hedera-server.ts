@@ -42,8 +42,8 @@ export function x402Server(): x402ResourceServer {
 /** A Hedera account id (0.0.x), or null. */
 export const hederaAccountId = (v: string | null | undefined) => (v && /^\d+\.\d+\.\d+$/.test(v.trim()) ? v.trim() : null);
 
-/** A route paid in USDC on Hedera: `usdc` is a decimal amount ("0.01"), paid to `payTo` (a Hedera account id). */
-export function usdcRoute(payTo: string, usdc: string, description: string, resource: string): RouteConfig {
+/** A route paid in USDC on Hedera: `usdc` is a decimal amount ("0.01"), paid to `payTo` (a Hedera account id, or a resolver of one). */
+export function usdcRoute(payTo: string | (() => Promise<string>), usdc: string, description: string, resource: string): RouteConfig {
   const [whole, frac = ""] = usdc.split(".");
   const amount = (BigInt(whole) * 1_000_000n + BigInt(frac.padEnd(6, "0").slice(0, 6))).toString();
   return {
