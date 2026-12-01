@@ -33,16 +33,16 @@ jobs:
         continue-on-error: true
       - run: npm run typecheck
       - run: npm run test:smoke
-      # A public testnet configuration lets browser checks exercise the market routes.
-      # No signer, Circle credentials or internal secrets are used by CI.
+      # The public Hedera testnet deployment lets browser checks exercise the market routes. CI has no backend: the
+      # Convex URL below is served by no one, and the browser tests answer its queries (tests/e2e/fixtures.ts). No
+      # signer, Circle credentials or internal secrets are used by CI.
       - run: npm run build
         env:
-          NEXT_PUBLIC_MARKET_CHAINS: base
-          NEXT_PUBLIC_BASE_NETWORK: testnet
-          NEXT_PUBLIC_CONVEX_URL: https://hushed-orca-915.convex.cloud
-          NEXT_PUBLIC_MIMIR_BASE_V3_ADDRESS: '0xB29BCcA174B78bE6448234c94Bf1caab44824948'
-          NEXT_PUBLIC_MIMIR_BASE_POOL_ADDRESS: '0x9d3721dc087103228a4bA9EC72dacEb1B19b4402'
-          NEXT_PUBLIC_MIMIR_BASE_FEES_ADDRESS: '0xd3356F1a085068b2DA2dfE1A09f1e8ddf0eC0858'
+          NEXT_PUBLIC_CONVEX_URL: https://mimir-ci.convex.cloud
+          NEXT_PUBLIC_HEDERA_NETWORK: testnet
+          NEXT_PUBLIC_MIMIR_POOL_ADDRESS: '0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD'
+          NEXT_PUBLIC_MIMIR_FEES_ADDRESS: '0x9b2B9EB8c5DDcf16A0a2CfC20aC32bFA99c4F046'
+          NEXT_PUBLIC_MIMIR_FROM_BLOCK: '43788539'
       # Browser smoke: every page on desktop + mobile, no console errors, no
       # horizontal overflow. Runs against the build above.
       - run: npx playwright install --with-deps chromium webkit
