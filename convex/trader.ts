@@ -1,0 +1,193 @@
+"use node";
+
+// The News Trader: an AI agent with its own Hedera account that trades Mimir's pools on breaking news.
+// Each tick it takes a few open pools it has not looked at lately, reads the last 72 hours of headlines for each
+// (lib/trader/news.ts), forecasts the outcome without seeing the pool's odds (lib/trader/estimate.ts), and stakes only
+// where its forecast beats the pool by a clear edge, sized by parimutuel Kelly inside hard guardrails
+// (lib/trader/decide.ts). Stakes go out from its own key (approve exact + stake). Trades above the approval threshold
+// wait for a human (`npx convex run trader:approve '{"id":"…"}'`). Every decision, skips included, is recorded and
+// published on the HCS agent topic.
+// Env: TRADER_KEY (ECDSA, its Hedera account), the LLM keys, HCS_AGENT_TOPIC + HEDERA_OPERATOR_*, guardrails
+// TRADER_MAX_STAKE_USDC, TRADER_DAILY_USDC, TRADER_APPROVAL_USDC, TRADER_MIN_EDGE, TRADER_MAX_PER_TICK;
+// MIMIR_PAUSE_TRADER=1 to stop, TRADER_DRY_RUN=1 to decide without sending.
+import { v } from "convex/values";
+import { createPublicClient, createWalletClient, type Hex } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+import { internal } from "./_generated/api";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalAction, type ActionCtx } from "./_generated/server";
+import { indexToUsd, usdToIndex } from "../lib/chains/amounts";
+import { actionCalls } from "../lib/chains/calls";
+import { chainTransport, usdcAllowanceWei, usdcBalanceWei, viemChainOf } from "../lib/chains/client";
+import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
+import { submitHcs } from "../lib/hedera/hcs";
+import { DEFAULT_GUARDRAILS, decideTrade, type TraderGuardrails } from "../lib/trader/decide";
+import { estimateMarket } from "../lib/trader/estimate";
+import { fetchHeadlines } from "../lib/trader/news";
+
+const REEVAL_MS = 2 * 3_600_000;
+/** Leave a stake time to land well before betting closes. */
+const LEAD_SECONDS = 15 * 60;
+
+type Market = Doc<"markets">;
+
+const num = (v: string | undefined, fallback: number) => (v && Number.isFinite(Number(v)) ? Number(v) : fallback);
+
+function guardrails(e = process.env): TraderGuardrails {
+  return {
+    ...DEFAULT_GUARDRAILS,
+    maxStakeUsd: num(e.TRADER_MAX_STAKE_USDC, DEFAULT_GUARDRAILS.maxStakeUsd),
+    dailyLimitUsd: num(e.TRADER_DAILY_USDC, DEFAULT_GUARDRAILS.dailyLimitUsd),
+    approvalUsd: num(e.TRADER_APPROVAL_USDC, DEFAULT_GUARDRAILS.approvalUsd),
+    minEdge: num(e.TRADER_MIN_EDGE, DEFAULT_GUARDRAILS.minEdge),
+  };
+}
+
+function trader(chain: MarketChain) {
+  const key = process.env.TRADER_KEY?.trim();
+  if (!key || !/^0x[0-9a-fA-F]{64}$/.test(key)) return null;
+  const account = privateKeyToAccount(key as Hex);
+  const vchain = viemChainOf(chain);
+  const pub = createPublicClient({ chain: vchain, transport: chainTransport(chain) });
+  const wallet = createWalletClient({ account, chain: vchain, transport: chainTransport(chain) });
+  return { account, pub, wallet };
+}
+type Trader = NonNullable<ReturnType<typeof trader>>;
+
+/** Approve exactly the stake when the allowance is short, then stake. Returns the stake's tx hash. */
+async function sendStake(chain: MarketChain, t: Trader, marketId: number, side: 1 | 2, stakeUsd: number): Promise<Hex> {
+  const action = { type: "stake" as const, kind: "pool" as const, marketId, side, stake: usdToIndex(stakeUsd) };
+  const allowance = await usdcAllowanceWei(chain, t.account.address, chain.contracts.mimirPool!);
+  let hash: Hex | null = null;
+  for (const call of actionCalls(chain, action, allowance)) {
+    hash = await t.wallet.sendTransaction({ to: call.to, data: call.data, value: call.value ?? 0n });
+    const rc = await t.pub.waitForTransactionReceipt({ hash, timeout: 90_000 });
+    if (rc.status !== "success") throw new Error(`reverted ${hash}`);
+  }
+  if (!hash) throw new Error("nothing to send");
+  return hash;
+}
+
+const errText = (e: unknown) => ((e as { shortMessage?: string; message?: string }).shortMessage ?? (e as Error).message ?? String(e)).slice(0, 300);
+
+async function publish(kind: string, body: Record<string, unknown>) {
+  try {
+    return (await submitHcs("agent", kind, body)) ?? undefined;
+  } catch (err) {
+    console.warn(`[trader] HCS publish: ${errText(err)}`);
+    return undefined;
+  }
+}
+
+async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: Market, g: TraderGuardrails, dryRun: boolean) {
+  const now = Date.now();
+  const base = { chain: "hedera" as const, kind: m.kind, marketId: m.marketId, question: m.question, at: now };
+  const headlines = await fetchHeadlines(m.question).catch(() => []);
+  const estimate = await estimateMarket(m, headlines).catch((err) => (console.warn(`[trader] estimate #${m.marketId}: ${errText(err)}`), null));
+  if (!estimate) {
+    await ctx.runMutation(internal.traderDb.record, { ...base, action: "skip", reason: "no usable forecast", headlines: headlines.map((h) => ({ ...h, driver: false })) });
+    return;
+  }
+  const [bankrollWei, spentTodayUsd] = await Promise.all([usdcBalanceWei(chain, t.account.address), ctx.runQuery(internal.traderDb.spentToday, { now })]);
+  const decision = decideTrade(
+    { probabilityA: estimate.probabilityA, confidence: estimate.confidence, pool: { a: indexToUsd(m.stakeA), b: indexToUsd(m.stakeB) }, bankrollUsd: indexToUsd(bankrollWei), spentTodayUsd },
+    g,
+  );
+  let action: string = decision.action;
+  let reason = decision.reason;
+  let txHash: string | undefined;
+  if (decision.action === "stake" && !dryRun) {
+    try {
+      txHash = await sendStake(chain, t, m.marketId, decision.side, decision.stakeUsd);
+    } catch (err) {
+      action = "failed";
+      reason = `${reason} · ${errText(err)}`;
+    }
+  }
+  const row = {
+    ...base,
+    action,
+    reason,
+    probabilityA: estimate.probabilityA,
+    confidence: estimate.confidence,
+    impliedA: decision.impliedA,
+    edge: decision.edge,
+    rationale: estimate.rationale,
+    model: estimate.model,
+    headlines: headlines.map((h, i) => ({ ...h, driver: estimate.drivers.includes(i) })),
+    ...(decision.action !== "skip" ? { side: decision.side, stakeUsd: decision.stakeUsd, expectedProfitUsd: decision.expectedProfitUsd } : {}),
+    ...(txHash ? { txHash } : {}),
+  };
+  const hcs = await publish("trade", {
+    agent: t.account.address,
+    market: `pool-${m.marketId}`,
+    question: m.question,
+    action,
+    pA: estimate.probabilityA,
+    confidence: estimate.confidence,
+    impliedA: decision.impliedA,
+    edge: decision.edge,
+    side: row.side,
+    stakeUsd: row.stakeUsd,
+    drivers: estimate.drivers.map((i) => headlines[i]?.title).filter(Boolean),
+    rationale: estimate.rationale,
+    tx: txHash,
+  });
+  await ctx.runMutation(internal.traderDb.record, { ...row, ...(hcs ? { hcs } : {}) });
+  console.log(`[trader] pool #${m.marketId}: ${action} ${row.stakeUsd ?? ""} ${reason}`);
+}
+
+export const tick = internalAction({
+  args: {},
+  handler: async (ctx): Promise<void> => {
+    const e = process.env;
+    if (e.MIMIR_BACKEND_OFF === "1" || e.MIMIR_PAUSE_TRADER === "1") return;
+    const chain = serverMarketChains().chains.hedera;
+    const t = trader(chain);
+    if (!chain.enabled || !t) return;
+    const now = Date.now();
+    const [open, recent, held] = await Promise.all([
+      ctx.runQuery(internal.markets.openMarkets, { closesAfter: Math.floor(now / 1000) + LEAD_SECONDS, chain: "hedera" }),
+      ctx.runQuery(internal.traderDb.recentlyDecided, { since: now - REEVAL_MS }),
+      ctx.runQuery(internal.traderDb.heldMarkets, {}),
+    ]);
+    const skip = new Set([...recent, ...held]);
+    const mine = t.account.address.toLowerCase();
+    const todo = open
+      .filter((m) => m.kind === "pool" && m.creator.toLowerCase() !== mine && !skip.has(`${m.kind}:${m.marketId}`))
+      .sort((a, b) => a.deadline - b.deadline)
+      .slice(0, num(e.TRADER_MAX_PER_TICK, 4));
+    const g = guardrails(e);
+    for (const m of todo) {
+      try {
+        await considerMarket(ctx, chain, t, m, g, e.TRADER_DRY_RUN === "1");
+      } catch (err) {
+        console.warn(`[trader] pool #${m.marketId}: ${errText(err)}`);
+      }
+    }
+  },
+});
+
+/** A human approves a proposal (a trade above TRADER_APPROVAL_USDC): it is sent now, if the market still takes stakes. */
+export const approve = internalAction({
+  args: { id: v.id("traderDecisions"), reject: v.optional(v.boolean()) },
+  handler: async (ctx, { id, reject }): Promise<void> => {
+    const row = await ctx.runQuery(internal.traderDb.get, { id: id as Id<"traderDecisions"> });
+    if (!row || row.action !== "propose" || !row.side || !row.stakeUsd) throw new Error("not a pending proposal");
+    if (reject) {
+      await ctx.runMutation(internal.traderDb.settleProposal, { id, action: "rejected", reason: "rejected by a human" });
+      return;
+    }
+    const chain = serverMarketChains().chains.hedera;
+    const t = trader(chain);
+    if (!t) throw new Error("TRADER_KEY is not set");
+    try {
+      const txHash = await sendStake(chain, t, row.marketId, row.side as 1 | 2, row.stakeUsd);
+      await publish("trade-approved", { agent: t.account.address, market: `pool-${row.marketId}`, stakeUsd: row.stakeUsd, side: row.side, tx: txHash });
+      await ctx.runMutation(internal.traderDb.settleProposal, { id, action: "approved", txHash, reason: "approved by a human" });
+    } catch (err) {
+      await ctx.runMutation(internal.traderDb.settleProposal, { id, action: "failed", reason: errText(err) });
+    }
+  },
+});

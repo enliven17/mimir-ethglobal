@@ -31,6 +31,8 @@ import type * as marketDeployment from "../marketDeployment.js";
 import type * as marketDeploymentGuard from "../marketDeploymentGuard.js";
 import type * as markets from "../markets.js";
 import type * as oracle from "../oracle.js";
+import type * as trader from "../trader.js";
+import type * as traderDb from "../traderDb.js";
 import type * as triage from "../triage.js";
 import type * as views from "../views.js";
 import type * as watch from "../watch.js";
@@ -66,6 +68,8 @@ declare const fullApi: ApiFromModules<{
   marketDeploymentGuard: typeof marketDeploymentGuard;
   markets: typeof markets;
   oracle: typeof oracle;
+  trader: typeof trader;
+  traderDb: typeof traderDb;
   triage: typeof triage;
   views: typeof views;
   watch: typeof watch;
