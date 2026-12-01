@@ -14,7 +14,7 @@ export const council = query({
   args: {},
   handler: async (ctx) => {
     await assertMarketDeployment(ctx);
-    const out = [];
+    const out: Array<{ slug: string; address: string; stakes: number; won: number; lost: number; atRisk: string; recentBets: Array<{ chain: "hedera"; kind: "vs" | "pool"; marketId: number; amount: string; question: string; createdAt: number }> }> = [];
     const { enabled } = serverMarketChains();
     if (!enabled.length) return out;
     for (const [slug, w] of Object.entries(councilWallets())) {

@@ -435,7 +435,7 @@ export function mirrorSignals(args: {
 
     out.push({
       claimId: c.id,
-      ...(c.chain && c.chain !== "arc" ? { chain: c.chain } : {}),
+      ...(c.chain ? { chain: c.chain } : {}),
       members,
       suggestedStakeUnits: suggested.toString(),
       layer: c.delegated ? "er" : "base",

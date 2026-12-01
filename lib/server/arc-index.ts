@@ -52,7 +52,7 @@ export async function arcVolumeByUser(): Promise<Array<{ user: string; usdc: num
   return c.query(api.arcViews.volumeByUser, {});
 }
 
-/** Public markets, newest first, on one chain or all. */
+/** Public markets, newest first. */
 export async function arcMarketList(kind?: "vs" | "pool", chain?: MarketChainId) {
   const c = convex();
   if (!c) return chainMarketList(kind, chain);
@@ -60,8 +60,8 @@ export async function arcMarketList(kind?: "vs" | "pool", chain?: MarketChainId)
   return c.query(api.arc.markets, { kind, chain, limit: 500 }).catch(() => chainMarketList(kind, chain));
 }
 
-/** One market with its positions, events, verdict and linked markets; chain defaults to Arc (older links). */
-export async function arcMarketDetail(kind: "vs" | "pool", marketId: number, chain: MarketChainId = "arc") {
+/** One market with its positions, events and verdict. */
+export async function arcMarketDetail(kind: "vs" | "pool", marketId: number, chain: MarketChainId = "hedera") {
   const c = convex();
   if (!c) return chainMarketDetail(kind, marketId, chain);
   return c.query(api.arc.market, { chain, kind, marketId }).catch(() => chainMarketDetail(kind, marketId, chain));

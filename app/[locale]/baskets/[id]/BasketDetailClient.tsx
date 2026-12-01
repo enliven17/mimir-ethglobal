@@ -91,9 +91,8 @@ function memberSeed(m: Pick<Member, "agentId" | "kind" | "wallet">): string {
 export default function BasketDetailClient({ basketId }: { basketId: string }) {
   const t = useTranslations("baskets");
   const { address, connected, signMessage } = useMimirWallet();
-  // One account per chain: a copy goes to the chain its signal is on (copies follow the leader's chain).
-  const arc = useArcAccount("arc");
-  const base = useArcAccount("base");
+  // The follower's Hedera account: copies are staked from it.
+  const account = useArcAccount("hedera");
   const follower = address ?? null;
 
   const [data, setData] = useState<BasketDetail | null>(null);
@@ -178,11 +177,10 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
   }
 
   /**
-   * Arc: the server returns one stake call; it is checked here before the wallet sends it (a challenge on this
-   * market, on MimirV3, for no more than the signal's stake).
+   * The server returns an exact approve (when needed) and one stake call; they are checked here before the wallet
+   * sends them (a challenge on this market, on MimirV3, for no more than the signal's stake).
    */
   async function mirrorOnArc(signal: MirrorSignal) {
-    const account = signal.chain === "base" ? base : arc;
     const cfg = account.chainConfig;
     if (!account.session) throw new Error("Connect your wallet first: copies are staked from it.");
     const res = await fetch(`/api/baskets/${basketId}/mirror`, {
@@ -194,7 +192,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
     const payload = (await res.json().catch(() => ({}))) as { message?: string; call?: Call; calls?: Call[] };
     const calls = payload.calls ?? (payload.call ? [payload.call] : []);
     if (!res.ok || !calls.length) throw new Error(payload.message ?? t("failed"));
-    // Checked here before the wallet signs: at most one exact USDC approve to MimirV3 (Base), then a challenge on this
+    // Checked here before the wallet signs: at most one exact USDC approve to MimirV3, then a challenge on this
     // market for no more than the signal's stake.
     const cap = BigInt(signal.suggestedStakeUnits) * 1_000_000_000_000n;
     const v3 = cfg.contracts.mimirV3?.toLowerCase();
@@ -203,7 +201,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
     const amount = toIndexUnits(cfg, decoded.args[1] as bigint);
     const approves = calls.slice(0, -1);
     const approvesOk = approves.every((c) => {
-      if (cfg.usdc.kind !== "erc20" || c.to.toLowerCase() !== cfg.usdc.address.toLowerCase()) return false;
+      if (c.to.toLowerCase() !== cfg.usdc.address.toLowerCase()) return false;
       const a = decodeFunctionData({ abi: ERC20_ABI, data: c.data });
       return a.functionName === "approve" && String(a.args[0]).toLowerCase() === v3 && toIndexUnits(cfg, a.args[1] as bigint) <= cap;
     });
@@ -213,8 +211,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
       stake.to.toLowerCase() !== v3 ||
       decoded.functionName !== "challengeClaim" ||
       decoded.args[0] !== BigInt(signal.claimId) ||
-      (cfg.usdc.kind === "native" && BigInt(stake.value) !== amount) ||
-      (cfg.usdc.kind === "erc20" && BigInt(stake.value) !== 0n) ||
+      BigInt(stake.value) !== 0n ||
       amount > cap
     ) {
       throw new Error("The copy transaction did not match the signal; nothing was signed.");

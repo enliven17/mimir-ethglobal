@@ -60,7 +60,7 @@ export async function arcClaimsChallengedBy(wallets: string[], states: number[],
 export async function arcClaimStates(ids: number[]): Promise<Map<number, { state: number; winnerSide: number }>> {
   if (!ids.length) return new Map();
   const wanted = new Set(ids);
-  const markets = await arcMarketList("vs", "arc");
+  const markets = await arcMarketList("vs", "hedera");
   return new Map(
     markets.filter((m) => wanted.has(m.marketId)).map((m) => [m.marketId, { state: STATE_OF[m.status] ?? 0, winnerSide: m.winner }] as const),
   );

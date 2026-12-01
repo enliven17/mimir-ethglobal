@@ -15,11 +15,9 @@ import { SURFACE_DEEP } from "@/components/arena/surface";
 import Segmented from "@/components/ui/Segmented";
 import { Link } from "@/i18n/navigation";
 import { formatUsdcUnitsBare } from "@/lib/money";
-import { arcExplorerUrl } from "@/lib/arc/config";
 import { ExternalMark } from "@/components/ExternalMark";
 import AgentFace from "@/components/launch/AgentFace";
-import { basescan } from "@/lib/launch/council-view";
-import { MARKET_CHAINS, explorerUrl } from "@/lib/chains/registry";
+import { explorerUrl, marketChain } from "@/lib/chains/registry";
 
 export type Track = "classic" | "philosopher";
 
@@ -29,12 +27,8 @@ export interface RosterPersona {
   bio: string;
   archetype: string;
   track: Track;
-  /** The Arc wallet it stakes from (Circle developer-controlled). */
-  arcAddress?: string;
-  /** Its Base wallet, when Base is enabled. */
-  baseAddress?: string;
-  /** Its BNB Chain wallet (Circle signing-only EVM wallet), when BNB Chain is enabled. */
-  bscAddress?: string;
+  /** The Hedera wallet it stakes from (Circle developer-controlled, signing only). */
+  address?: string;
   /** Its agent page ticker (lib/launch/council.json). */
   ticker?: string;
   categoryFilter?: string[];
@@ -44,7 +38,7 @@ export interface RosterPersona {
   stakes: number;
   won: number;
   lost: number;
-  /** `href` / `label` for Arc markets. */
+  /** `href` / `label` for its markets. */
   recentBets: { claimId: number; stake: string; href?: string; label?: string }[];
 }
 
@@ -227,24 +221,16 @@ function PersonaCard({
             </ul>
           ) : (
             <p className="m-0 text-[13px] text-muted">
-              {p.bankroll === "0" && (p.arcAddress || p.baseAddress || p.bscAddress) ? t("unfunded") : t("noBets")}
+              {p.bankroll === "0" && p.address ? t("unfunded") : t("noBets")}
             </p>
           )}
           <div className="grid gap-1">
-            {p.arcAddress ? (
-              <a href={arcExplorerUrl("address", p.arcAddress)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-muted hover:text-coral">
-                <span className="mr-2 text-dim">Arc</span>
-                {short(p.arcAddress)} <ExternalMark />
+            {p.address ? (
+              <a href={explorerUrl(marketChain(), "address", p.address)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-muted hover:text-coral">
+                <span className="mr-2 text-dim">{marketChain().label}</span>
+                {short(p.address)} <ExternalMark />
               </a>
             ) : null}
-            {([["bsc", p.bscAddress], ["base", p.baseAddress]] as const).map(([id, address]) =>
-              address ? (
-                <a key={id} href={explorerUrl(MARKET_CHAINS.chains[id], "address", address)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-muted hover:text-coral">
-                  <span className="mr-2 text-dim">{MARKET_CHAINS.chains[id].label}</span>
-                  {short(address)} <ExternalMark />
-                </a>
-              ) : null,
-            )}
           </div>
           {p.ticker ? (
             <Link href={`/launch/${p.slug}`} className="text-[13px] text-coral hover:underline">

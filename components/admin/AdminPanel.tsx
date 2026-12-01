@@ -209,7 +209,7 @@ function Dashboard({ d, error, token }: { d: AdminOverview; error: string | null
           <Table
             head={["Market", "Question", "Attempts", "Next try", "Last error"]}
             rows={b.oracle.deferred.map((t) => [
-              <Link key="l" href={marketPath(t.chain, t.kind, t.marketId)} className="whitespace-nowrap text-coral hover:underline">{t.chain === "base" ? "Base " : ""}{t.kind.toUpperCase()} #{t.marketId}</Link>,
+              <Link key="l" href={marketPath(t.chain, t.kind, t.marketId)} className="whitespace-nowrap text-coral hover:underline">{t.kind.toUpperCase()} #{t.marketId}</Link>,
               <span key="q" className="line-clamp-2">{t.question}</span>,
               <span key="a" className={t.attempts >= 5 ? "text-pending" : ""}>{t.attempts}</span>,
               <span key="n" className="whitespace-nowrap">{until(Math.floor(t.notBefore / 1000), now)}</span>,

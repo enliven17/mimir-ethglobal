@@ -51,7 +51,7 @@ export function parseCardQuery(
   const rawSide = params.get("side");
   if (rawSide !== null && rawSide !== "1" && rawSide !== "2") return null;
   const chain = params.get("chain") ?? "hedera";
-  if (chain !== "arc" && chain !== "base" && chain !== "bsc") return null;
+  if (chain !== "hedera") return null;
   return {
     type: type as CardType,
     chain,
@@ -68,11 +68,10 @@ export function cardUrl(
   id: number,
   side?: number,
   origin = SITE_URL,
-  chain: "hedera" = "arc",
+  _chain: "hedera" = "hedera",
 ): string {
   const q = new URLSearchParams({ kind, id: String(id) });
   if (side === 1 || side === 2) q.set("side", String(side));
-  if (chain !== "arc") q.set("chain", chain);
   q.set("v", String(CARD_VERSION));
   return `${origin}/api/telegram/card/${type}?${q}`;
 }

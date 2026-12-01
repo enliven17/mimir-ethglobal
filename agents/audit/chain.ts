@@ -18,7 +18,7 @@ const contractOf = (cfg: MarketChain, kind: "vs" | "pool") => {
 };
 
 export function auditDisputeCall(cfg: MarketChain, kind: "vs" | "pool", marketId: string) {
-  return { to: contractOf(cfg, kind), data: encodeFunctionData({ abi: DISPUTE_ABI, functionName: kind === "vs" ? "disputeResolution" : "dispute", args: [idOf(marketId)] }), value: cfg.usdc.kind === "native" ? 2n * 10n ** 18n : 0n };
+  return { to: contractOf(cfg, kind), data: encodeFunctionData({ abi: DISPUTE_ABI, functionName: kind === "vs" ? "disputeResolution" : "dispute", args: [idOf(marketId)] }), value: 0n };
 }
 
 /** Read the proposal and immutable question from the configured contract, not the proposer's DB. */
@@ -65,10 +65,6 @@ export function auditIO(cfg: MarketChain, pub: PublicClient, wallet: WalletClien
       if (!account) throw Error("Audit signing key is unavailable");
       const expected = 2n * 10n ** BigInt(cfg.usdc.decimals);
       if (await pub.readContract({ address, abi: AUDIT_ROLE_ABI, functionName: "DISPUTE_BOND" }) !== expected) throw Error("Unsupported audit dispute bond");
-      if (cfg.usdc.kind === "native") {
-        if (await pub.getBalance({ address: account }) <= expected) throw Error("Audit account needs bond plus gas");
-        return;
-      }
       if (job.approvalTxHash) {
         const status = await receipt(pub, job.approvalTxHash);
         if (!status) throw Error("Audit bond approval is pending");
