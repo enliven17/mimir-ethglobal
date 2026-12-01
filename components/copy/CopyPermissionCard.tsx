@@ -12,7 +12,7 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { formatUsdc } from "@/lib/money";
 import type { CopyPermissionView } from "@/lib/copy-client";
 import { COPY_CATEGORIES } from "@/lib/copy-form";
-import { arcExplorerUrl as explorerUrl } from "@/lib/arc/config";
+import { marketExplorerUrl as explorerUrl } from "@/lib/chains/links";
 
 type PermissionStatus = "active" | "expired" | "revoked";
 

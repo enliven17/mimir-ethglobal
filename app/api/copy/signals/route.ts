@@ -19,8 +19,9 @@
  * are derived from cannot be talked down.
  */
 import { zeroAddress } from "viem";
-import { ARC } from "@/lib/arc/config";
-import { stakeCall } from "@/lib/arc/markets";
+import { actionCalls, type MarketAction } from "@/lib/chains/calls";
+import { usdcAllowanceWei } from "@/lib/chains/client";
+import { marketChain } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
 import { arcPositions } from "@/lib/server/arc-index";
 import { getAgent } from "@/lib/agents/store";
@@ -208,18 +209,22 @@ async function handlePrepare(agent: AgentRecord, permissions: CopyPermission[], 
   }
 
   const referrer = await copyReferrer(permission.signalAgentId).catch(() => zeroAddress);
-  const call = stakeCall(ARC.contracts.mimirV3!, "vs", t.claimId, stakeUnits * 1_000_000_000_000n, 2, referrer);
+  const chain = marketChain();
+  const action: MarketAction = { type: "stake", kind: "vs", marketId: t.claimId, stake: stakeUnits * 1_000_000_000_000n, side: 2, referrer };
+  const operator = agent.arcOperator as `0x${string}`;
+  const allowance = await usdcAllowanceWei(chain, operator, chain.contracts.mimirV3!).catch(() => 0n);
+  const calls = actionCalls(chain, action, allowance);
   return json({
     ok: true,
-    chain: "arc",
+    chain: chain.id,
     permissionId: permission.id,
     claimId: t.claimId,
     stakeUsdc: instruction.decision.stakeUsdc,
     stakeUnits: stakeUnits.toString(),
     signer: agent.arcOperator,
     referrer,
-    transactions: [{ chainId: ARC.chain.id, to: call.to, data: call.data, value: String(call.value ?? 0n), description: `copy: challenge VS #${t.claimId}` }],
-    submit: "Sign the transaction with the Arc operator key (value is native USDC in wei), send it to Arc, then report the tx hash.",
+    transactions: calls.map((c, i) => ({ chainId: chain.chainId, to: c.to, data: c.data, value: "0", description: calls.length > 1 && i === 0 ? "approve USDC for exactly this stake" : `copy: challenge VS #${t.claimId}` })),
+    submit: "Sign each transaction with the operator key, send them to Hedera in order (an approve comes first when the allowance is short), then report the last tx hash.",
   });
 }
 
@@ -243,21 +248,21 @@ async function handleReport(agent: AgentRecord, permissions: CopyPermission[], r
   }
 
   const signature = typeof r.signature === "string" ? r.signature.trim() : "";
-  if (!onArc()) return fail(503, "chain_unavailable", "Arc markets are not configured on this deployment");
-  if (signature && !/^0x[0-9a-fA-F]{64}$/.test(signature)) return fail(400, "bad_report", "signature must be the Arc tx hash");
+  if (!onArc()) return fail(503, "chain_unavailable", "VS markets are not configured on this deployment");
+  if (signature && !/^0x[0-9a-fA-F]{64}$/.test(signature)) return fail(400, "bad_report", "signature must be the Hedera tx hash");
   // The index is the source of truth for whether the copy landed and for how much.
   const legs = agent.arcOperator ? await arcPositions(agent.arcOperator).catch(() => []) : [];
   const leg = legs.find((p) => p.kind === "vs" && p.marketId === t.claimId && p.side === 2);
-  if (!leg) return fail(409, "not_on_chain", "the Arc operator holds no challenge on that market yet (the index updates within seconds)");
+  if (!leg) return fail(409, "not_on_chain", "the operator holds no challenge on that market yet (the index updates within seconds)");
   const stakeUsdc = unitsToUsdc(BigInt(leg.amount) / 1_000_000_000_000n);
   const recorded = await recordExecution({ permissionId: t.permissionId, claimId: t.claimId, executed: true, stakeUsdc, txSignature: signature || null });
   await releaseCopy(t.permissionId, t.claimId).catch(() => undefined);
   return json({ ok: true, recorded: { ...t, executed: true, stakeUsdc }, duplicate: !recorded });
 }
 
-/** Copies run on Arc once its contracts are configured. */
+/** Copies challenge VS markets: they run once MimirV3 is configured on Hedera. */
 function onArc(): boolean {
-  return Boolean(ARC.contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
+  return Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
 }
 
 /** Where the executing agent stakes from: its Arc operator. */

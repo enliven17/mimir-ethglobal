@@ -33,9 +33,8 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { createHash } from "node:crypto";
-import { ARC } from "./arc/config";
 
-const IS_MAINNET = ARC.network === "mainnet";
+const IS_MAINNET = (process.env.NEXT_PUBLIC_HEDERA_NETWORK ?? process.env.HEDERA_NETWORK) === "mainnet";
 
 export type LLMProvider = "gemini" | "anthropic" | "groq" | "openrouter";
 

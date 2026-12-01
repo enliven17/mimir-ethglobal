@@ -11,12 +11,12 @@ import "server-only";
  * return: an agent that never settled anything contributes nothing.
  */
 import { store } from "@/lib/server/store";
-import { ARC } from "@/lib/arc/config";
+import { marketChain } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
 import { arcClaimsChallengedBy, resolveArcAgentWallets } from "@/lib/server/arc-baskets";
 
 /** Baskets read Arc once its contracts are configured. */
-export const onArc = () => Boolean(ARC.contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
+export const onArc = () => Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);
 
 /** The address a follower stakes from: on Arc the follower's wallet itself (lowercased, as the index has it). */
 export async function stakingAddressOf(follower: string | null): Promise<string | null> {

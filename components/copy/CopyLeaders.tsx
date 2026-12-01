@@ -17,7 +17,7 @@ import { SURFACE } from "@/components/arena/surface";
 import Button from "@/components/ui/Button";
 import PeepAvatar from "@/components/ui/PeepAvatar";
 import { shortenAddress } from "@/lib/constants";
-import { arcExplorerUrl as explorerUrl } from "@/lib/arc/config";
+import { marketExplorerUrl as explorerUrl } from "@/lib/chains/links";
 
 export interface CopyLeader {
   slug: string;

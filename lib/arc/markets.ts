@@ -1,93 +1,30 @@
 /**
- * Mimir's Arc markets from the app's side: the calls the user's wallet sends
- * (create, stake, challenge) and the quotes the stake
- * UI shows. Pure and isomorphic; amounts are native USDC wei (18 dp), what
- * msg.value spends.
+ * Mimir's markets from the app's side: the quotes and stake limits the stake UI
+ * shows (the calls themselves are lib/chains/calls.ts). Pure and isomorphic;
+ * amounts are index units (18 dp, lib/chains/amounts.ts).
  *
- * VS (MimirV3, pool odds): the creator stakes X, challengers together may
+ * VS (MimirV3Erc20, pool odds): the creator stakes X, challengers together may
  * stake up to 5X, and the winning side takes the losing side's stake pro rata.
- * Pool (MimirPool): two-sided pari-mutuel, anyone stakes either side.
+ * Pool (MimirPoolErc20): two-sided pari-mutuel, anyone stakes either side.
  * Fees (lib/arc/fees.ts): an entry fee comes off every stake (0.5%) and is
  * kept on refunds; no fee on winnings, except copy
  * trades, which give 1% of the profit to the basket creator and 1% to Mimir.
  */
-import { encodeFunctionData, parseAbi, parseEther, zeroAddress, type Address, type PublicClient } from "viem";
+import { parseAbi, parseEther, type Address, type PublicClient } from "viem";
 
-import type { ArcCall } from "./session";
-import { ARC } from "./config";
+import { marketChain } from "../chains/registry";
 import { COPY_FEE_BPS, REFERRER_FEE_BPS } from "./fees";
 
 export type ArcMarketKind = "vs" | "pool";
 
 /** Both contracts: the deploy-time minimum (gross) stake, betting closes 60 s before the deadline. */
-export const MIN_STAKE_WEI = ARC.contracts.minStakeWei;
+export const MIN_STAKE_WEI = marketChain().contracts.minStakeWei;
 export const LOCK_SECONDS = 60;
 export const MAX_POOL_MULTIPLE = 5n;
 
-export const MIMIR_V3_ABI = parseAbi([
-  "function createClaim(string question, string creatorPosition, string counterPosition, string resolutionUrl, uint256 deadline, uint256 stakeAmount, string category, uint256 parentId, string marketType, string oddsMode, uint256 challengerPayoutBps, string handicapLine, string settlementRule, uint256 maxChallengers, bool isPrivate, string inviteKey, address referrer) payable returns (uint256)",
-  "function challengeClaim(uint256 claimId, uint256 stakeAmount, string inviteKey, address referrer) payable",
-  "function setInvited(uint256 claimId, address[] accounts, bool allowed)",
-  "function invited(uint256 claimId, address account) view returns (bool)",
-  "error NotInvited()",
-  "error BadInvite()",
-  "function cancelClaim(uint256 claimId)",
-  "function disputeResolution(uint256 claimId) payable",
-  "event ClaimCreated(uint256 indexed id, address indexed creator, string category)",
-]);
-export const MIMIR_POOL_ABI = parseAbi([
-  "function createMarket(string question, string labelA, string labelB, string resolutionUrl, string category, uint256 deadline, uint8 side, address referrer) payable returns (uint256)",
-  "function stake(uint256 id, uint8 side, address referrer) payable",
-  "function dispute(uint256 id) payable",
-  "event MarketCreated(uint256 indexed id, address indexed creator, uint256 deadline, string category)",
-]);
 export const MIMIR_FEES_ABI = parseAbi([
   "function entryBps(address account) view returns (uint16)",
 ]);
-
-export interface NewMarket {
-  kind: ArcMarketKind;
-  question: string;
-  /** VS: your side / the side you bet against. Pool: side A / side B. */
-  labelA: string;
-  labelB: string;
-  resolutionUrl: string;
-  category: string;
-  /** Unix seconds. */
-  deadline: number;
-  /** Gross: what leaves the account; the entry fee comes off it. */
-  stake: bigint;
-  /** Pool only: which side your opening stake backs (1 = A, 2 = B). VS: you always back side A. */
-  side?: 1 | 2;
-  /** The basket creator, when this is a copy trade. */
-  referrer?: Address;
-}
-
-export function createMarketCall(contract: Address, m: NewMarket): ArcCall {
-  const referrer = m.referrer ?? zeroAddress;
-  const data =
-    m.kind === "vs"
-      ? encodeFunctionData({
-          abi: MIMIR_V3_ABI,
-          functionName: "createClaim",
-          args: [m.question, m.labelA, m.labelB, m.resolutionUrl, BigInt(m.deadline), m.stake, m.category, 0n, "binary", "pool", 0n, "", "", 0n, false, "", referrer],
-        })
-      : encodeFunctionData({
-          abi: MIMIR_POOL_ABI,
-          functionName: "createMarket",
-          args: [m.question, m.labelA, m.labelB, m.resolutionUrl, m.category, BigInt(m.deadline), m.side ?? 1, referrer],
-        });
-  return { to: contract, data, value: m.stake };
-}
-
-/** VS: challenge (you take side B). Pool: stake on `side`. `stake` is gross. */
-export function stakeCall(contract: Address, kind: ArcMarketKind, marketId: number, stake: bigint, side: 1 | 2, referrer: Address = zeroAddress): ArcCall {
-  const data =
-    kind === "vs"
-      ? encodeFunctionData({ abi: MIMIR_V3_ABI, functionName: "challengeClaim", args: [BigInt(marketId), stake, "", referrer] })
-      : encodeFunctionData({ abi: MIMIR_POOL_ABI, functionName: "stake", args: [BigInt(marketId), side, referrer] });
-  return { to: contract, data, value: stake };
-}
 
 /** Both contracts: launch caps, the early lock (setLockAt) and the emergency pause, as the stake UI checks them. */
 export const STAKE_LIMITS_ABI = parseAbi([

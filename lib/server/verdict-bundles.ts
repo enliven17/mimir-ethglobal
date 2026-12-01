@@ -7,9 +7,8 @@
  */
 import { isDbEnabled, query } from "./db";
 import { sealBundle, type VerdictBundle } from "../verdict-bundle";
-import { ARC } from "../arc/config";
 
-const IS_MAINNET = ARC.network === "mainnet";
+const IS_MAINNET = (process.env.NEXT_PUBLIC_HEDERA_NETWORK ?? process.env.HEDERA_NETWORK) === "mainnet";
 
 /**
  * Stores the bundle; returns its hash. Without a database: a no-op (still
