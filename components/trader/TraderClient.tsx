@@ -190,7 +190,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
       <section className={`${SURFACE} grid gap-2 p-4 text-[13px] leading-relaxed text-muted`}>
         <h2 className="m-0 text-[14px] text-cream">How it decides</h2>
         <p className="m-0">
-          Every 20 minutes it picks open pools it has not read lately, pulls the last 72 hours of headlines for each and forecasts the outcome without seeing the
+          Every 30 minutes it picks open pools it has not read lately, pulls the last 72 hours of headlines for each and forecasts the outcome without seeing the
           pool&apos;s odds. It stakes only when its forecast beats the pool by at least 5 points with a confidence of 55 or more, sized by quarter Kelly for a
           parimutuel pool (a bigger stake moves the odds against itself).
         </p>

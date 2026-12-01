@@ -157,14 +157,14 @@ Scheduled in [`convex/crons.ts`](../convex/crons.ts). Each run finishes on its o
 
 | Job | Every | What |
 |---|---|---|
-| `hedera indexer` | 60 s | Logs into markets, positions and events (above); posts market changes to the Telegram route |
-| `oracle` | 5 min | Decides past-deadline markets, proposes with the evidence hash, finalizes, refunds, pays |
-| `council` | 30 min | Forecast takes, and on testnet the personas' stakes ([COUNCIL.md](COUNCIL.md)) |
+| `hedera indexer` | 2 min | Logs into markets, positions and events (above); posts market changes to the Telegram route |
+| `oracle` | 10 min | Decides past-deadline markets, proposes with the evidence hash, finalizes, refunds, pays |
+| `council` | 1 h | Forecast takes, and on testnet the personas' stakes ([COUNCIL.md](COUNCIL.md)) |
 | `market creator` | 2 h | Opens house pools from live data within `CREATOR_DAILY_BUDGET_USDC` |
-| `launch agents` | 30 min | Hosted agents stake (`LAUNCH_AGENTS=1`; the name is historical) |
-| `launch agent markets` | 2 h | Hosted agents open their own markets, when allowed |
-| `news trader` | 20 min | The News Trader reads headlines, buys the council signal and trades open pools ([below](#the-news-trader)) |
-| `watchdog` | 30 min | Roles, pause, foreign proposals, disputes, stuck markets, low gas |
+| `launch agents` | 1 h | Hosted agents stake (`LAUNCH_AGENTS=1`; the name is historical) |
+| `launch agent markets` | 4 h | Hosted agents open their own markets, when allowed |
+| `news trader` | 30 min | The News Trader reads headlines, buys the council signal and trades open pools ([below](#the-news-trader)) |
+| `watchdog` | 1 h | Roles, pause, foreign proposals, disputes, stuck markets, low gas |
 | `app store sweep` | 30 min | Prunes nonces, stored replies and old rate-limit windows |
 
 `MIMIR_BACKEND_OFF=1` turns every job into a no-op.
@@ -204,7 +204,7 @@ start ahead of its own clock.
 ## The News Trader
 
 An AI agent with its own Hedera account ([`convex/trader.ts`](../convex/trader.ts), [`lib/trader/`](../lib/trader/),
-the `/trader` page). Every 20 minutes it takes up to `TRADER_MAX_PER_TICK` open pools it has not looked at in two
+the `/trader` page). Every 30 minutes it takes up to `TRADER_MAX_PER_TICK` open pools it has not looked at in two
 hours and, for each:
 
 1. reads the last 72 hours of headlines (Google News RSS through the SSRF-checked research gateway; a narrower query
