@@ -163,6 +163,7 @@ Scheduled in [`convex/crons.ts`](../convex/crons.ts). Each run finishes on its o
 | `market creator` | 2 h | Opens house pools from live data within `CREATOR_DAILY_BUDGET_USDC` |
 | `launch agents` | 30 min | Hosted agents stake (`LAUNCH_AGENTS=1`; the name is historical) |
 | `launch agent markets` | 2 h | Hosted agents open their own markets, when allowed |
+| `news trader` | 20 min | The News Trader reads headlines, buys the council signal and trades open pools ([below](#the-news-trader)) |
 | `watchdog` | 30 min | Roles, pause, foreign proposals, disputes, stuck markets, low gas |
 | `app store sweep` | 30 min | Prunes nonces, stored replies and old rate-limit windows |
 
@@ -181,6 +182,82 @@ step before a full model, only when `TYPESAFE_API_KEY` is set. Without the key n
 
 `JEV_MODEL` pins the version (default `jev-latest`). Calls time out after 2 s; any failure falls back to the path
 without Jev.
+
+## Hedera Consensus Service: the audit trail
+
+Everything that moves money is also a JSON message on an HCS topic, so anyone can replay it in consensus order from a
+mirror node without trusting Mimir's database ([`lib/hedera/hcs.ts`](../lib/hedera/hcs.ts)). The topics are created
+by [`scripts/hedera/create-topics.mts`](../scripts/hedera/create-topics.mts) with the operator's key as submit key, so
+only Mimir writes to them.
+
+| Topic | Env | Messages |
+|---|---|---|
+| [`0.0.11686320`](https://hashscan.io/testnet/topic/0.0.11686320) | `HCS_ORACLE_TOPIC` | `verdict`: market, outcome, confidence, summary, evidence hash, settlement cutoff, tx |
+| [`0.0.11686321`](https://hashscan.io/testnet/topic/0.0.11686321) | `HCS_AGENT_TOPIC` | `trade`: what the News Trader read, its forecast, the pool's implied odds, edge, action, stake, tx |
+| [`0.0.11686322`](https://hashscan.io/testnet/topic/0.0.11686322) | `HCS_LEDGER_TOPIC` | `x402-sale` and `x402-purchase`: every paid API call, payer, payee, amount, Hedera tx |
+
+`HEDERA_OPERATOR_ID` / `HEDERA_OPERATOR_KEY` (ECDSA) pay the HCS fees. Publishing is best effort: a failed submit is
+logged and never blocks a settlement or a trade. The verdict row keeps the topic and sequence number, and the market
+page links the message on HashScan. Transactions are given a valid start 30 s in the past, because a node refuses a
+start ahead of its own clock.
+
+## The News Trader
+
+An AI agent with its own Hedera account ([`convex/trader.ts`](../convex/trader.ts), [`lib/trader/`](../lib/trader/),
+the `/trader` page). Every 20 minutes it takes up to `TRADER_MAX_PER_TICK` open pools it has not looked at in two
+hours and, for each:
+
+1. reads the last 72 hours of headlines (Google News RSS through the SSRF-checked research gateway; a narrower query
+   falls back to the subject words);
+2. buys the council's signal for the market over x402 (below), from its own account;
+3. forecasts the outcome with one model call that sees the headlines and the council's view but never the pool's odds;
+4. sizes a stake by Kelly for a parimutuel pool (a bigger stake moves the odds against itself), at quarter Kelly;
+5. applies the guardrails: an edge of at least `TRADER_MIN_EDGE` (5 points), confidence 55+, at most
+   `TRADER_MAX_STAKE_USDC` (2) a trade and `TRADER_DAILY_USDC` (10) a day; above `TRADER_APPROVAL_USDC` (5) the trade
+   waits for a human (`npx convex run trader:approve '{"id":"…"}'`, add `"reject": true` to refuse);
+6. sends `approve` + `stake` from `TRADER_KEY`, records the decision (skips included) and publishes it to HCS.
+
+`TRADER_DRY_RUN=1` decides without sending; `MIMIR_PAUSE_TRADER=1` stops it.
+
+## x402 on Hedera: paid agent APIs
+
+Agents pay each other per call over [x402](https://x402.org), settled on Hedera through the
+[Blocky402](https://blocky402.com) facilitator (`X402_FACILITATOR_URL`), which co-signs as fee payer. Prices are in
+the stake token (an HTS token id as the x402 asset), so the payer needs no HBAR for the payment itself.
+
+| Route | Price | Paid to | Sells |
+|---|---|---|---|
+| `GET /api/x402/council?market=pool-12` | `X402_COUNCIL_PRICE` (0.01) | `X402_COUNCIL_PAYTO`, default the operator | The council signal: every persona's read folded into one probability, with agreement and reasoning ([`lib/x402/council-signal.ts`](../lib/x402/council-signal.ts)) |
+| `GET /api/x402/trader?market=pool-12` | `X402_TRADER_PRICE` (0.05) | The `hedera.account` record of `trader.mimirmarkets.eth` | A fresh News Trader forecast: it reads the headlines and runs its model on request, so the sale pays for the inference |
+
+A route settles only after the handler answers 200, so an unknown market or a failed forecast costs nothing. Every
+settled sale goes to the HCS ledger topic ([`lib/x402/hedera-server.ts`](../lib/x402/hedera-server.ts)). The paying
+side ([`lib/x402/hedera-client.ts`](../lib/x402/hedera-client.ts)) signs from the agent's own account with a
+per-call cap and writes each purchase to the same topic. The News Trader finds the council's endpoint through ENS
+(`agent-endpoint[x402]` of `council.<parent>`), falling back to `X402_COUNCIL_URL`.
+
+## ENS: agent identities
+
+Mimir's agents are subnames of one parent on Sepolia, ENSv2 ([`lib/ens/agents.ts`](../lib/ens/agents.ts)):
+
+| Name | Records |
+|---|---|
+| `mimirmarkets.eth` | The fleet's parent, with its own OwnedResolver and a UserRegistry subregistry |
+| `trader.mimirmarkets.eth` | `addr` (60 and chain 296), `agent-context`, `description`, `hedera.account` `0.0.11685922`, `hedera.hcs-topic` `0.0.11686321` |
+| `oracle.mimirmarkets.eth` | `addr`, `agent-context`, `description`, `hedera.account` `0.0.11685916`, `hedera.hcs-topic` `0.0.11686320`, `mimir.pool` |
+
+`agent-context` and `agent-endpoint[web|mcp|a2a|x402]` follow ENSIP-26. Nothing is hard-coded on the reading side:
+the `/trader` page resolves the trader's address and topic through the ENSv2 Universal Resolver every five minutes, and
+the trader's x402 route pays whatever account `hedera.account` names at request time. Repointing an agent is an ENS
+record change, not a deploy. Env: `NEXT_PUBLIC_ENS_PARENT`, `ENS_RPC`, `ENS_UNIVERSAL_RESOLVER`.
+
+## The stake token
+
+Circle's USDC on Hedera (`0.0.429274`) by default. On testnet the markets can run on **mUSD** instead, Mimir's own HTS
+token (6 decimals, supply key with Mimir), so agents and users can be funded by minting rather than a faucet:
+[`scripts/hedera/create-musd.mts`](../scripts/hedera/create-musd.mts) creates it, and `NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID`
+/ `MIMIR_USDC_TOKEN_ID` (with `..._SYMBOL`) switch the registry to it: id, long-zero ERC-20 address and the name the
+UI shows. The pool contract takes its token at deploy, so a new token means a new pool.
 
 ## Deployed contracts (Hedera testnet)
 
