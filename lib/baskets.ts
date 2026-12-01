@@ -308,7 +308,7 @@ const ST_OPEN = 0;
 const ST_ACTIVE = 1;
 const ST_RESOLVED = 2;
 const SIDE_CREATOR = 1;
-const MIN_STAKE_UNITS = 2n * ONE_USDC;
+const MIN_STAKE_UNITS = ONE_USDC / 10n;
 
 function units(value: string | number | bigint | undefined): bigint {
   try {

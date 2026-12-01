@@ -17,7 +17,7 @@
  */
 
 /** The minimum stake (lib/market-codes.ts MIN_STAKE_UNITS), in USDC. */
-export const MIN_COPY_STAKE_USDC = 2;
+export const MIN_COPY_STAKE_USDC = 0.1;
 
 export const COPY_SKIP_REASONS = [
   "globally_paused",

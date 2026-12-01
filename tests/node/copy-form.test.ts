@@ -60,7 +60,7 @@ test("client validation reports what the server would reject", () => {
   assert.match(err({ expiresOn: "" }), /expire in the future/);
   assert.match(err({ expiresOn: "2026-06-01" }), /at most 90 days/);
   assert.match(err({ maxPerPositionUsdc: "50" }), /exceed the daily cap/);
-  assert.match(err({ maxPerPositionUsdc: "1" }), /minimum stake/);
+  assert.match(err({ maxPerPositionUsdc: "0.05" }), /minimum stake/);
   assert.match(err({ minPayoutRatio: "0.9" }), /guaranteed loss/);
   const unknown = copyDraftFromBody({ ...buildCopyDraft(form(), FOLLOWER, NOW), allowedCategories: ["memes"] }, FOLLOWER);
   assert.match(copyDraftError(unknown, NOW) ?? "", /unknown category/);

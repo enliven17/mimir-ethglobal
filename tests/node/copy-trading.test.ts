@@ -157,7 +157,7 @@ test("a partially spent cap sizes the copy down, but never below the program min
   const sized = run({ permission: { maxPerPositionUsdc: 5 }, usage: { spentTodayUsdc: 7 } });
   assert.equal(sized.allowed, true);
   assert.equal(sized.stakeUsdc, 3, "only 3 USDC of the daily cap is left");
-  assert.equal(run({ usage: { spentTodayUsdc: 9 } }).reason, "below_min_stake");
+  assert.equal(run({ usage: { spentTodayUsdc: 9.95 } }).reason, "below_min_stake");
 });
 
 test("the smallest binding cap wins", () => {
@@ -193,7 +193,7 @@ test("a refused copy always stakes zero and every reason is published", () => {
     run({ usage: { spentTodayUsdc: 99 } }),
     run({ usage: { spentThisWeekUsdc: 99 } }),
     run({ usage: { openExposureUsdc: 99 } }),
-    run({ usage: { openExposureUsdc: 19 } }),
+    run({ usage: { openExposureUsdc: 19.95 } }),
   ]) {
     assert.equal(d.allowed, false);
     assert.equal(d.stakeUsdc, 0);
@@ -208,7 +208,7 @@ test("a permission must be internally coherent", () => {
     { expiresAt: NOW - 1 },
     { expiresAt: NOW + 91 * 86_400_000 },
     { maxPerPositionUsdc: 0 },
-    { maxPerPositionUsdc: 1.5 }, // below the program minimum stake
+    { maxPerPositionUsdc: 0.05 }, // below the program minimum stake
     { maxPerPositionUsdc: 11 }, // above the daily cap
     { maxDailyUsdc: 50 }, // above the weekly cap
     { minClaimQuality: 101 },

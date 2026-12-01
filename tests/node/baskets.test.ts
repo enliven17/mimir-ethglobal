@@ -389,7 +389,7 @@ test("a cap below the minimum stake mirrors nothing", () => {
     claims: [claim({ state: 1 })],
     agentByWallet: byWallet,
     follower: FOLLOWER,
-    perMarketCapUsdc: 1,
+    perMarketCapUsdc: 0.05,
     nowSec: NOW,
   });
   assert.equal(signals.length, 0);

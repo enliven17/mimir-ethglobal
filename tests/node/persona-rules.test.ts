@@ -92,9 +92,13 @@ test("a bankroll under twice the base stake does not stake", () => {
   assert.equal(sizeStakeUnits({ baseUsdc: 2, bankrollUnits: U(4) }), U(2));
 });
 
-test("sub-minimum spec stakes are lifted to the program minimum of 2 USDC", () => {
-  assert.equal(sizeStakeUnits({ baseUsdc: 0.5, bankrollUnits: U(100) }), U(2));
-  assert.equal(sizeStakeUnits({ baseUsdc: 0.5, bankrollUnits: U(3) }), null);
+test("sub-minimum spec stakes are lifted to the program minimum of 0.1", () => {
+  assert.equal(sizeStakeUnits({ baseUsdc: 0.05, bankrollUnits: U(100) }), U(0.1));
+  assert.equal(sizeStakeUnits({ baseUsdc: 0.05, bankrollUnits: U(0.19) }), null);
+});
+
+test("the base stake shrinks to the creator multiple, so a 1.99 seed still takes a 2 base", () => {
+  assert.equal(sizeStakeUnits({ baseUsdc: 2, confidence: 85, bankrollUnits: U(200), creatorStakeUnits: U(1.99), totalChallengerStakeUnits: 0n }), U(1.99));
 });
 
 test("Kelly sizing at pool odds is capped at 10% of the bankroll and never below base", () => {

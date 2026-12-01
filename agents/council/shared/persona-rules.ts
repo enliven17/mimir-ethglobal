@@ -166,8 +166,15 @@ export function sizeStakeUnits(args: {
   maxCreatorMultiple?: number;
 }): bigint | null {
   const floor = toUsdcUnits(Math.max(args.baseUsdc ?? DEFAULT_STAKE_USDC, 0));
-  const base = floor > MIN_STAKE_UNITS ? floor : MIN_STAKE_UNITS;
+  let base = floor > MIN_STAKE_UNITS ? floor : MIN_STAKE_UNITS;
   if (args.bankrollUnits < base * 2n) return null;
+  // The base never exceeds what the creator multiple allows: a 2 USDC base against a 1.99 USDC seed (2 minus the entry
+  // fee) would otherwise refuse every house market. Not below the program minimum.
+  const multiple = args.maxCreatorMultiple ?? PERSONA_MAX_CREATOR_MULTIPLE;
+  if (args.creatorStakeUnits && args.creatorStakeUnits > 0n) {
+    const room = toUsdcUnits(fromUsdcUnits(args.creatorStakeUnits) * multiple);
+    if (room < base) base = room > MIN_STAKE_UNITS ? room : MIN_STAKE_UNITS;
+  }
   if (args.confidence === undefined) return base;
   const bankroll = fromUsdcUnits(args.bankrollUnits);
   const stake = challengerKellyStake({
@@ -176,7 +183,7 @@ export function sizeStakeUnits(args: {
     bankroll,
     creatorStake: fromUsdcUnits(args.creatorStakeUnits ?? 0n),
     totalChallengerStake: fromUsdcUnits(args.totalChallengerStakeUnits ?? 0n),
-    maxCreatorMultiple: args.maxCreatorMultiple ?? PERSONA_MAX_CREATOR_MULTIPLE,
+    maxCreatorMultiple: multiple,
     minStake: fromUsdcUnits(base),
   });
   if (!(stake > 0)) return 0n;
