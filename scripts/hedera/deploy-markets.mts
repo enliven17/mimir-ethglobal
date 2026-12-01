@@ -113,8 +113,7 @@ if (getAddress(u as string) !== usdc || getAddress(f as string) !== fees.address
   throw new Error(`${pool.address} reads usdc ${u}, fees ${f}, min stake ${m}: not what was deployed`);
 }
 const fromBlock = fees.block || pool.block || v3?.block || 0n;
-const vsLines = (prefix: string) => (v3 ? `
-${prefix}MIMIR_V3_ADDRESS=${v3.address}` : "");
+const vsLines = (prefix: string) => (v3 ? `\n${prefix}MIMIR_V3_ADDRESS=${v3.address}` : "");
 
 console.log(`
 # Site (.env.local / Vercel): lib/chains/registry.ts
