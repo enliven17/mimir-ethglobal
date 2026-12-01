@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { AccountId, Client, PrivateKey, TokenCreateTransaction, TokenSupplyType, TokenType } from "@hiero-ledger/sdk";
 
+import { tokenAddress } from "../../lib/chains/registry";
 import { backdatedTxId } from "../../lib/hedera/hcs";
 
 const e = process.env;
@@ -39,7 +40,7 @@ const tx = await new TokenCreateTransaction()
   .freezeWith(client)
   .execute(client);
 const tokenId = (await tx.getReceipt(client)).tokenId!;
-const address = `0x${tokenId.toSolidityAddress()}`;
+const address = tokenAddress(tokenId.toString());
 console.log(`mUSD ${tokenId}  ${address}  https://hashscan.io/testnet/token/${tokenId}
   ${supply} mUSD minted to the treasury ${id}
 
