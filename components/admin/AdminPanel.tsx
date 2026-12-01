@@ -14,6 +14,7 @@ import ConnectWalletButton from "@/components/wallet/ConnectWalletButton";
 import { Link } from "@/i18n/navigation";
 import type { AdminOverview, Health } from "@/lib/server/admin-overview";
 import { Card, Table } from "./ui";
+import { STAKE_TOKEN } from "@/lib/chains/registry";
 
 const REFRESH_MS = 30_000;
 const SESSION_KEY = "mimir-admin-session";
@@ -171,8 +172,8 @@ function Dashboard({ d, error, token }: { d: AdminOverview; error: string | null
           <Stat label="Markets" value={b.markets.total} />
           <Stat label="Live" value={b.markets.live.length} />
           <Stat label="New in 24 h" value={b.markets.createdLast24h} />
-          <Stat label="Volume (USDC)" value={b.markets.volumeUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })} />
-          <Stat label="Fees (USDC)" value={usdc(b.markets.feesWei)} />
+          <Stat label={`Volume (${STAKE_TOKEN})`} value={b.markets.volumeUsd.toLocaleString("en-US", { maximumFractionDigits: 2 })} />
+          <Stat label={`Fees (${STAKE_TOKEN})`} value={usdc(b.markets.feesWei)} />
           <Stat label="Hedera accounts staking" value={b.people.arcAccounts} />
           <Stat label="People (not ours)" value={b.people.nonHouse} />
           <Stat label="Oracle verdicts" value={b.oracle.verdicts} />
@@ -286,9 +287,9 @@ function Dashboard({ d, error, token }: { d: AdminOverview; error: string | null
               ["Oracle", short(d.chain.v3.data?.oracle), short(d.chain.pool.data?.oracle)],
               ["Fee recipient", short(d.chain.v3.data?.feeRecipient), short(d.chain.pool.data?.feeRecipient)],
               ["Paused", ...[d.chain.v3, d.chain.pool].map((c, i) => <span key={i} className={c.data?.paused ? "text-danger" : ""}>{String(c.data?.paused ?? "–")}</span>)],
-              ["Cap per market (USDC)", cap(d.chain.v3.data?.maxMarketStakeWei), cap(d.chain.pool.data?.maxMarketStakeWei)],
-              ["Cap per account (USDC)", cap(d.chain.v3.data?.maxAccountStakeWei), cap(d.chain.pool.data?.maxAccountStakeWei)],
-              ["Holds (USDC)", usdc(d.chain.v3.data?.balanceWei), usdc(d.chain.pool.data?.balanceWei)],
+              [`Cap per market (${STAKE_TOKEN})`, cap(d.chain.v3.data?.maxMarketStakeWei), cap(d.chain.pool.data?.maxMarketStakeWei)],
+              [`Cap per account (${STAKE_TOKEN})`, cap(d.chain.v3.data?.maxAccountStakeWei), cap(d.chain.pool.data?.maxAccountStakeWei)],
+              [`Holds (${STAKE_TOKEN})`, usdc(d.chain.v3.data?.balanceWei), usdc(d.chain.pool.data?.balanceWei)],
               ["Owes, estimated", usdc(d.chain.solvency.vs?.owedWei), usdc(d.chain.solvency.pool?.owedWei)],
               ["Surplus", ...[d.chain.solvency.vs, d.chain.solvency.pool].map((s, i) => <span key={i} className={s ? (s.ok ? "text-win" : "text-danger") : ""}>{usdc(s?.surplusWei)}</span>)],
             ]}
@@ -297,9 +298,9 @@ function Dashboard({ d, error, token }: { d: AdminOverview; error: string | null
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="Operating wallets" note="USDC on Hedera, below 1 flagged">
+        <Card title="Operating wallets" note={`${STAKE_TOKEN} on Hedera, below 1 flagged`}>
           <Table
-            head={["Wallet", "Address", "USDC"]}
+            head={["Wallet", "Address", STAKE_TOKEN]}
             rows={(d.chain.wallets.data ?? []).map((w) => [w.label, <a key="a" href={ex("address", w.address)} target="_blank" rel="noreferrer" className="font-mono hover:text-coral">{short(w.address)}</a>, <span key="u" className={w.low ? "text-pending" : ""}>{w.usdc?.toFixed(2) ?? "–"}</span>])}
             empty={d.chain.wallets.error ?? "No wallets configured."}
           />

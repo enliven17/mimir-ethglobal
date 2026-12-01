@@ -14,7 +14,7 @@ import { SURFACE } from "@/components/arena/surface";
 import { Strip, StripCell } from "@/components/ui/Strip";
 import { Link } from "@/i18n/navigation";
 import { marketPath } from "@/lib/chains/links";
-import { explorerUrl, marketChain } from "@/lib/chains/registry";
+import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 import { useQuery } from "@/lib/convex-react";
 
 type Decision = Doc<"traderDecisions">;
@@ -85,7 +85,7 @@ function DecisionRow({ d }: { d: Decision }) {
         </Link>
         <span className={`text-[12px] ${a.cls}`}>
           {a.text}
-          {d.stakeUsd ? ` · ${d.stakeUsd.toFixed(2)} USDC on ${d.side === 1 ? "A" : "B"}` : ""}
+          {d.stakeUsd ? ` · ${d.stakeUsd.toFixed(2)} ${STAKE_TOKEN} on ${d.side === 1 ? "A" : "B"}` : ""}
         </span>
       </div>
       <p className="m-0 font-mono text-[12px] text-muted">
@@ -181,9 +181,9 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
             )
           }
         />
-        <StripCell label="USDC" value={books ? books.usdc.toFixed(2) : "–"} live />
+        <StripCell label={STAKE_TOKEN} value={books ? books.usdc.toFixed(2) : "–"} live />
         <StripCell label="HBAR" value={books ? books.hbar.toFixed(2) : "–"} />
-        <StripCell label="Staked (recent)" value={`${sent.reduce((s, d) => s + (d.stakeUsd ?? 0), 0).toFixed(2)} USDC`} />
+        <StripCell label="Staked (recent)" value={`${sent.reduce((s, d) => s + (d.stakeUsd ?? 0), 0).toFixed(2)} ${STAKE_TOKEN}`} />
         <StripCell label="Waiting for approval" value={pending} />
       </Strip>
 
@@ -195,7 +195,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
           parimutuel pool (a bigger stake moves the odds against itself).
         </p>
         <p className="m-0">
-          Guardrails: at most 2 USDC a trade and 10 USDC a day; anything above 5 USDC waits for a human. It stakes from its own Hedera account, and every
+          Guardrails: at most 2 {STAKE_TOKEN} a trade and 10 {STAKE_TOKEN} a day; anything above 5 {STAKE_TOKEN} waits for a human. It stakes from its own Hedera account, and every
           decision, a pass included, is published to the{" "}
           {AGENT_TOPIC ? (
             <a href={`https://hashscan.io/${chain.network}/topic/${AGENT_TOPIC}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">

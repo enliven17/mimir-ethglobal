@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 import Modal from "@/components/ui/Modal";
 import { connectEvm, type EvmChainIntent } from "@/components/market/useEvmWallet";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
+import { MARKET_CHAINS, STAKE_TOKEN } from "@/lib/chains/registry";
 
 const rowClass =
   "group flex min-h-[58px] w-full items-center gap-3.5 rounded-2xl bg-cream/[0.04] px-3.5 py-2.5 text-left transition-[background-color,transform] duration-200 ease-out hover:bg-panel-raised focus-visible:bg-panel-raised active:scale-[.985] disabled:cursor-wait";
@@ -55,7 +55,7 @@ export default function ConnectSheet({ open, onClose }: { open: boolean; onClose
       <p className="mt-6 flex items-center gap-2 text-[12px] text-muted">
         <span aria-hidden className="h-[5px] w-[5px] rounded-full bg-coral" />
         {MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain].network === "testnet"
-          ? `Testnet: test USDC and ${MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain].gas.symbol}. Connecting moves no funds.`
+          ? `Testnet: test ${STAKE_TOKEN} and ${MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain].gas.symbol}. Connecting moves no funds.`
           : t("footnote")}
       </p>
     </Modal>

@@ -17,7 +17,7 @@ import { Link } from "@/i18n/navigation";
 import { formatUsdcUnitsBare } from "@/lib/money";
 import { ExternalMark } from "@/components/ExternalMark";
 import AgentFace from "@/components/launch/AgentFace";
-import { explorerUrl, marketChain } from "@/lib/chains/registry";
+import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
 
 export type Track = "classic" | "philosopher";
 
@@ -197,11 +197,11 @@ function PersonaCard({
         <div className="grid gap-3">
           <dl className="kv">
             <dt>{t("bankroll")}</dt>
-            <dd>{formatUsdcUnitsBare(p.bankroll)} USDC</dd>
+            <dd>{formatUsdcUnitsBare(p.bankroll)} {STAKE_TOKEN}</dd>
             <dt>{t("stakes")}</dt>
             <dd>{p.stakes}</dd>
             <dt>{t("atRisk")}</dt>
-            <dd>{formatUsdcUnitsBare(p.atRisk)} USDC</dd>
+            <dd>{formatUsdcUnitsBare(p.atRisk)} {STAKE_TOKEN}</dd>
           </dl>
           {p.categoryFilter?.length ? (
             <p className="m-0 text-[12px] text-muted">
@@ -215,7 +215,7 @@ function PersonaCard({
                   <Link href={b.href ?? `/arena`} className="min-w-0 truncate text-coral hover:underline">
                     {b.label ?? t("claim", { id: b.claimId })}
                   </Link>
-                  <span className="font-mono tabular-nums text-cream">{formatUsdcUnitsBare(b.stake)} USDC</span>
+                  <span className="font-mono tabular-nums text-cream">{formatUsdcUnitsBare(b.stake)} {STAKE_TOKEN}</span>
                 </li>
               ))}
             </ul>
