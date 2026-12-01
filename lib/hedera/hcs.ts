@@ -75,6 +75,3 @@ export async function submitHcs(topic: HcsTopic, kind: string, body: Record<stri
   const receipt = await tx.getReceipt(c);
   return { topicId, sequence: Number(receipt.topicSequenceNumber ?? 0) };
 }
-
-/** HashScan page of a topic (messages listed in consensus order). */
-export const hcsTopicUrl = (topicId: string, network: "testnet" | "mainnet" = "testnet") => `https://hashscan.io/${network}/topic/${topicId}`;

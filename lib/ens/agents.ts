@@ -65,13 +65,6 @@ export async function resolveAgent(labelOrName: string, chainId = 296): Promise<
   return { name, address: address ?? null, hederaAddress: hederaAddress ?? null, records };
 }
 
-/** True when the name points at `expected` (case-insensitive) on Hedera, or on Ethereum when no Hedera address is set. */
-export function agentVerified(agent: EnsAgent | null, expected: string | undefined): boolean {
-  if (!agent || !expected) return false;
-  const a = (agent.hederaAddress ?? agent.address)?.toLowerCase();
-  return Boolean(a && a === expected.toLowerCase());
-}
-
 const accountCache = new Map<string, { value: string | null; at: number }>();
 
 /** An agent's Hedera account id from its `hedera.account` record, cached for five minutes; null when unset. */

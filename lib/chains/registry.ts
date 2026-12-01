@@ -205,9 +205,6 @@ export const isMarketChainId = (v: unknown): v is MarketChainId => v === "hedera
 /** The chain's config from the public registry (browser and routes). */
 export const marketChain = (id: MarketChainId = "hedera"): MarketChain => MARKET_CHAINS.chains[id];
 
-/** Every row belongs to the one market chain. */
-export const chainOfRow = (_row?: { chain?: MarketChainId | null }): MarketChainId => "hedera";
-
 /** HashScan paths: /transaction/<hash>, /account/<0x address>. */
 export function explorerUrl(chain: MarketChain, kind: "tx" | "address", id: string): string {
   return `${chain.explorer}/${kind === "tx" ? "transaction" : "account"}/${id}`;
