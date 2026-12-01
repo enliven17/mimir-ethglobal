@@ -106,3 +106,16 @@ test("send: allowance covers it → one call; short → approve + call; no HBAR 
   await assert.rejects(sendMarketAction(hedera, broke.session, stakePool, { allowance: async () => 0n, gasBalance: async () => 0n }), NoGasError);
   assert.equal(broke.sent.length, 0);
 });
+
+test("Mimir's agents approve a standing allowance once; users approve the exact pull", async () => {
+  const { actionCalls, agentActionCalls, STANDING_ALLOWANCE_WEI } = await import("../../lib/chains/calls");
+  const { hederaMarketChain } = await import("../../lib/chains/registry");
+  const { decodeFunctionData, parseAbi } = await import("viem");
+  const chain = hederaMarketChain({ mimirPool: "0x2222222222222222222222222222222222222222", mimirFees: "0x3333333333333333333333333333333333333333" });
+  const action = { type: "stake" as const, kind: "pool" as const, marketId: 1, side: 1 as const, stake: 2n * 10n ** 18n };
+  const abi = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
+  const approved = (calls: { data: `0x${string}` }[]) => decodeFunctionData({ abi, data: calls[0].data }).args[1];
+  assert.equal(approved(actionCalls(chain, action, 0n)), 2_000_000n);
+  assert.equal(approved(agentActionCalls(chain, action, 0n)), STANDING_ALLOWANCE_WEI / 10n ** 12n);
+  assert.equal(agentActionCalls(chain, action, STANDING_ALLOWANCE_WEI).length, 1);
+});

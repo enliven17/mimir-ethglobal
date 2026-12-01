@@ -169,3 +169,15 @@ export function actionCalls(chain: MarketChain, a: MarketAction, allowanceWei: b
   const call = actionCall(chain, a);
   return needsApproval(chain, a, allowanceWei) ? [approveCall(chain, call.to, pullOf(a)), call] : [call];
 }
+
+/**
+ * Mimir's own agents (house creator, council, News Trader) approve a standing allowance once instead of the exact pull
+ * every time: an approve of the HTS token facade costs about a million gas on Hedera, more than the stake itself. The
+ * spender is only ever Mimir's own market contract. Users keep exact approvals (actionCalls).
+ */
+export const STANDING_ALLOWANCE_WEI = 1_000_000n * 10n ** 18n;
+
+export function agentActionCalls(chain: MarketChain, a: MarketAction, allowanceWei: bigint): ArcCall[] {
+  const call = actionCall(chain, a);
+  return needsApproval(chain, a, allowanceWei) ? [approveCall(chain, call.to, STANDING_ALLOWANCE_WEI > pullOf(a) ? STANDING_ALLOWANCE_WEI : pullOf(a)), call] : [call];
+}

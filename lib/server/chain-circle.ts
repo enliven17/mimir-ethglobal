@@ -12,9 +12,10 @@
 import { parseEventLogs, type Address, type Hex } from "viem";
 
 import { toChainUnits } from "../chains/amounts";
-import { actionCalls, actionContract, ERC20_POOL_ABI, ERC20_V3_ABI, transferCall, type MarketAction } from "../chains/calls";
+import { actionCalls, actionContract, agentActionCalls, ERC20_POOL_ABI, ERC20_V3_ABI, transferCall, type MarketAction } from "../chains/calls";
 import { chainPublicClient, usdcAllowanceWei, usdcBalanceWei } from "../chains/client";
 import type { MarketChain } from "../chains/registry";
+import { isLocalWallet } from "./agent-keys";
 import { circleSignAndSend } from "./circle-sign";
 
 type Wallet = { walletId: string; address: string };
@@ -26,7 +27,9 @@ async function circleAction(chain: MarketChain, w: Wallet, action: MarketAction,
   toChainUnits(MICRO, pull); // whole micro-USDC or throws: never a silent rounding
   const allowance = pull > 0n ? await usdcAllowanceWei(chain, w.address as Address, actionContract(chain, action)) : 0n;
   let hash: Hex | null = null;
-  for (const call of actionCalls(chain, action, allowance)) hash = await circleSignAndSend(chain, w, call);
+  // Local agent wallets keep a standing allowance; Circle wallets keep exact approvals.
+  const calls = isLocalWallet(w.walletId) ? agentActionCalls(chain, action, allowance) : actionCalls(chain, action, allowance);
+  for (const call of calls) hash = await circleSignAndSend(chain, w, call);
   if (!hash) throw new Error("no call to send");
   return hash;
 }

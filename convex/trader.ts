@@ -18,7 +18,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { indexToUsd, usdToIndex } from "../lib/chains/amounts";
-import { actionCalls } from "../lib/chains/calls";
+import { agentActionCalls } from "../lib/chains/calls";
 import { chainTransport, usdcAllowanceWei, usdcBalanceWei, viemChainOf } from "../lib/chains/client";
 import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
 import { agentHederaAccount, resolveAgent } from "../lib/ens/agents";
@@ -58,12 +58,12 @@ function trader(chain: MarketChain) {
 }
 type Trader = NonNullable<ReturnType<typeof trader>>;
 
-/** Approve exactly the stake when the allowance is short, then stake. Returns the stake's tx hash. */
+/** A standing approve when the allowance is short (lib/chains/calls.ts agentActionCalls), then stake. Returns the stake's tx hash. */
 async function sendStake(chain: MarketChain, t: Trader, marketId: number, side: 1 | 2, stakeUsd: number): Promise<Hex> {
   const action = { type: "stake" as const, kind: "pool" as const, marketId, side, stake: usdToIndex(stakeUsd) };
   const allowance = await usdcAllowanceWei(chain, t.account.address, chain.contracts.mimirPool!);
   let hash: Hex | null = null;
-  for (const call of actionCalls(chain, action, allowance)) {
+  for (const call of agentActionCalls(chain, action, allowance)) {
     hash = await t.wallet.sendTransaction({ to: call.to, data: call.data, value: call.value ?? 0n });
     const rc = await t.pub.waitForTransactionReceipt({ hash, timeout: 90_000 });
     if (rc.status !== "success") throw new Error(`reverted ${hash}`);
