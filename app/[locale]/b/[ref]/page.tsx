@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { SURFACE } from "@/components/arena/surface";
 import { Link } from "@/i18n/navigation";
 import { betCardUrl, betLink, parseBetRef } from "@/lib/bet-share";
-import { arcMarketDetail } from "@/lib/server/arc-index";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { marketPath } from "@/lib/chains/links";
 
 /* /b/<ref>?side=N (<kind>-<id> on Arc, base-<kind>-<id> on Base): where a shared bet lands (lib/bet-share.ts). Its X card is the bet image; the page shows

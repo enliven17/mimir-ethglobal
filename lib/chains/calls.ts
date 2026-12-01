@@ -11,7 +11,7 @@ import { encodeFunctionData, parseAbi, zeroAddress, type Address, type Hex } fro
 import { ERC20_ABI } from "./client";
 import { toChainUnits } from "./amounts";
 import type { MarketChain } from "./registry";
-import type { ArcCall } from "../arc/session";
+import type { ArcCall } from "../market/session";
 
 export type MarketKind = "vs" | "pool";
 
@@ -163,7 +163,7 @@ export const needsApproval = (_chain: MarketChain, a: MarketAction, allowanceWei
 
 /**
  * [approve exact pull, action] when the allowance falls short, else [action]. What every sender sends: the user's
- * wallet (lib/chains/send.ts), agents (lib/agents/arc-chain.ts) and Mimir's Circle wallets (lib/server/circle-sign.ts).
+ * wallet (lib/chains/send.ts), agents (lib/agents/market-chain.ts) and Mimir's Circle wallets (lib/server/circle-sign.ts).
  */
 export function actionCalls(chain: MarketChain, a: MarketAction, allowanceWei: bigint): ArcCall[] {
   const call = actionCall(chain, a);

@@ -26,7 +26,7 @@ import {
 } from "./telegram";
 import { normalizeOwner } from "../owner";
 import { openMarkets, timeLeft } from "./open-markets";
-import { arcPositions } from "./arc-index";
+import { arcPositions } from "./market-index";
 import { SITE_URL } from "../site";
 import {
   ALERTS_TEXT,

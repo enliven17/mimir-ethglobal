@@ -2,7 +2,7 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 // The markets on Hedera (lib/chains/registry.ts) as indexed from MimirPool (kind "pool") and, where deployed, MimirV3
-// (kind "vs") by convex/arcSync.ts. The arc* table names are historical: every market row carries its `chain`
+// (kind "vs") by convex/indexer.ts. The arc* table names are historical: every market row carries its `chain`
 // ("hedera"), and (chain, kind, marketId) is the key; reads treat a missing chain as "hedera".
 // Amounts are 18-dp index-unit strings (lib/chains/amounts.ts: Hedera's 6-dp USDC is scaled by 1e12 on the way in;
 // 18 dp overflows int64 past ~9.2 USDC); the *Usd floats are for sorting and display.
@@ -24,7 +24,7 @@ export default defineSchema({
     chain: vChain, chainId: v.number(), network: v.string(), v3: v.string(), pool: v.string(),
     fees: v.string(), usdc: v.string(), fromBlock: v.string(), boundAt: v.number(),
   }).index("by_chain", ["chain"]),
-  arcMarkets: defineTable({
+  markets: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -66,7 +66,7 @@ export default defineSchema({
     // The oracle and the views read by state, oldest deadline first, instead of scanning every market.
     .index("by_status_deadline", ["status", "deadline"]),
 
-  arcPositions: defineTable({
+  positions: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -85,7 +85,7 @@ export default defineSchema({
     .index("by_user", ["user"])
     .index("by_position", ["chain", "kind", "marketId", "user", "side"]),
 
-  arcEvents: defineTable({
+  marketEvents: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -107,7 +107,7 @@ export default defineSchema({
     .index("by_name", ["name"]),
 
   /** The oracle's verdicts: the audit bundle whose sha256 went on chain as evidenceHash. */
-  arcVerdicts: defineTable({
+  verdicts: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -130,7 +130,7 @@ export default defineSchema({
   houseSpend: defineTable({ day: v.string(), chain: vChain, wei: v.string(), ref: v.string(), at: v.number() }).index("by_day", ["day"]),
 
   /** Oracle backoff: a market whose decision was deferred (or failed) is not retried before `notBefore` (ms). */
-  arcOracleTries: defineTable({
+  oracleTries: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -139,8 +139,8 @@ export default defineSchema({
     lastError: v.optional(v.string()),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
-  /** Council persona decisions on markets (convex/arcCouncil.ts); `until` (ms) is when the persona may look again. */
-  arcCouncilDecisions: defineTable({
+  /** Council persona decisions on markets (convex/council.ts); `until` (ms) is when the persona may look again. */
+  councilDecisions: defineTable({
     slug: v.string(),
     chain,
     kind,
@@ -158,8 +158,8 @@ export default defineSchema({
     .index("by_market", ["chain", "kind", "marketId"])
     .index("by_until", ["until"]),
 
-  /** One council take per market: the best-suited persona's read, no stake (convex/arcCouncil.ts, comment mode). */
-  arcMarketTakes: defineTable({
+  /** One council take per market: the best-suited persona's read, no stake (convex/council.ts, comment mode). */
+  marketTakes: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -174,7 +174,7 @@ export default defineSchema({
   }).index("by_market", ["chain", "kind", "marketId"]),
 
   /** One row per indexer (name = the chain id, "hedera"): the last block fully applied. */
-  arcCursor: defineTable({ name: v.string(), block: v.number() }).index("by_name", ["name"]),
+  indexerCursor: defineTable({ name: v.string(), block: v.number() }).index("by_name", ["name"]),
 
   discoveryFollows: defineTable({ owner: v.string(), target: v.string(), at: v.number() }).index("by_owner", ["owner"]).index("by_owner_target", ["owner", "target"]),
   discoverySignals: defineTable({ marketChain: chain, marketKind: kind, marketId: v.number(), category: v.string(), slug: v.optional(v.string()),
@@ -183,8 +183,8 @@ export default defineSchema({
     .index("by_market", ["chain", "kind", "marketId"]).index("by_persona_market", ["slug", "chain", "kind", "marketId"]),
   councilForecastBudgets: defineTable({ creator: v.string(), day: v.string(), calls: v.number() }).index("by_creator", ["creator"]),
 
-  /** Jev's triage of a new market (lib/jev-triage.ts, convex/arcTriage.ts); empty while TYPESAFE_API_KEY is unset. */
-  arcTriage: defineTable({
+  /** Jev's triage of a new market (lib/jev-triage.ts, convex/triage.ts); empty while TYPESAFE_API_KEY is unset. */
+  triage: defineTable({
     chain,
     kind,
     marketId: v.number(),
@@ -195,11 +195,11 @@ export default defineSchema({
     at: v.number(),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
-  /** Admin panel (convex/arcAdmin.ts): when each scheduled job last started, one row per job. */
-  arcHeartbeats: defineTable({ name: v.string(), at: v.number() }).index("by_name", ["name"]),
+  /** Admin panel (convex/admin.ts): when each scheduled job last started, one row per job. */
+  heartbeats: defineTable({ name: v.string(), at: v.number() }).index("by_name", ["name"]),
 
-  /** Watchdog alerts already sent to the admin Telegram (convex/arcWatch.ts), so each problem is reported once per `until`. */
-  arcAlerts: defineTable({ key: v.string(), until: v.number() }).index("by_key", ["key"]),
+  /** Watchdog alerts already sent to the admin Telegram (convex/watch.ts), so each problem is reported once per `until`. */
+  alerts: defineTable({ key: v.string(), until: v.number() }).index("by_key", ["key"]),
 
   /**
    * The app's own records, once Postgres tables (convex/appStore.ts, lib/server/store.ts): agents and their API

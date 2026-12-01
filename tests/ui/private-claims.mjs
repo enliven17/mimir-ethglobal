@@ -35,20 +35,20 @@ const mocks = {
   "next-intl": `export const useLocale=()=>'en';`,
   "components/wallet/WalletFunding": `export default function Funding(){return null}`,
   "components/ui/Modal": `import React from 'react';export default function Modal(p){return p.open?React.createElement('div',{role:'dialog','aria-label':p.title},p.children):null}`,
-  "components/arc/NetworkLogos": `import React from 'react';export const ChainPicker=p=>React.createElement('div',null,p.chains.map(id=>React.createElement('button',{key:id,onClick:()=>p.onChange(id)},id)));`,
-  "components/arc/arena/AccountGate": `export default function Gate(p){return p.children}`,
-  "components/arc/arena/useArcAccount": `import {useEffect,useState} from 'react';export function useArcAccount(chain='base'){const [,bump]=useState(0);useEffect(()=>{const f=()=>bump(n=>n+1);window.H.listeners.add(f);return()=>window.H.listeners.delete(f)},[]);return window.H.account(chain)}`,
+  "components/market/NetworkLogos": `import React from 'react';export const ChainPicker=p=>React.createElement('div',null,p.chains.map(id=>React.createElement('button',{key:id,onClick:()=>p.onChange(id)},id)));`,
+  "components/market/arena/AccountGate": `export default function Gate(p){return p.children}`,
+  "components/market/arena/useMarketAccount": `import {useEffect,useState} from 'react';export function useMarketAccount(chain='base'){const [,bump]=useState(0);useEffect(()=>{const f=()=>bump(n=>n+1);window.H.listeners.add(f);return()=>window.H.listeners.delete(f)},[]);return window.H.account(chain)}`,
   "lib/chains/client": `export const ERC20_ABI=[];export const chainPublicClient=c=>({readContract:a=>window.H.read(c.id,a),getTransactionReceipt:async()=>{if(window.H.failReceipt)throw Error('receipt unavailable');return {logs:window.H.logs[window.H.actions.at(-1)?.market?.kind??'vs']}}});`,
   "lib/chains/registry": `export const MARKET_CHAINS=window.H.registry;export const marketChain=id=>MARKET_CHAINS.chains[id];export const marketContract=(c,k)=>k==='vs'?c.contracts.mimirV3:c.contracts.mimirPool;export const explorerUrl=(c,k,v)=>'https://example.invalid/'+v;`,
 };
-const privateFile = resolve(repo, "components/arc/arena/PrivateClaimAccess.tsx");
+const privateFile = resolve(repo, "components/market/arena/PrivateClaimAccess.tsx");
 const entry = `import React from 'react';import {createRoot} from 'react-dom/client';
-import Create from './components/arc/arena/ArcCreateForm';
-import Stake from './components/arc/arena/ArcStakePanel';
-import Access from './components/arc/arena/PrivateClaimAccess';
-import Share from './components/arc/arena/ShareMarket';
-import {useArcAccount} from './components/arc/arena/useArcAccount';
-function App(){const account=useArcAccount(window.H.chain);const m=window.H.market;return window.H.mode==='create'?<Create/>:window.H.mode==='stake'?<Stake m={m} mine={[]} account={account}/>:window.H.mode==='manage'?<Access m={m} account={account}/>:<Share chain='base' kind='vs' marketId={45} question='Q?' fresh isPrivate/>}
+import Create from './components/market/arena/MarketCreateForm';
+import Stake from './components/market/arena/StakePanel';
+import Access from './components/market/arena/PrivateClaimAccess';
+import Share from './components/market/arena/ShareMarket';
+import {useMarketAccount} from './components/market/arena/useMarketAccount';
+function App(){const account=useMarketAccount(window.H.chain);const m=window.H.market;return window.H.mode==='create'?<Create/>:window.H.mode==='stake'?<Stake m={m} mine={[]} account={account}/>:window.H.mode==='manage'?<Access m={m} account={account}/>:<Share chain='base' kind='vs' marketId={45} question='Q?' fresh isPrivate/>}
 createRoot(document.getElementById('root')).render(<App/>);`;
 const outfile = join(root, "bundle.js");
 await build({ stdin: { contents: entry, loader: "tsx", resolveDir: repo }, outfile, bundle: true, platform: "browser", format: "iife", jsx: "automatic", tsconfig: resolve(repo, "tsconfig.json"), define: { "process.env": "{}", "process.env.NODE_ENV": '"development"' }, plugins: [{ name: "local-boundaries", setup(b) {
@@ -57,7 +57,7 @@ await build({ stdin: { contents: entry, loader: "tsx", resolveDir: repo }, outfi
     if (path.startsWith("@/")) path=path.slice(2);
     else if (path.startsWith(".")) path=resolve(dirname(args.importer || resolve(repo,"entry.tsx")),path).slice(repo.length+1);
     path=path.replace(/\.(tsx?|jsx?)$/,"");
-    if(path==='components/arc/arena/PrivateClaimAccess'&&!existsSync(privateFile)) return {path:'absent',namespace:'fixture'};
+    if(path==='components/market/arena/PrivateClaimAccess'&&!existsSync(privateFile)) return {path:'absent',namespace:'fixture'};
     if(mocks[path]) return {path,namespace:'fixture'};
   });
   b.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:args.path==='absent'?`export default function Missing(){return null}`:mocks[args.path],resolveDir:repo,loader:'jsx'}));

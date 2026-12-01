@@ -5,7 +5,7 @@ import { breadcrumbs, pageMeta } from "@/lib/seo";
 import { cardUrl, type CardKind } from "@/lib/telegram-card";
 import { isMarketChainId, marketChain } from "@/lib/chains/registry";
 import { marketPath } from "@/lib/chains/links";
-import { arcMarketDetail } from "@/lib/server/arc-index";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { toPublic, type IndexedMarket } from "@/lib/server/public-markets";
 
 type Params = Promise<{ chain: string; kind: string; id: string }>;

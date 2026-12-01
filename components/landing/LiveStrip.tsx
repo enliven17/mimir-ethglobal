@@ -1,6 +1,6 @@
 "use client";
 
-import { arcArenaEnabled } from "@/components/arc/arena/enabled";
+import { arcArenaEnabled } from "@/components/market/arena/enabled";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Marquee, RollingNumber, useInViewOnce } from "@/components/motion";

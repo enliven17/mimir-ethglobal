@@ -1,6 +1,6 @@
 /**
- * The market index read straight from the contracts, for when Convex is off or failing (lib/server/arc-index.ts).
- * Same row shape as convex/arc.ts `markets` / `market`, built by the indexer's own readers (lib/chains/snapshot.ts).
+ * The market index read straight from the contracts, for when Convex is off or failing (lib/server/market-index.ts).
+ * Same row shape as convex/markets.ts `markets` / `market`, built by the indexer's own readers (lib/chains/snapshot.ts).
  * ponytail: no positions, events or verdicts (they need a full log scan); participants stay 0. Fine for a few hundred
  * markets; a bigger count wants a real index again.
  */
@@ -52,13 +52,13 @@ async function allRows(): Promise<Row[]> {
   return rows;
 }
 
-/** Public markets, newest first, like convex/arc.ts `markets`. */
+/** Public markets, newest first, like convex/markets.ts `markets`. */
 export async function chainMarketList(kind?: Kind, chain?: MarketChainId, limit = 500) {
   const rows = await allRows();
   return rows.filter((m) => !m.isPrivate && (!kind || m.kind === kind) && (!chain || m.chain === chain)).slice(0, Math.min(limit, 500));
 }
 
-/** One market like convex/arc.ts `market`, without positions, events or a verdict. */
+/** One market like convex/markets.ts `market`, without positions, events or a verdict. */
 export async function chainMarketDetail(kind: Kind, marketId: number, chain: MarketChainId) {
   const m = (await allRows()).find((r) => r.kind === kind && r.marketId === marketId && r.chain === chain);
   return m ? { ...m, positions: [], events: [], verdict: null, feesCollected: "0", linked: [] } : null;

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import ArcMarketView from "@/components/arc/arena/ArcMarketView";
+import MarketDetailView from "@/components/market/arena/MarketDetailView";
 import { isMarketChainId } from "@/lib/chains/registry";
 import { cardUrl, type CardKind } from "@/lib/telegram-card";
 import { generateMetadata as marketMetadata } from "./layout";
@@ -23,5 +23,5 @@ export default async function MarketPage({ params }: { params: Params }) {
   const { chain, kind, id } = await params;
   const marketId = Number(id);
   if (!isMarketChainId(chain) || (kind !== "vs" && kind !== "pool") || !Number.isSafeInteger(marketId) || marketId < 1) notFound();
-  return <ArcMarketView chain={chain} kind={kind} marketId={marketId} />;
+  return <MarketDetailView chain={chain} kind={kind} marketId={marketId} />;
 }

@@ -3,7 +3,7 @@
  * CLI and any outside reader gets, built from the backend index. USDC amounts are decimal strings (the index keeps
  * 18-dp units, lib/chains/amounts.ts). `id` is "<kind>-<n>".
  */
-import { LOCK_SECONDS } from "@/lib/arc/markets";
+import { LOCK_SECONDS } from "@/lib/market/markets";
 import { arcMarketUrl } from "@/lib/telegram";
 import { marketRef } from "@/lib/chains/links";
 

@@ -1,8 +1,8 @@
 /**
  * The shared secrets between the site and the backend, one per purpose, so a leak of one does not open the rest:
  *   store   MIMIR_STORE_SECRET   the site reading and writing the app store (convex/appStore.ts)
- *   events  MIMIR_EVENTS_SECRET  the backend posting market events to /api/telegram/arc-events
- *   admin   MIMIR_ADMIN_SECRET   the site reading the admin overview (convex/arcAdmin.ts)
+ *   events  MIMIR_EVENTS_SECRET  the backend posting market events to /api/telegram/market-events
+ *   admin   MIMIR_ADMIN_SECRET   the site reading the admin overview (convex/admin.ts)
  *   launch  MIMIR_LAUNCH_SECRET  the site creating and launching hosted agents (convex/launch.ts)
  * During the rollout each falls back to the old single MIMIR_INTERNAL_SECRET when its own is not set.
  * Shared by Next and Convex (no Node APIs).

@@ -1,6 +1,6 @@
 /**
  * Market triage with Jev (lib/jev.ts): three typed reads of a newly opened market, stored by the backend
- * (convex/arcTriage.ts). The council skips a take on a market Jev is sure is spam or cannot be settled, which
+ * (convex/triage.ts). The council skips a take on a market Jev is sure is spam or cannot be settled, which
  * saves the model call; nothing else acts on it. Without a Jev key there is no triage and nothing changes.
  */
 import { CATEGORIES } from "./constants";

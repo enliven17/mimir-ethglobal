@@ -2,7 +2,7 @@
  * Mimir Launch copy staking on Arc, the pure part. A follower copies an agent's (or a council persona's) market stakes
  * from a Circle copy wallet of their own: when the agent stakes on a pool, each active follower stakes the same side,
  * capped by their max per stake and keeping a gas reserve. Mimir's fee is the contracts' own (the copy/referrer fee),
- * nothing more. The fan-out is lib/launch/arc-copy.ts; one follower's job is runArcCopy (convex/launchCopyJobs.ts).
+ * nothing more. The fan-out is lib/launch/copy-fanout.ts; one follower's job is runArcCopy (convex/launchCopyJobs.ts).
  */
 import type { Log } from "./log";
 

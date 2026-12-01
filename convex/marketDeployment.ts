@@ -20,12 +20,12 @@ export const bind = internalMutation({
     const stored = await ctx.db.query("marketDeployments").withIndex("by_chain", (q) => q.eq("chain", chain)).unique();
     if (stored) { assertSameDeployment(stored, expected); return expected; }
     // There is no reliable way to infer a legacy row's network from its market ID. Never adopt it on mainnet.
-    const tables = ["arcMarkets", "arcPositions", "arcEvents", "arcVerdicts", "arcOracleTries", "arcCouncilDecisions", "arcMarketTakes", "arcTriage", "councilOpinions", "launchStakes"] as const;
+    const tables = ["markets", "positions", "marketEvents", "verdicts", "oracleTries", "councilDecisions", "marketTakes", "triage", "councilOpinions", "launchStakes"] as const;
     let hasData = false;
     for (const table of tables) {
       if (await ctx.db.query(table).withIndex("by_market", (q) => q.eq("chain", chain)).first()) hasData = true;
     }
-    if (await ctx.db.query("arcCursor").withIndex("by_name", (q) => q.eq("name", chain)).first()) hasData = true;
+    if (await ctx.db.query("indexerCursor").withIndex("by_name", (q) => q.eq("name", chain)).first()) hasData = true;
     if (cfg.network === "mainnet") {
       // The mainnet binding proves the shared agent data starts clean.
       const bindings = await ctx.db.query("marketDeployments").collect();

@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { marketPath } from "@/lib/chains/links";
 
 import { absolute } from "@/lib/seo";
-import { arcMarketList } from "@/lib/server/arc-index";
+import { arcMarketList } from "@/lib/server/market-index";
 
 /** Public pages plus every Arc market from the backend index (refreshed hourly). */
 export const revalidate = 3600;

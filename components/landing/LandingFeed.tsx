@@ -5,8 +5,8 @@ import { requestRefresh } from "@/lib/motion";
 import type { LandingFeed } from "@/lib/landing";
 import { useQuery } from "@/lib/convex-react";
 import { api } from "@/convex/_generated/api";
-import { arcArenaEnabled } from "@/components/arc/arena/enabled";
-import { arcLandingFeed } from "@/lib/arc/landing";
+import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arcLandingFeed } from "@/lib/market/landing";
 
 /**
  * One arena feed for every landing section, live from the Convex index of Arc markets. Sections render their own
@@ -37,7 +37,7 @@ export function requestScrollRefresh(): void {
 
 /** Arc: the same feed from the live Convex index; no polling, Convex pushes changes. */
 function ArcLandingFeedProvider({ children }: { children: ReactNode }) {
-  const markets = useQuery(api.arc.markets, { limit: 500 });
+  const markets = useQuery(api.markets.markets, { limit: 500 });
   const loaded = useRef(false);
   useEffect(() => {
     if (markets && !loaded.current) {

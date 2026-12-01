@@ -1,14 +1,14 @@
 "use client";
 
-/** /dashboard (Portfolio): the connected wallet's side of Mimir on Arc (ArcDashboard). */
-import ArcDashboard from "@/components/arc/dashboard/ArcDashboard";
+/** /dashboard (Portfolio): the connected wallet's side of Mimir on Arc (MarketDashboard). */
+import MarketDashboard from "@/components/market/dashboard/MarketDashboard";
 import PullToRefresh from "@/components/app/PullToRefresh";
-import { arcArenaEnabled } from "@/components/arc/arena/enabled";
+import { arcArenaEnabled } from "@/components/market/arena/enabled";
 
 export default function DashboardClient() {
   return arcArenaEnabled ? (
     <PullToRefresh>
-      <ArcDashboard />
+      <MarketDashboard />
     </PullToRefresh>
   ) : (
     <p className="m-0 py-10 text-center text-[14px] text-muted">Markets are not configured on this site yet.</p>

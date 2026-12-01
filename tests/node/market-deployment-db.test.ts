@@ -48,7 +48,7 @@ test("database guard requires a binding, permits the bound environment, and reje
 
 test("legacy testnet records need explicit adoption; mainnet never adopts them", async () => {
   const store = new Store();
-  store.tables.set("arcMarkets", [{ chain: "hedera", marketId: 1 }]);
+  store.tables.set("markets", [{ chain: "hedera", marketId: 1 }]);
   await configured("mainnet", async () => {
     await assert.rejects(callBind(store.context(), { chain: "hedera", adoptExistingTestnet: true }), /clean Convex/);
   });
@@ -56,13 +56,13 @@ test("legacy testnet records need explicit adoption; mainnet never adopts them",
     await assert.rejects(callBind(store.context(), { chain: "hedera" }), /explicit/);
     await callBind(store.context(), { chain: "hedera", adoptExistingTestnet: true });
     await assertMarketDeployment(store.context());
-    assert.equal(store.tables.get("arcMarkets")?.length, 1); // preserved, not wiped
+    assert.equal(store.tables.get("markets")?.length, 1); // preserved, not wiped
   });
 });
 
 test("a leftover cursor or agent wallet prevents binding a supposedly empty mainnet", async () => {
   await configured("mainnet", async () => {
-    for (const [table, row] of [["arcCursor", { name: "hedera", block: 999 }], ["launchAgents", { id: "legacy-wallet" }], ["appStore", { t: "copy_permissions" }]] as const) {
+    for (const [table, row] of [["indexerCursor", { name: "hedera", block: 999 }], ["launchAgents", { id: "legacy-wallet" }], ["appStore", { t: "copy_permissions" }]] as const) {
       const store = new Store(); store.tables.set(table, [row]);
       await assert.rejects(callBind(store.context(), { chain: "hedera" }), /clean Convex/);
       assert.equal(store.tables.has("marketDeployments"), false);

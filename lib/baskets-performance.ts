@@ -13,7 +13,7 @@ import "server-only";
 import { store } from "@/lib/server/store";
 import { marketChain } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
-import { arcClaimsChallengedBy, resolveArcAgentWallets } from "@/lib/server/arc-baskets";
+import { arcClaimsChallengedBy, resolveArcAgentWallets } from "@/lib/server/market-baskets";
 
 /** Baskets read Arc once its contracts are configured. */
 export const onArc = () => Boolean(marketChain().contracts.mimirV3 && process.env.NEXT_PUBLIC_CONVEX_URL);

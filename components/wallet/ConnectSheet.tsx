@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import Modal from "@/components/ui/Modal";
-import { connectEvm, type EvmChainIntent } from "@/components/arc/useEvmWallet";
+import { connectEvm, type EvmChainIntent } from "@/components/market/useEvmWallet";
 import { MARKET_CHAINS } from "@/lib/chains/registry";
 
 const rowClass =

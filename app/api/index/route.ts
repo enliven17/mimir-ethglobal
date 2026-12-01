@@ -1,10 +1,10 @@
 /**
- * GET /api/index?q=markets|market&chain=&kind=&id=: the raw market index rows (convex/arc.ts shapes), for the browser
- * while Convex is off (lib/convex-react.ts). Reads go through lib/server/arc-index.ts, so they come from the chain then.
+ * GET /api/index?q=markets|market&chain=&kind=&id=: the raw market index rows (convex/markets.ts shapes), for the browser
+ * while Convex is off (lib/convex-react.ts). Reads go through lib/server/market-index.ts, so they come from the chain then.
  */
 import { NextResponse } from "next/server";
 
-import { arcMarketDetail, arcMarketList } from "@/lib/server/arc-index";
+import { arcMarketDetail, arcMarketList } from "@/lib/server/market-index";
 import { allowRequest, clientIp, tooManyRequests } from "@/lib/server/rate-limit";
 
 export const dynamic = "force-dynamic";

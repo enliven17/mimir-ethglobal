@@ -16,12 +16,12 @@ export const sweep = internalMutation({ args: {}, handler: async (ctx) => {
 export const radar = query({ args: {}, handler: async (ctx) => {
     await assertMarketDeployment(ctx);
   const enabled = serverMarketChains().enabled;
-  const markets = (await ctx.db.query("arcMarkets").withIndex("by_deadline", (q) => q.gt("deadline", Date.now() / 1000)).take(150)).filter((m) => enabled.includes(m.chain ?? "hedera") && !m.isPrivate && (m.status === "open" || m.status === "active"));
+  const markets = (await ctx.db.query("markets").withIndex("by_deadline", (q) => q.gt("deadline", Date.now() / 1000)).take(150)).filter((m) => enabled.includes(m.chain ?? "hedera") && !m.isPrivate && (m.status === "open" || m.status === "active"));
   const out = [];
   for (const m of markets) {
     const chain = m.chain ?? "hedera";
-    const decisions = await ctx.db.query("arcCouncilDecisions").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", m.kind).eq("marketId", m.marketId)).take(30);
-    const take = await ctx.db.query("arcMarketTakes").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", m.kind).eq("marketId", m.marketId)).first();
+    const decisions = await ctx.db.query("councilDecisions").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", m.kind).eq("marketId", m.marketId)).take(30);
+    const take = await ctx.db.query("marketTakes").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", m.kind).eq("marketId", m.marketId)).first();
     const opinions = decisions.filter((d) => d.outcome === "staked" || d.outcome === "abstained").map(({ slug, lean, at }) => ({ slug, lean, at }));
     const forecasts = await ctx.db.query("councilOpinions").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", m.kind).eq("marketId", m.marketId)).take(30);
     for (const { slug, lean, at } of forecasts) opinions.push({ slug, lean, at });
@@ -54,14 +54,14 @@ export const inbox = query({ args: { secret: v.string(), owner: v.string() }, ha
   const items: { id: string; text: string; at: number; href: string }[] = [];
   for (const signal of signals) {
     const chain = signal.marketChain ?? "hedera";
-    const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", signal.marketKind).eq("marketId", signal.marketId)).unique();
+    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", signal.marketKind).eq("marketId", signal.marketId)).unique();
     if (!m || m.isPrivate || !follows.some((f) => f.at <= signal.at && signalMatches(f.target, signal, seriesForMarket(m)))) continue;
     items.push({ id: signal._id, text: signal.text, at: signal.at, href: `/arena/${chain}/${signal.marketKind}/${signal.marketId}` });
     if (items.length >= 40) break;
   }
   for (const f of follows) if (f.target.startsWith("market:")) {
     const [, chain, kind, id] = f.target.split(":") as [string, "hedera", "vs" | "pool", string];
-    const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
+    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
     if (m && !m.isPrivate && m.deadline * 1000 > Date.now() && m.deadline * 1000 - Date.now() < 3_600_000) items.push({ id: `closing:${f.target}`, text: `Closing within an hour: ${m.question}`, at: m.deadline * 1000 - 3_600_000, href: `/arena/${chain}/${kind}/${id}` });
   }
   return { follows: follows.map(({ target }) => target), items: items.sort((a, b) => b.at - a.at).slice(0, 50) };

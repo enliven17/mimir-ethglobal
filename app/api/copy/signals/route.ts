@@ -23,7 +23,7 @@ import { actionCalls, type MarketAction } from "@/lib/chains/calls";
 import { usdcAllowanceWei } from "@/lib/chains/client";
 import { marketChain } from "@/lib/chains/registry";
 import { normalizeOwner } from "@/lib/owner";
-import { arcPositions } from "@/lib/server/arc-index";
+import { arcPositions } from "@/lib/server/market-index";
 import { getAgent } from "@/lib/agents/store";
 
 import {

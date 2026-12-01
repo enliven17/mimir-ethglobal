@@ -2,7 +2,7 @@
  * The open markets, for the Telegram /markets command and its card (app/api/telegram/markets-card): live markets,
  * closing soonest first, from the backend index.
  */
-import { arcMarketList } from "./arc-index";
+import { arcMarketList } from "./market-index";
 import { filterMarkets, toPublic, type IndexedMarket, type PublicMarket } from "./public-markets";
 
 export async function openMarkets(limit: number, now = Math.floor(Date.now() / 1000)): Promise<{ total: number; markets: PublicMarket[] }> {

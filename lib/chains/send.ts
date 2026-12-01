@@ -1,5 +1,5 @@
 /**
- * Sending one market action from a wallet the user holds (lib/arc/session.ts eoaSession) on Hedera:
+ * Sending one market action from a wallet the user holds (lib/market/session.ts eoaSession) on Hedera:
  *
  *   the allowance already covers the pull → the call alone;
  *   else approve(exact) + the call (USDC on Hedera has no EIP-2612 permit).
@@ -9,7 +9,7 @@
  */
 import type { Address } from "viem";
 
-import type { ArcSession, CallsReceipt } from "../arc/session";
+import type { ArcSession, CallsReceipt } from "../market/session";
 import { actionCall, actionCalls, actionContract, needsApproval, pullOf, type MarketAction } from "./calls";
 import type { MarketChain } from "./registry";
 

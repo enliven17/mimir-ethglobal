@@ -1,5 +1,5 @@
 /**
- * Which markets the oracle decides first (convex/arc.ts oracleWork). Opening markets is cheap, so a flood of tiny
+ * Which markets the oracle decides first (convex/markets.ts oracleWork). Opening markets is cheap, so a flood of tiny
  * markets must not starve real ones:
  *   - bigger pots first, in tiers (×10 USDC steps), so a 0.1 USDC market never jumps a 50 USDC one;
  *   - within a tier, the longest overdue first;

@@ -14,9 +14,9 @@ async function mockConvex(page: Page) {
       const modifications = msg.modifications.map((q: any) => {
         if (q.type === "Remove") return { type: "QueryRemoved", queryId: q.queryId };
         let value: any = [];
-        if (q.udfPath === "arc:markets") value = [market];
-        if (q.udfPath === "arc:market") value = market;
-        if (q.udfPath === "arcCouncilDb:takeFor") value = null;
+        if (q.udfPath === "markets:markets") value = [market];
+        if (q.udfPath === "markets:market") value = market;
+        if (q.udfPath === "councilDb:takeFor") value = null;
         if (q.udfPath === "councilOpinions:forMarket") value = [];
         if (q.udfPath === "discovery:radar") value = [{ ...market, a: 2, b: 1, unknown: 1, disagreement: 2 / 3, updatedAt: Date.now() }];
         if (q.udfPath === "launch:card") value = { slug: "orbit", owner: "0x" + "b".repeat(40), name: "Orbit", ticker: "ORBIT", avatarSeed: "orbit", thesis: "Observe first.", status: "paused",

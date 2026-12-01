@@ -130,7 +130,7 @@ export const byOwner = query({
   },
 });
 
-// ---------------- the market tick (convex/launchArc.ts) ----------------
+// ---------------- the market tick (convex/launchTick.ts) ----------------
 
 /**
  * What an agent holds (keys "chain:kind:id") and how much is still out (unsettled, USDC), from the chain (the indexed
@@ -143,7 +143,7 @@ export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents
   const out = new Map<string, number>();
   const w = a.wallet?.address.toLowerCase();
   if (w) {
-    for (const p of await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", w)).collect()) {
+    for (const p of await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", w)).collect()) {
       const k = `${p.chain ?? "hedera"}:${p.kind}:${p.marketId}`;
       out.set(k, (out.get(k) ?? 0) + Number(BigInt(p.amount)) / 1e18);
     }
@@ -155,7 +155,7 @@ export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents
   let openUsdc = 0;
   for (const [key, usdc] of out) {
     const [chain, kind, id] = key.split(":") as ["hedera", "vs" | "pool", string];
-    const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
+    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
     if (!m || !["resolved", "cancelled"].includes(m.status)) openUsdc += usdc;
   }
   return { held: [...out.keys()], openUsdc };
@@ -185,7 +185,7 @@ export const recordStake = internalMutation({
     await assertMarketDeployment(ctx);
     await ctx.db.insert("launchStakes", { ...s, at: Date.now() });
     await log(ctx, s.agent, "stake", text, { chain: s.chain, tx: s.tx });
-    const [a, m] = await Promise.all([ctx.db.get(s.agent), ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", s.chain).eq("kind", s.kind).eq("marketId", s.marketId)).unique()]);
+    const [a, m] = await Promise.all([ctx.db.get(s.agent), ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", s.chain).eq("kind", s.kind).eq("marketId", s.marketId)).unique()]);
     if (a && m && !m.isPrivate) await ctx.db.insert("discoverySignals", { marketChain: s.chain, marketKind: s.kind, marketId: s.marketId, category: m.category, slug: a.slug,
       type: "agent_stake", text: `${a.name} staked on ${s.side === 1 ? m.labelA : m.labelB}: ${m.question}`, at: Date.now() });
   },
@@ -220,11 +220,11 @@ export const publicMarketRecord = query({
   handler: async (ctx, { address }) => {
     await assertMarketDeployment(ctx);
     if (!/^0x[0-9a-fA-F]{40}$/.test(address)) return null;
-    const rows = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", address.toLowerCase())).take(301);
+    const rows = await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", address.toLowerCase())).take(301);
     const records = [];
     for (const p of rows.slice(0, 300)) {
       const chain = p.chain ?? "hedera";
-      const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
+      const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m || m.isPrivate) continue;
       const outcome = m.status === "cancelled" || (m.status === "resolved" && m.winner > 2) ? "refunded" : m.status !== "resolved" ? "open" : m.winner === p.side ? "won" : "lost";
       records.push({ chain, kind: p.kind, marketId: p.marketId, question: m.question, outcome, netStake: p.amount, claimed: p.claimed ?? null });
@@ -243,11 +243,11 @@ export const arcRecord = query({
     await assertMarketDeployment(ctx);
     allowed(secret);
     const user = address.toLowerCase();
-    const positions = await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", user)).order("desc").take(300);
+    const positions = await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", user)).order("desc").take(300);
     const bets = [];
     for (const p of positions) {
       const chain = p.chain ?? "hedera";
-      const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
+      const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", p.kind).eq("marketId", p.marketId)).unique();
       if (!m) continue;
       const usdc = Number(BigInt(p.amount)) / 1e18;
       const same = Number(BigInt(p.side === 1 ? m.stakeA : m.stakeB)) / 1e18, other = Number(BigInt(p.side === 1 ? m.stakeB : m.stakeA)) / 1e18;

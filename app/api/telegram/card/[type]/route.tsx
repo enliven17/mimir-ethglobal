@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-import { arcMarketDetail } from "@/lib/server/arc-index";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { allowRequest, clientIp } from "@/lib/server/rate-limit";
 import { cardModel, parseCardQuery, type CardModel, type Tone } from "@/lib/telegram-card";
 

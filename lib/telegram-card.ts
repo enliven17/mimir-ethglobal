@@ -93,7 +93,7 @@ export function cardTypeFor(
   return e.winner === side ? "won" : "lost";
 }
 
-/** The fields of an indexed market (convex/arc.ts `market`) a card reads. */
+/** The fields of an indexed market (convex/markets.ts `market`) a card reads. */
 export interface CardMarket {
   kind: CardKind;
   marketId: number;

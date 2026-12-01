@@ -6,7 +6,7 @@
  */
 import { NextResponse } from "next/server";
 
-import { arcMarketDetail } from "@/lib/server/arc-index";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { toPublic, usdc, type IndexedMarket } from "@/lib/server/public-markets";
 import { allowRequest, clientIp, tooManyRequests } from "@/lib/server/rate-limit";
 

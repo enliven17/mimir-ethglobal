@@ -1,5 +1,5 @@
 /**
- * Everything the admin panel shows, gathered on the server in one pass: the backend's own read (convex/arcAdmin.ts),
+ * Everything the admin panel shows, gathered on the server in one pass: the backend's own read (convex/admin.ts),
  * Hedera (contracts, balances, solvency), the app records in the backend, Telegram and the RPCs. Each probe is timed and
  * fails on its own, so one dead service shows as red instead of blanking the page. Read-only; no secret values leave
  * this module, only whether they are set.
@@ -53,7 +53,7 @@ async function backend() {
   const secret = internalSecret("admin");
   if (!url) throw new Error("NEXT_PUBLIC_CONVEX_URL is not set");
   if (!secret) throw new Error("MIMIR_ADMIN_SECRET is not set on the site");
-  return new ConvexHttpClient(url).query(api.arcAdmin.overview, { secret });
+  return new ConvexHttpClient(url).query(api.admin.overview, { secret });
 }
 
 async function contract(address: Address | null) {
@@ -199,7 +199,7 @@ export async function adminOverview() {
 
   const lag = b?.cursorBlock != null && chainHead.data != null ? chainHead.data - b.cursorBlock : null;
   // Expected cadence per job (crons.ts); a heartbeat older than 3 periods is stale.
-  const JOBS: Record<string, number> = { "hedera-sync": 1, "arc-oracle": 5, "arc-council": 30, "arc-creator": 120 };
+  const JOBS: Record<string, number> = { "hedera-sync": 1, "oracle": 5, "council": 30, "creator": 120 };
   const jobs = Object.entries(JOBS).map(([name, every]) => {
     const at = b?.heartbeats.find((h) => h.name === name)?.at ?? null;
     const ago = at ? minutes(nowMs - at) : null;
@@ -216,7 +216,7 @@ export async function adminOverview() {
     { name: "Backend", health: be.ok ? "ok" : "down", note: be.ok ? `${be.ms} ms` : be.error ?? "" },
     { name: "Indexer", health: lag === null ? "warn" : lag > 600 ? "down" : lag > 120 ? "warn" : "ok", note: lag === null ? "unknown" : `${lag} blocks behind` },
     ...jobs.filter((j) => j.name !== "hedera-sync").map((j) => ({
-      name: j.name.replace("arc-", "").replace(/^./, (c) => c.toUpperCase()),
+      name: j.name.replace(/^./, (c) => c.toUpperCase()),
       health: j.health,
       note: j.lastAt ? `${Math.round(minutes(nowMs - j.lastAt))} min ago` : "no heartbeat yet",
     })),

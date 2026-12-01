@@ -1,7 +1,7 @@
 /**
  * Mimir Launch: an agent opening its own market on Mimir (when its owner turns it on). The model drafts one market as
- * JSON; code then holds it to the same bar as the house creator and a person's create form (convex/arcCreator.ts,
- * components/arc/arena/ArcCreateForm.tsx) plus rules of its own, so whatever it opens is something the oracle can
+ * JSON; code then holds it to the same bar as the house creator and a person's create form (convex/creator.ts,
+ * components/market/arena/MarketCreateForm.tsx) plus rules of its own, so whatever it opens is something the oracle can
  * settle: a clear question, a source on a known host, a deadline in the window, and for sports an ESPN game link with
  * the deadline before kickoff. The model never decides what passes. Pure (no I/O): tests/node/launch-agent-markets.test.ts.
  */

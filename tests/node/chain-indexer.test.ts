@@ -7,7 +7,7 @@ import { eventRow, POOL_ABI, V3_ABI, type DecodedLog } from "../../lib/chains/in
 const USER = "0x00000000000000000000000000000000000000AA";
 const HEDERA = { id: "hedera" as const, usdc: { decimals: 6 as const } };
 
-/** A raw log as an RPC returns it, decoded the way convex/arcSync.ts decodes it. */
+/** A raw log as an RPC returns it, decoded the way convex/indexer.ts decodes it. */
 function decode(abi: typeof POOL_ABI | typeof V3_ABI, eventName: string, args: Record<string, unknown>, data: Hex): DecodedLog {
   const topics = encodeEventTopics({ abi, eventName, args } as Parameters<typeof encodeEventTopics>[0]);
   const raw = {

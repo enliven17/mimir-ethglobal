@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 import { parseBetRef } from "@/lib/bet-share";
-import { arcMarketDetail } from "@/lib/server/arc-index";
+import { arcMarketDetail } from "@/lib/server/market-index";
 import { allowRequest, clientIp } from "@/lib/server/rate-limit";
 
 export const runtime = "nodejs";

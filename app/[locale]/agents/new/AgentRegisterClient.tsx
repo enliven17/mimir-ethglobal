@@ -24,7 +24,7 @@ import Button from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
 import ConnectWalletButton from "@/components/wallet/ConnectWalletButton";
-import { arcArenaEnabled } from "@/components/arc/arena/enabled";
+import { arcArenaEnabled } from "@/components/market/arena/enabled";
 import { isAddress } from "viem";
 import { Link } from "@/i18n/navigation";
 import {

@@ -10,7 +10,7 @@
  */
 import { formatEther, type Address, type Hex } from "viem";
 
-import type { ArcCall } from "../arc/session";
+import type { ArcCall } from "../market/session";
 import { chainPublicClient } from "../chains/client";
 import type { MarketChain } from "../chains/registry";
 import { signTransaction } from "./circle-w3s";

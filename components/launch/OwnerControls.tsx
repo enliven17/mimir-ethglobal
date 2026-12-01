@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { encodeFunctionData, numberToHex, type Address } from "viem";
 
-import { sendEvmTransaction } from "@/components/arc/useEvmWallet";
+import { sendEvmTransaction } from "@/components/market/useEvmWallet";
 import { useMimirWallet } from "@/hooks/useMimirWallet";
 import { toChainUnits } from "@/lib/chains/amounts";
 import { ERC20_ABI } from "@/lib/chains/client";

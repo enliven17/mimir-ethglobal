@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import ArcCouncil from "@/components/arc/council/ArcCouncil";
+import MarketCouncil from "@/components/market/council/MarketCouncil";
 import RegisteredAgents from "@/components/agents/RegisteredAgents";
 import CouncilMark from "@/components/launch/CouncilMark";
 import LaunchedAgents from "@/components/launch/LaunchedAgents";
@@ -72,7 +72,7 @@ export default function LaunchHome() {
                 <p className="m-0 max-w-[62ch] text-[14px] text-muted">{t("councilLead", { chain: MARKET_CHAINS.chains[MARKET_CHAINS.defaultChain].label })}</p>
               </div>
             </div>
-            <ArcCouncil />
+            <MarketCouncil />
           </section>
         ) : null}
 

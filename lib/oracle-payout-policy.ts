@@ -1,5 +1,5 @@
 /**
- * Mainnet payout policy, applied to every oracle decision before it goes on chain (convex/arcOracle.ts).
+ * Mainnet payout policy, applied to every oracle decision before it goes on chain (convex/oracle.ts).
  *
  * A market's creator controls its resolution page and can change it after others have staked, and a model reading a
  * scraped page can be talked into anything. So on mainnet a market pays out to a side only when the result rests on

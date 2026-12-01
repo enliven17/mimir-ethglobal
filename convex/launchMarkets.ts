@@ -32,7 +32,7 @@ export const createOne = internalAction({
       const a = await ctx.runQuery(internal.launchMarketsDb.forCreate, { id });
       if (!a) return;
       const nowS = Math.floor(Date.now() / 1000);
-      const open = await ctx.runQuery(internal.arc.openMarkets, { closesAfter: nowS });
+      const open = await ctx.runQuery(internal.markets.openMarkets, { closesAfter: nowS });
 
       // Mimir's keys never stand in for an owner's key; a refused key pauses the agent, anything else waits an hour.
       let keyError: string | null = null;
@@ -74,7 +74,7 @@ export const createOne = internalAction({
           agent: id, chain: cfg.id, question: draft.question, category: draft.category, resolutionUrl: draft.resolutionUrl, deadline: draft.deadline,
           side: draft.side, seedUsdc: seed, tx, why: draft.why,
         });
-        await ctx.scheduler.runAfter(0, internal.arcSync.sync, { chain: cfg.id });
+        await ctx.scheduler.runAfter(0, internal.indexer.sync, { chain: cfg.id });
       } catch (err) {
         const msg = (err instanceof Error ? err.message : String(err)).split("\n")[0].slice(0, 200);
         await say("error", `opening the market failed: ${msg}`).catch(() => undefined);

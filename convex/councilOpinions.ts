@@ -11,7 +11,7 @@ export const forWorker = internalQuery({ args: { chain: vChain, kind, marketId: 
 export const forMarket = query({ args: { chain: v.optional(vChain), kind, marketId: v.number() }, handler: async (ctx, a) => {
     await assertMarketDeployment(ctx);
   const chain = a.chain ?? "hedera";
-  const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", a.kind).eq("marketId", a.marketId)).unique();
+  const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", a.kind).eq("marketId", a.marketId)).unique();
   if (!m || m.isPrivate) return [];
   return (await ctx.db.query("councilOpinions").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", a.kind).eq("marketId", a.marketId)).take(30))
     .map(({ slug, lean, confidence, text, evidenceHash, at }) => ({ slug, lean, confidence, text, evidenceHash, at }));
@@ -29,7 +29,7 @@ export const claim = internalMutation({ args: { creator: v.string() }, handler: 
 } });
 export const record = internalMutation({ args: { chain: vChain, kind, marketId: v.number(), slug: v.string(), lean: v.number(), confidence: v.number(), text: v.string(), evidenceHash: v.string() }, handler: async (ctx, a) => {
     await assertMarketDeployment(ctx);
-  const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", a.chain).eq("kind", a.kind).eq("marketId", a.marketId)).unique();
+  const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", a.chain).eq("kind", a.kind).eq("marketId", a.marketId)).unique();
   if (!m || m.isPrivate || (a.lean !== 1 && a.lean !== 2)) return;
   const previous = await ctx.db.query("councilOpinions").withIndex("by_persona_market", (q) => q.eq("slug", a.slug).eq("chain", a.chain).eq("kind", a.kind).eq("marketId", a.marketId)).unique();
   const at = Date.now(), value = { ...a, text: a.text.slice(0, 600), at };

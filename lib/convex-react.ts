@@ -13,16 +13,16 @@ export const convexOff = process.env.NEXT_PUBLIC_CONVEX_OFF === "1";
 
 // What a query answers with no backend: lists empty, counts zero, single rows null.
 const EMPTY: Record<string, unknown> = {
-  "arc:positionsOf": [], "arc:openedToday": 0, "arcViews:council": [], "arcViews:stats": { claims: [] },
-  "arcCouncilDb:forMarket": [], "councilOpinions:forMarket": [], "discovery:radar": [], "launch:list": [],
+  "markets:positionsOf": [], "markets:openedToday": 0, "views:council": [], "views:stats": { claims: [] },
+  "councilDb:forMarket": [], "councilOpinions:forMarket": [], "discovery:radar": [], "launch:list": [],
 };
 const REFRESH_MS = 30_000;
 
 function indexUrl(name: string, args: Record<string, unknown>): string | null {
   const p = new URLSearchParams();
   for (const k of ["chain", "kind"]) if (args[k] != null) p.set(k, String(args[k]));
-  if (name === "arc:markets") return `/api/index?q=markets&${p}`;
-  if (name === "arc:market") return `/api/index?q=market&${p}&id=${args.marketId}`;
+  if (name === "markets:markets") return `/api/index?q=markets&${p}`;
+  if (name === "markets:market") return `/api/index?q=market&${p}&id=${args.marketId}`;
   return null;
 }
 

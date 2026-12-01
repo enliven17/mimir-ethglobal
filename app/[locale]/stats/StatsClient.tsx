@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * /stats body. Every number is read live from the Arc index in the backend (convex/arcViews.ts `stats`): markets,
+ * /stats body. Every number is read live from the Arc index in the backend (convex/views.ts `stats`): markets,
  * stakes and the oracle's verdicts on Arc.
  */
 import { useState } from "react";
@@ -95,7 +95,7 @@ export default function StatsClient() {
   const t = useTranslations("stats");
   const [shown, setShown] = useState(PAGE_ROWS);
 
-  const data: ClaimsData | undefined = useQuery(api.arcViews.stats, {});
+  const data: ClaimsData | undefined = useQuery(api.views.stats, {});
 
   const claims = data?.claims ?? [];
   const open = claims.filter((c) => c.state <= 1);

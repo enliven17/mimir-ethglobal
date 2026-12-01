@@ -29,7 +29,7 @@ async function opened(ctx: QueryCtx, agent: Id<"launchAgents">, wallets: Array<s
   let chainToday = 0;
   let chainLast = 0;
   for (const w of new Set(wallets.filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()))) {
-    const onChain = await ctx.db.query("arcMarkets").withIndex("by_creator", (q) => q.eq("creator", w)).order("desc").take(50);
+    const onChain = await ctx.db.query("markets").withIndex("by_creator", (q) => q.eq("creator", w)).order("desc").take(50);
     chainToday = Math.max(chainToday, onChain.filter((m) => m.createdAt * 1000 >= dayStart(now)).length);
     chainLast = Math.max(chainLast, (onChain[0]?.createdAt ?? 0) * 1000);
   }

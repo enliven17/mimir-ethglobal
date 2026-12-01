@@ -5,13 +5,13 @@ import { decodeFunctionData } from "viem";
 // Read when lib/chains/registry loads, so it is imported after.
 process.env.NEXT_PUBLIC_MIMIR_V3_ADDRESS = "0x00000000000000000000000000000000000000b3";
 process.env.NEXT_PUBLIC_MIMIR_POOL_ADDRESS = "0x00000000000000000000000000000000000000b4";
-let prepareArcWrite: typeof import("../../lib/agents/arc-chain").prepareArcWrite;
-let arcOperatorOf: typeof import("../../lib/agents/arc-chain").arcOperatorOf;
+let prepareArcWrite: typeof import("../../lib/agents/market-chain").prepareArcWrite;
+let arcOperatorOf: typeof import("../../lib/agents/market-chain").arcOperatorOf;
 let ERC20_POOL_ABI: typeof import("../../lib/chains/calls").ERC20_POOL_ABI;
 let ERC20_V3_ABI: typeof import("../../lib/chains/calls").ERC20_V3_ABI;
 let ERC20_ABI: typeof import("../../lib/chains/client").ERC20_ABI;
 before(async () => {
-  ({ prepareArcWrite, arcOperatorOf } = await import("../../lib/agents/arc-chain"));
+  ({ prepareArcWrite, arcOperatorOf } = await import("../../lib/agents/market-chain"));
   ({ ERC20_POOL_ABI, ERC20_V3_ABI } = await import("../../lib/chains/calls"));
   ({ ERC20_ABI } = await import("../../lib/chains/client"));
 });

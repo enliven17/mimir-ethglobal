@@ -1,6 +1,6 @@
 /**
- * The market shape the oracle and the council read: a MimirV3 VS market or a MimirPool pool (convex/arcOracle.ts and
- * convex/arcCouncil.ts build it from the Arc index). Addresses are lowercase 0x strings. Pure types.
+ * The market shape the oracle and the council read: a MimirV3 VS market or a MimirPool pool (convex/oracle.ts and
+ * convex/council.ts build it from the Arc index). Addresses are lowercase 0x strings. Pure types.
  */
 export interface OnchainChallenger {
   addr: string;

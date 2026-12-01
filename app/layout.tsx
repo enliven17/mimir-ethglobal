@@ -3,7 +3,7 @@ import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { fontVariables } from "@/lib/fonts";
 import MotionProvider from "@/components/motion/MotionProvider";
-import EvmConnectHost from "@/components/arc/EvmConnectHost";
+import EvmConnectHost from "@/components/market/EvmConnectHost";
 import { Toaster } from "sonner";
 import { Analytics } from "@vercel/analytics/next";
 

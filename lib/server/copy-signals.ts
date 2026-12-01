@@ -13,7 +13,7 @@ import { candidateSignals, claimsHeldBy, planCopies, type CopyInstruction } from
 import type { CopyPermission } from "@/lib/copy-trading";
 import { loadUsage } from "@/lib/copy-trading-store";
 import { onArc } from "@/lib/baskets-performance";
-import { arcClaimStates } from "@/lib/server/arc-baskets";
+import { arcClaimStates } from "@/lib/server/market-baskets";
 import { isPaused } from "@/lib/ops/flags";
 import { ST_ACTIVE, ST_OPEN } from "@/lib/market-codes";
 

@@ -2,7 +2,7 @@
  * ESPN as structured data for the oracle: any ESPN game link (a site.api scoreboard/summary query with event=, or a
  * www.espn.com match/game page) maps to the event's summary JSON, which says whether the game is over, the score,
  * the winner and when it started. The oracle then knows "is it final?" and "when was it known?" without a model call
- * (agents/oracle/decide.ts, convex/arcOracle.ts), and the model that writes the verdict gets the final score.
+ * (agents/oracle/decide.ts, convex/oracle.ts), and the model that writes the verdict gets the final score.
  */
 
 /** www.espn.com path segment → the site.api sport/league path that serves its summaries. */

@@ -1,4 +1,4 @@
-// Market snapshots read straight from the contracts: the Convex indexer (convex/arcSync.ts) stores them, and the
+// Market snapshots read straight from the contracts: the Convex indexer (convex/indexer.ts) stores them, and the
 // chain fallback (lib/server/chain-markets.ts) serves them when Convex is off. Contract logic is never re-implemented.
 import type { createPublicClient } from "viem";
 import type { MarketChain } from "./registry";

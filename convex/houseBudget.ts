@@ -1,6 +1,6 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
 // The house creator's daily budget (CREATOR_DAILY_BUDGET_USDC, default 1 USDC a day): what the house stakes on the
-// markets it opens today (UTC, convex/arcCreator.ts). Each open reserves its seed here first, atomically, and a send
+// markets it opens today (UTC, convex/creator.ts). Each open reserves its seed here first, atomically, and a send
 // that fails releases it, so two runs at once never overspend.
 // Spent today = the larger of this ledger and the house's indexed positions on markets it opened today (the ledger is
 // new: before it existed, only the index knew).
@@ -29,9 +29,9 @@ async function spentWei(ctx: QueryCtx, day: string): Promise<bigint> {
   const dayStart = Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000);
   let indexed = 0n;
   const house = houseCreatorWallet("hedera")?.address;
-  const held = house ? await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", house)).order("desc").take(300) : [];
+  const held = house ? await ctx.db.query("positions").withIndex("by_user", (q) => q.eq("user", house)).order("desc").take(300) : [];
   for (const p of held) {
-    const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", "hedera").eq("kind", p.kind).eq("marketId", p.marketId)).unique();
+    const m = await ctx.db.query("markets").withIndex("by_market", (q) => q.eq("chain", "hedera").eq("kind", p.kind).eq("marketId", p.marketId)).unique();
     if (m && m.creator === house && m.createdAt >= dayStart && m.status !== "cancelled") indexed += BigInt(p.amount);
   }
   return ledger > indexed ? ledger : indexed;

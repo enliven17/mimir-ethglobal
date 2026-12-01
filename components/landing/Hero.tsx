@@ -8,7 +8,7 @@ import { gsap, MOTION_OK_QUERY, useGSAP } from "@/lib/motion";
 import { Magnetic, useDitherReveal } from "@/components/motion";
 import Scribble from "./Scribble";
 import { PixelArrow, PixelPlus } from "./icons";
-import { NetworkLogos } from "@/components/arc/NetworkLogos";
+import { NetworkLogos } from "@/components/market/NetworkLogos";
 
 // Canvas only exists in the browser; the headline never waits for it.
 const HeroAscii = dynamic(() => import("@/components/HeroAscii"), { ssr: false });

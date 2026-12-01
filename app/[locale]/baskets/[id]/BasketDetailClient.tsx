@@ -13,10 +13,10 @@
  * markets, not a record of anyone's money.
  */
 import { decodeFunctionData } from "viem";
-import { useArcAccount } from "@/components/arc/arena/useArcAccount";
+import { useMarketAccount } from "@/components/market/arena/useMarketAccount";
 import { toIndexUnits } from "@/lib/chains/amounts";
 import { ERC20_ABI } from "@/lib/chains/client";
-import { arcArenaEnabled } from "@/components/arc/arena/enabled";
+import { arcArenaEnabled } from "@/components/market/arena/enabled";
 import { ERC20_V3_ABI as MIMIR_V3_ABI } from "@/lib/chains/calls";
 import BasketCurve from "@/components/baskets/BasketCurve";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -91,7 +91,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
   const t = useTranslations("baskets");
   const { address, connected, signMessage } = useMimirWallet();
   // The follower's Hedera account: copies are staked from it.
-  const account = useArcAccount("hedera");
+  const account = useMarketAccount("hedera");
   const follower = address ?? null;
 
   const [data, setData] = useState<BasketDetail | null>(null);

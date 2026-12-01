@@ -11,7 +11,7 @@
  *       • Micro:      small stakes, broad coverage
  *
  * The runtime in agents/council/shared/ reads this list; the worker is
- * convex/arcCouncil.ts. Client pages import this module, so it must stay
+ * convex/council.ts. Client pages import this module, so it must stay
  * free of server-only code.
  */
 

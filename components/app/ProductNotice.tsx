@@ -2,7 +2,7 @@
 
 /**
  * Everyone, once: Mimir is a product and needs no token. Shown after the terms card (components/legal/ConsentNotice.tsx)
- * and before the mainnet modal (components/arc/ArcLaunchModal.tsx), which waits for PRODUCT_NOTICE_EVENT. Dismissal is
+ * and before the mainnet modal (components/market/LaunchModal.tsx), which waits for PRODUCT_NOTICE_EVENT. Dismissal is
  * remembered in localStorage; a blocked or cleared store just means it shows again.
  */
 import { TERMS_ACCEPTED_EVENT, termsAccepted } from "@/components/legal/ConsentNotice";
