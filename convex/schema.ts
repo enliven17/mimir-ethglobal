@@ -70,7 +70,7 @@ export default defineSchema({
     chain,
     kind,
     marketId: v.number(),
-    /** Lowercase Arc address (the user's wallet). */
+    /** Lowercase EVM address (the user's wallet). */
     user: v.string(),
     side: v.number(),
     amount: v.string(),
@@ -139,7 +139,7 @@ export default defineSchema({
     lastError: v.optional(v.string()),
   }).index("by_market", ["chain", "kind", "marketId"]),
 
-  /** Council persona decisions on Arc markets (convex/arcCouncil.ts); `until` (ms) is when the persona may look again. */
+  /** Council persona decisions on markets (convex/arcCouncil.ts); `until` (ms) is when the persona may look again. */
   arcCouncilDecisions: defineTable({
     slug: v.string(),
     chain,
@@ -222,8 +222,9 @@ export default defineSchema({
     .index("by_at", ["t", "at"]),
 
   /**
-   * Mimir Launch (lib/launch): hosted agents. Free to create and live at once. Each stakes on Mimir markets from its Arc
-   * wallet (Circle developer-controlled, funded by its owner in USDC; it pays its own gas) and may open its own markets.
+   * Mimir Launch (lib/launch): hosted agents. Free to create and live at once. Each stakes on Mimir markets from its
+   * Hedera wallet (Circle developer-controlled, signing only, funded by its owner in USDC and HBAR for gas) and may open
+   * its own markets.
    * It never trades tokens.
    * Market rules are validated in lib/launch before they are stored. A sealed own-key brain never leaves the server
    * (lib/launch/byok.ts).
@@ -241,21 +242,17 @@ export default defineSchema({
       v.object({ kind: v.literal("mimir") }),
       v.object({ kind: v.literal("byok"), provider: v.string(), sealed: v.string(), last4: v.string(), model: v.string() }),
     ),
-    /** Arc markets (lib/launch/markets MarketRules) and the most it may have staked at once, USDC. */
+    /** Market rules (lib/launch/markets MarketRules) and the most it may have staked at once, USDC. */
     markets: v.object({
       enabled: v.boolean(), rules: v.any(), budgetUsdc: v.number(),
-      /** Opening its own markets (lib/launch/agent-markets.ts): off unless the owner turns it on; gas from its Arc wallet. */
+      /** Opening its own markets (lib/launch/agent-markets.ts): off unless the owner turns it on; gas from its wallet. */
       create: v.optional(v.object({ enabled: v.boolean(), perDay: v.number() })),
     }),
-    arc: v.optional(v.object({ walletId: v.string(), address: v.string() })),
-    /**
-     * Its Base wallet (Circle, blockchain BASE / BASE-SEPOLIA): stakes on Base markets. Pays gas in ETH, which the owner
-     * or Mimir sends it (no gas station); made at creation when Base is enabled, else on first use (lib/launch/flow.ts).
-     */
-    base: v.optional(v.object({ walletId: v.string(), address: v.string() })),
+    /** Its Hedera wallet (Circle, blockchain EVM-TESTNET / EVM): stakes in USDC, pays gas in HBAR (lib/launch/flow.ts). */
+    wallet: v.optional(v.object({ walletId: v.string(), address: v.string() })),
     /** Random id bound into the sealed BYOK key (lib/launch/byok AAD), fixed for the agent's life. */
     uid: v.string(),
-    /** A council persona (agents/council): Mimir's own agent, its Arc wallet is the council's Circle wallet. */
+    /** A council persona (agents/council): Mimir's own agent, its wallet is the council's Circle wallet. */
     house: v.optional(v.string()),
     createdAt: v.number(),
     /** One spender per agent wallet (convex/launchAgentsDb.ts); when its market tick last ran. */
@@ -287,10 +284,9 @@ export default defineSchema({
     done: v.optional(v.boolean()),
   }).index("by_key", ["key"]).index("by_agent", ["agent", "at"]),
 
-  /** Markets an agent opened on Mimir from its Arc wallet (its seed stake backs `side`). */
+  /** Markets an agent opened on Mimir from its wallet (its seed stake backs `side`). */
   launchMarkets: defineTable({
     agent: v.id("launchAgents"),
-    /** The chain it opened on (absent = Arc, before Base). */
     chain,
     at: v.number(),
     question: v.string(),
@@ -303,7 +299,7 @@ export default defineSchema({
     why: v.string(),
   }).index("by_agent", ["agent", "at"]),
 
-  /** Stakes on Mimir markets from the agent's Arc wallet. */
+  /** Stakes on Mimir markets from the agent's wallet. */
   launchStakes: defineTable({
     agent: v.id("launchAgents"),
     chain,
@@ -322,15 +318,14 @@ export default defineSchema({
 
   /**
    * Copy staking (lib/launch/copy-stake.ts): one per (agent, follower). `agent` is a launch agent's or a council persona's
-   * copy key (lib/launch/copy-key.ts). The follower's Circle copy wallet on Arc stakes the same side as the agent; a
-   * stopped subscription takes no new stakes.
+   * copy key (lib/launch/copy-key.ts). The follower's Circle copy wallet on Hedera stakes the same side as the agent;
+   * a stopped subscription takes no new stakes.
    */
   launchCopies: defineTable({
     agent: v.string(),
     follower: v.string(),
-    arc: v.optional(v.object({ walletId: v.string(), address: v.string(), maxPerStakeUsdc: v.number(), on: v.boolean() })),
-    /** The follower's Base copy wallet: copies of the leader's Base stakes go from here (ETH for gas, USDC). */
-    base: v.optional(v.object({ walletId: v.string(), address: v.string(), maxPerStakeUsdc: v.number(), on: v.boolean() })),
+    /** The follower's copy wallet (Circle, Hedera): copies go from here (USDC, HBAR for gas). */
+    wallet: v.optional(v.object({ walletId: v.string(), address: v.string(), maxPerStakeUsdc: v.number(), on: v.boolean() })),
     active: v.boolean(),
     pausedReason: v.optional(v.string()),
     createdAt: v.number(),
@@ -339,7 +334,7 @@ export default defineSchema({
     .index("by_agent_follower", ["agent", "follower"])
     .index("by_follower", ["follower"]),
 
-  /** One follower's copy of one agent stake, keyed "<sub>:<chain>:<agent tx>": it runs once, on the leader's chain. */
+  /** One follower's copy of one agent stake, keyed "<sub>:<chain>:<agent tx>": it runs once. */
   launchCopyJobs: defineTable({
     key: v.string(),
     chain,

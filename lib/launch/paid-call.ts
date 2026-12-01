@@ -1,22 +1,20 @@
 /**
- * Mimir API: anyone may call a launched agent, after paying the agent's own wallet in USDC, on Arc or on Base. The
- * caller pays first and sends `X-Mimir-Payment: <chain>:<tx>:<secret>`; payment is read from the chain, never from what
- * the caller claims, and each tx buys one call (convex/agentApiDb.ts claim). Pure, so the checks run in tests.
+ * Mimir API: anyone may call a launched agent, after paying the agent's own wallet in USDC on Hedera. The caller pays
+ * first and sends `X-Mimir-Payment: hedera:<tx>:<secret>`; payment is read from the chain, never from what the caller
+ * claims, and each tx buys one call (convex/agentApiDb.ts claim). Pure, so the checks run in tests.
  *
- * Both chains pay through contracts/MimirAgentPay.sol (BASE_AGENT_PAY_ADDRESS / ARC_AGENT_PAY_ADDRESS;
- * unset = no offer on that chain). USDC (ERC-20, 6 dp) goes from the
- * payer straight to the agent's EVM wallet (the same EOA as on Arc) and the contract emits Paid(callId, agent, payer,
- * amount). The quote carries a fresh `secret` and `callId = keccak256(secret)`; the payer pays that callId and sends
+ * Payments go through contracts/MimirAgentPay.sol (AGENT_PAY_ADDRESS; unset = no offer). USDC (the HTS token's ERC-20
+ * facade, 6 dp) goes from the payer straight to the agent's Hedera wallet and the contract emits Paid(callId, agent,
+ * payer, amount). The quote carries a fresh `secret` and `callId = keccak256(secret)`; the payer pays that callId and sends
  * `<chain>:<tx>:<secret>`. Only Paid events whose callId hashes from the secret count, and the secret never touches the
  * chain, so a public tx hash buys nothing for anyone else (commit-reveal). The contract keeps call ids per
  * payer, so a double click cannot pay twice and nobody can spend a pending id first.
  *
- * Direct transfers on either chain cannot buy calls: they carry no private redemption commitment.
+ * Direct transfers cannot buy calls: they carry no private redemption commitment.
  */
 import { getAddress, isAddress, keccak256, toHex, type Hash, type PublicClient } from "viem";
 
-export type PayChain = "arc" | "base";
-export const PAY_CHAINS: PayChain[] = ["arc", "base"];
+export type PayChain = "hedera";
 export const PAY_HEADER = "x-mimir-payment";
 /** A payment older than this does not buy a call (an old funding transfer to the wallet is not a payment). */
 export const PAY_MAX_AGE_MS = 60 * 60_000;
@@ -24,31 +22,24 @@ export const PAY_MAX_AGE_MS = 60 * 60_000;
 const SLACK_BPS = 9_500n;
 /** MimirAgentPay's Paid(bytes32 indexed callId, address indexed agent, address indexed payer, uint256 amount). */
 export const PAID_TOPIC = keccak256(toHex("Paid(bytes32,address,address,uint256)"));
-export const BASE_USDC = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 
 const paymentContract = (raw: string | undefined): `0x${string}` | null => {
   const v = raw?.trim();
   return v && isAddress(v) && !/^0x0{40}$/.test(v) ? getAddress(v) : null;
 };
-/** Per-chain deployment; unset disables offers AND redemption on that chain. */
-export const baseAgentPay = (raw = process.env.BASE_AGENT_PAY_ADDRESS) => paymentContract(raw);
-export const arcAgentPay = (raw = process.env.ARC_AGENT_PAY_ADDRESS) => paymentContract(raw);
+/** MimirAgentPay on Hedera; unset disables offers AND redemption. */
+export const agentPay = (raw = process.env.AGENT_PAY_ADDRESS) => paymentContract(raw);
 
 export const callPriceUsd = (raw = process.env.AGENT_API_PRICE_USD): number => {
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 && n <= 100 ? n : 0.05;
 };
 
-export type Wallets = Partial<Record<PayChain, string | null>>;
-/**
- * `payTo` is the chain's MimirAgentPay contract: approve ERC-20 USDC, then call pay(agent, units, callId).
- * Base also supports payWithPermit and its ERC-8021 `dataSuffix` when configured.
- */
-export interface Offer { chain: PayChain; asset: "USDC"; amount: string; units: string; decimals: number; payTo: string; agent?: string; callId?: string; secret?: string; dataSuffix?: string }
-export type PaymentQuote = { contract: string; callId: string; secret: string; dataSuffix?: string | null };
-export type BaseQuote = PaymentQuote;
+/** `payTo` is MimirAgentPay: approve ERC-20 USDC, then call pay(agent, units, callId). */
+export interface Offer { chain: PayChain; asset: "USDC"; amount: string; units: string; decimals: number; payTo: string; agent: string; callId: string; secret: string }
+export type PaymentQuote = { contract: string; callId: string; secret: string };
 
-/** USDC base units (6 dp) owed for one call, rounded up: the same on Arc and Base. */
+/** USDC base units (6 dp) owed for one call, rounded up. */
 export function priceUnits(usd: number): bigint {
   return BigInt(Math.ceil(usd * 1e6));
 }
@@ -67,24 +58,19 @@ export function newAgentCall(): { secret: string; callId: string } {
   const secret = toHex(crypto.getRandomValues(new Uint8Array(32)));
   return { secret, callId: callIdFor(secret) };
 }
-export const newBaseCall = newAgentCall;
 
-/** Offers only with a wallet AND a configured commitment payment contract. Third argument retains the Base API. */
-export function quote(usd: number, w: Wallets, base: PaymentQuote | null = null, arc: PaymentQuote | null = null): Offer[] {
-  const payments = { base, arc };
-  return PAY_CHAINS.filter((c) => w[c] && payments[c]).map((chain) => {
-    const units = priceUnits(usd);
-    const o: Offer = { chain, asset: "USDC", amount: human(units, 6), units: units.toString(), decimals: 6, payTo: w[chain]! };
-    const payment = payments[chain]!;
-    return { ...o, payTo: payment.contract, agent: w[chain]!, callId: payment.callId, secret: payment.secret, ...(chain === "base" && payment.dataSuffix ? { dataSuffix: payment.dataSuffix } : {}) };
-  });
+/** An offer only with the agent's wallet AND a configured commitment payment contract. */
+export function quote(usd: number, wallet: string | null, payment: PaymentQuote | null = null): Offer[] {
+  if (!wallet || !payment) return [];
+  const units = priceUnits(usd);
+  return [{ chain: "hedera", asset: "USDC", amount: human(units, 6), units: units.toString(), decimals: 6, payTo: payment.contract, agent: wallet, callId: payment.callId, secret: payment.secret }];
 }
 
 export const minUnits = (usd: number) => (priceUnits(usd) * SLACK_BPS) / 10_000n;
 
-/** `<chain>:<tx>:<secret>` on BOTH chains (the quote's secret, 32 bytes hex). */
+/** `hedera:<tx>:<secret>` (the quote's secret, 32 bytes hex). */
 export function parsePayment(raw: string | null): { chain: PayChain; tx: string; secret: string } | null {
-  const m = /^(arc|base):([^\s:]+)(?::(\S+))?$/.exec(raw?.trim() ?? "");
+  const m = /^(hedera):([^\s:]+)(?::(\S+))?$/.exec(raw?.trim() ?? "");
   if (!m) return null;
   const chain = m[1] as PayChain;
   const tx = m[2];
@@ -124,5 +110,4 @@ export async function verifyAgentPayment(
   if (got === 0n) return { ok: false, error: "The transaction has no MimirAgentPay payment to this agent for that secret." };
   return got >= a.min ? { ok: true, units: got } : { ok: false, error: `The agent was paid ${human(got, 6)} USDC; one call needs ${human(a.min, 6)}.` };
 }
-export const verifyBasePayment = verifyAgentPayment;
-export const verifyArcPayment = verifyAgentPayment;
+

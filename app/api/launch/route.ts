@@ -1,6 +1,6 @@
 /**
- * POST /api/launch                 create an agent (signed by the owner, lib/launch/auth.ts): validate, make its Arc
- *                                  wallet, store it live. Free: nothing to fund first. Returns its id and Arc wallet.
+ * POST /api/launch                 create an agent (signed by the owner, lib/launch/auth.ts): validate, make its Hedera
+ *                                  wallet, store it live. Free: nothing to fund first. Returns its id and wallet.
  * GET  /api/launch?owner=<0x...>   that wallet's agents (public views).
  */
 import { api } from "@/convex/_generated/api";
@@ -10,7 +10,6 @@ import { normalizeOwner } from "@/lib/owner";
 import { checkKey } from "@/lib/launch/byok";
 import { CreateBody, create } from "@/lib/launch/flow";
 import { fail, launchCx, readSigned } from "@/lib/launch/request";
-import { ARC } from "@/lib/arc/config";
 import { createWallets } from "@/lib/server/circle-w3s";
 import { allowRequest, clientIp, tooManyRequests } from "@/lib/server/rate-limit";
 
@@ -38,22 +37,16 @@ export async function POST(req: Request) {
   try {
     const r = await create(c, {
       checkKey: (p, k, m) => checkKey(p, k, m),
+      // Its Hedera wallet (Circle EVM-TESTNET / EVM). It needs HBAR for gas, sent by its owner or Mimir.
       wallets: {
-        arc: MARKET_CHAINS.chains.arc.enabled ? async (slug) => {
-          const [w] = await createWallets([slug], ARC.network === "mainnet" ? "ARC" : "ARC-TESTNET", "mimir-launch");
+        hedera: async (slug) => {
+          const [w] = await createWallets([slug], circleBlockchain(MARKET_CHAINS.chains.hedera.network), "mimir-launch");
           return { id: w.id, address: w.address };
-        } : undefined,
-        // Base markets on: its Base wallet too (BASE / BASE-SEPOLIA). It needs ETH for gas, sent by its owner or Mimir.
-        base: MARKET_CHAINS.chains.base.enabled
-          ? async (slug) => {
-              const [w] = await createWallets([slug], circleBlockchain("base", MARKET_CHAINS.chains.base.network), "mimir-launch");
-              return { id: w.id, address: w.address };
-            }
-          : undefined,
+        },
       },
     }, g.owner, parsed.data);
     if (!r.ok) return fail(r.status, r.error);
-    return Response.json({ id: r.id, arc: r.arc, base: r.base });
+    return Response.json({ id: r.id, wallet: r.wallet });
   } catch (e) {
     console.error("[launch] create failed:", e);
     const msg = e instanceof Error ? e.message : "";

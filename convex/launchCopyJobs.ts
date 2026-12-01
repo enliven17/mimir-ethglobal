@@ -17,7 +17,7 @@ import { vChain } from "./schema";
 const log = createConsoleLogger({ level: process.env.LOG_LEVEL, base: { svc: "launch-copy" } });
 const gated = () => process.env.MIMIR_BACKEND_OFF === "1";
 
-/** One follower's copy of a leader's pool stake, on the leader's chain, from the follower's copy wallet there. */
+/** One follower's copy of a leader's pool stake, from the follower's copy wallet. */
 export const arcOne = internalAction({
   args: { key: v.string(), sub: v.id("launchCopies"), chain: v.optional(vChain), marketId: v.number(), side: v.number() },
   handler: async (ctx, a): Promise<string> => {
@@ -34,9 +34,8 @@ export const arcOne = internalAction({
             finish: async (key, status, note) => void (await ctx.runMutation(internal.launchCopy.finish, { key, status, ...(note ? { note } : {}) })),
             arcSub: (id) => ctx.runQuery(internal.launchCopy.arcSub, { sub: id as typeof a.sub, chain }),
           },
-          // On Base a copy wallet without ETH cannot pay gas: it counts as empty (skipped, "copy wallet short").
-          balanceUsdc: async (wallet) =>
-            cfg.gas.symbol === "ETH" && (await walletGasWei(cfg, wallet)) === 0n ? 0 : indexToUsd(await walletUsdcWei(cfg, wallet)),
+          // A copy wallet without HBAR cannot pay gas: it counts as empty (skipped, "copy wallet short").
+          balanceUsdc: async (wallet) => ((await walletGasWei(cfg, wallet)) === 0n ? 0 : indexToUsd(await walletUsdcWei(cfg, wallet))),
           stake: ({ walletId, marketId, side, amountUsdc }) =>
             ctx.runQuery(internal.launchCopy.arcSub, { sub: a.sub, chain }).then((s) =>
               circleStake(cfg, { walletId, address: s?.wallet ?? "" }, { kind: "pool", marketId, side, wei: usdToIndex(amountUsdc) }),

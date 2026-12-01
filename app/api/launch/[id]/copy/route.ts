@@ -2,17 +2,14 @@
  * Copying an agent's market stakes (lib/launch/copy-stake.ts).
  * GET  /api/launch/:id/copy?follower=<0x...>  the follower's subscription: on or off, the copy wallet to fund and its
  *                                             balance (public chain data; no wallet ids).
- * POST /api/launch/:id/copy                    signed by the follower: { arc?: {on, maxPerStakeUsdc}, base?: {...}, active }.
- *                                             Makes the copy wallet on that chain the first time copying is turned on.
- * Copies follow the leader's chain: the agent's Base stakes are copied from the Base copy wallet (USDC + a little ETH for
- * gas), its Arc stakes from the Arc one (USDC only).
+ * POST /api/launch/:id/copy                    signed by the follower: { wallet?: {on, maxPerStakeUsdc}, active }.
+ *                                             Makes the Hedera copy wallet the first time copying is turned on; it
+ *                                             needs USDC and a little HBAR for gas.
  */
 import { z } from "zod";
 
 import { api } from "@/convex/_generated/api";
 import { normalizeOwner } from "@/lib/owner";
-import { arcPublicClient } from "@/lib/arc/chain";
-import { ARC } from "@/lib/arc/config";
 import { COUNCIL_AGENTS } from "@/lib/launch/council-view";
 import { copyKeyFor } from "@/lib/launch/copy-key";
 import { fail, launchCx, readSigned } from "@/lib/launch/request";
@@ -27,8 +24,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
 const Body = z.object({
-  arc: z.object({ on: z.boolean(), maxPerStakeUsdc: z.number().min(0.1).max(50) }).optional(),
-  base: z.object({ on: z.boolean(), maxPerStakeUsdc: z.number().min(0.1).max(50) }).optional(),
+  wallet: z.object({ on: z.boolean(), maxPerStakeUsdc: z.number().min(0.1).max(50) }).optional(),
   active: z.boolean(),
 });
 
@@ -49,13 +45,12 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const can = await copyable(c, id);
   if (can === null) return fail(404, "No such agent.");
   const s = await c.client.query(api.launchCopy.forFollower, { secret: c.secret, agent: copyKeyFor(id), follower });
-  const usdc = s?.arc ? await arcPublicClient(ARC).getBalance({ address: s.arc.address as `0x${string}` }).then((w) => Number(w) / 1e18).catch(() => null) : null;
-  const baseCfg = MARKET_CHAINS.chains.base;
-  const baseW = s?.base ?? null;
-  const [baseUsdc, baseEth] = baseW
+  const cfg = MARKET_CHAINS.chains.hedera;
+  const w = s?.wallet ?? null;
+  const [balanceUsdc, balanceHbar] = w
     ? await Promise.all([
-        usdcBalanceWei(baseCfg, baseW.address as `0x${string}`).then(indexToUsd).catch(() => null),
-        gasBalanceWei(baseCfg, baseW.address as `0x${string}`).then((w) => Number(w) / 1e18).catch(() => null),
+        usdcBalanceWei(cfg, w.address as `0x${string}`).then(indexToUsd).catch(() => null),
+        gasBalanceWei(cfg, w.address as `0x${string}`).then((x) => Number(x) / 1e18).catch(() => null),
       ])
     : [null, null];
   return Response.json(
@@ -64,8 +59,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       sub: s && {
         active: s.active,
         pausedReason: s.pausedReason,
-        arc: s.arc && { address: s.arc.address, on: s.arc.on, maxPerStakeUsdc: s.arc.maxPerStakeUsdc, balanceUsdc: usdc },
-        base: baseW && { address: baseW.address, on: baseW.on, maxPerStakeUsdc: baseW.maxPerStakeUsdc, balanceUsdc: baseUsdc, balanceEth: baseEth },
+        wallet: w && { address: w.address, on: w.on, maxPerStakeUsdc: w.maxPerStakeUsdc, balanceUsdc, balanceHbar },
       },
     },
     { headers: { "cache-control": "no-store" } },
@@ -83,31 +77,22 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!c) return fail(503, "Launch is not configured on this server.");
   const can = await copyable(c, id);
   if (can === null) return fail(404, "No such agent.");
-  const { arc, base, active } = parsed.data;
-  if ((arc?.on || base?.on) && !can) return fail(400, "This agent does not stake on markets.");
-  if (base?.on && !MARKET_CHAINS.chains.base.enabled) return fail(400, "Base markets are not configured on this server.");
+  const { wallet, active } = parsed.data;
+  if (wallet?.on && !can) return fail(400, "This agent does not stake on markets.");
   const key = copyKeyFor(id);
   try {
     const cur = await c.client.query(api.launchCopy.forFollower, { secret: c.secret, agent: key, follower: g.owner });
-    let a = cur?.arc ?? undefined;
-    if (arc) {
-      if (!a && arc.on) {
-        const [w] = await createWallets([`${id}-${g.owner.slice(0, 8)}`], ARC.network === "mainnet" ? "ARC" : "ARC-TESTNET", "mimir-copy");
-        a = { walletId: w.id, address: w.address, maxPerStakeUsdc: 0, on: false };
+    let w = cur?.wallet ?? undefined;
+    if (wallet) {
+      if (!w && wallet.on) {
+        const [made] = await createWallets([`${id}-${g.owner.slice(0, 8)}`], circleBlockchain(MARKET_CHAINS.chains.hedera.network), "mimir-copy");
+        w = { walletId: made.id, address: made.address, maxPerStakeUsdc: 0, on: false };
       }
-      if (a) a = { ...a, on: arc.on, maxPerStakeUsdc: arc.maxPerStakeUsdc };
-    }
-    let b = cur?.base ?? undefined;
-    if (base) {
-      if (!b && base.on) {
-        const [w] = await createWallets([`${id}-${g.owner.slice(0, 8)}-base`], circleBlockchain("base", MARKET_CHAINS.chains.base.network), "mimir-copy");
-        b = { walletId: w.id, address: w.address, maxPerStakeUsdc: 0, on: false };
-      }
-      if (b) b = { ...b, on: base.on, maxPerStakeUsdc: base.maxPerStakeUsdc };
+      if (w) w = { ...w, on: wallet.on, maxPerStakeUsdc: wallet.maxPerStakeUsdc };
     }
     // The stored wallet wins: a racing request's fresh wallet is dropped here, never handed out.
-    const stored = await c.client.mutation(api.launchCopy.upsert, { secret: c.secret, agent: key, follower: g.owner, ...(a ? { arc: a } : {}), ...(b ? { base: b } : {}), active });
-    return Response.json({ ok: true, arc: stored.arc, base: stored.base });
+    const stored = await c.client.mutation(api.launchCopy.upsert, { secret: c.secret, agent: key, follower: g.owner, ...(w ? { wallet: w } : {}), active });
+    return Response.json({ ok: true, wallet: stored.wallet });
   } catch (e) {
     console.error(`[launch] copy ${id} failed:`, e);
     return fail(502, "Could not set up the copy wallet. Try again.");

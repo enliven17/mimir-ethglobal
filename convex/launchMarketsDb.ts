@@ -19,7 +19,7 @@ const dayStart = (now: number) => {
 };
 
 /**
- * Today's count and the last one, from our records and from the chain index (by its Arc and Base wallets): a Circle
+ * Today's count and the last one, from our records and from the chain index (by its wallet): a Circle
  * call that timed out but landed is not in our records, and must still count.
  */
 async function opened(ctx: QueryCtx, agent: Id<"launchAgents">, wallets: Array<string | undefined>, now: number) {
@@ -47,8 +47,8 @@ export const createAll = internalMutation({
     const now = Date.now();
     let n = 0;
     for (const a of await ctx.db.query("launchAgents").withIndex("by_status", (q) => q.eq("status", "live")).collect()) {
-      if (!a.markets.create?.enabled || !a.arc || (a.leaseUntil ?? 0) > now) continue;
-      const o = await opened(ctx, a._id, [a.arc?.address, a.base?.address], now);
+      if (!a.markets.create?.enabled || !a.wallet || (a.leaseUntil ?? 0) > now) continue;
+      const o = await opened(ctx, a._id, [a.wallet.address], now);
       if (o.today >= perDay(a) || now - o.lastAt < SPACING_MS) continue;
       await ctx.scheduler.runAfter(0, internal.launchMarkets.createOne, { id: a._id });
       n++;
@@ -57,19 +57,19 @@ export const createAll = internalMutation({
   },
 });
 
-/** What the action needs: its brain, thesis, categories, chains, wallets, what is still out, and today's count. */
+/** What the action needs: its brain, thesis, categories, wallet, what is still out, and today's count. */
 export const forCreate = internalQuery({
   args: { id: v.id("launchAgents") },
   handler: async (ctx, { id }) => {
     await assertMarketDeployment(ctx);
     const a = await ctx.db.get(id);
-    if (!a || a.status !== "live" || !a.arc || !a.markets.create?.enabled) return null;
+    if (!a || a.status !== "live" || !a.wallet || !a.markets.create?.enabled) return null;
     const now = Date.now();
-    const o = await opened(ctx, a._id, [a.arc?.address, a.base?.address], now);
+    const o = await opened(ctx, a._id, [a.wallet.address], now);
     if (o.today >= perDay(a) || now - o.lastAt < SPACING_MS) return null;
     const { openUsdc } = await holdings(ctx, a);
-    const rules = (a.markets.rules ?? {}) as { categories?: string[]; chains?: Array<"arc" | "base" | "bsc"> };
-    return { slug: a.slug, uid: a.uid, thesis: a.thesis, brain: a.brain, arc: a.arc, base: a.base ?? null, chains: rules.chains ?? [], categories: rules.categories ?? [], budgetUsdc: a.markets.budgetUsdc, openUsdc };
+    const rules = (a.markets.rules ?? {}) as { categories?: string[] };
+    return { slug: a.slug, uid: a.uid, thesis: a.thesis, brain: a.brain, wallet: a.wallet, categories: rules.categories ?? [], budgetUsdc: a.markets.budgetUsdc, openUsdc };
   },
 });
 
@@ -83,7 +83,7 @@ export const record = internalMutation({
     await ctx.db.insert("launchMarkets", { ...a, at: Date.now() });
     await ctx.db.insert("launchEvents", {
       agent: a.agent, at: Date.now(), kind: "market", chain: a.chain, tx: a.tx,
-      text: `opened a market on ${a.chain === "bsc" ? "BNB Chain" : a.chain === "base" ? "Base" : "Arc"}: "${a.question.slice(0, 120)}" (${a.category}), staking ${a.seedUsdc} USDC on its side`.slice(0, 300),
+      text: `opened a market on Hedera: "${a.question.slice(0, 120)}" (${a.category}), staking ${a.seedUsdc} USDC on its side`.slice(0, 300),
     });
   },
 });

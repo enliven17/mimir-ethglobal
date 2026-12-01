@@ -20,23 +20,21 @@ const vBrain = v.union(
   v.object({ kind: v.literal("byok"), provider: v.string(), sealed: v.string(), last4: v.string(), model: v.string() }),
 );
 
-const log = (ctx: MutationCtx, agent: Doc<"launchAgents">["_id"], kind: string, text: string, extra: { chain?: "arc" | "base" | "bsc"; tx?: string } = {}) =>
+const log = (ctx: MutationCtx, agent: Doc<"launchAgents">["_id"], kind: string, text: string, extra: { chain?: "hedera"; tx?: string } = {}) =>
   ctx.db.insert("launchEvents", { agent, at: Date.now(), kind, text: text.slice(0, 300), ...extra });
 
-/** A new agent is live at once: creating one is free, staking waits for its owner's USDC in its Arc wallet. */
+/** A new agent is live at once: creating one is free, staking waits for its owner's USDC and HBAR in its wallet. */
 export const create = mutation({
   args: {
     secret: v.string(), slug: v.string(), uid: v.string(), owner: v.string(), name: v.string(), ticker: v.string(), avatarSeed: v.string(), thesis: v.string(),
     brain: vBrain,
     markets: v.object({ enabled: v.boolean(), rules: v.any(), budgetUsdc: v.number(), create: v.optional(v.object({ enabled: v.boolean(), perDay: v.number() })) }),
-    arc: v.optional(v.object({ walletId: v.string(), address: v.string() })),
-    /** Its Base wallet (Circle), when Base markets are enabled; else made on first use (setBaseWallet). */
-    base: v.optional(v.object({ walletId: v.string(), address: v.string() })),
+    /** Its Hedera wallet (Circle). */
+    wallet: v.object({ walletId: v.string(), address: v.string() }),
   },
   handler: async (ctx, { secret, ...a }) => {
     await assertMarketDeployment(ctx);
     allowed(secret);
-    if (!a.arc && !a.base) throw new Error("An agent needs a wallet on an enabled network.");
     // Never a persona's or a house name (lib/launch/copy-key.ts), checked again here and for every suffixed try.
     if (reservedLaunchSlug(a.slug)) return { ok: false as const, reason: "reserved" as const };
     // Tickers may repeat; the slug in the URL stays unique: odin, odin-2, ...
@@ -46,9 +44,7 @@ export const create = mutation({
       slug = `${a.slug}-${n}`;
     }
     const id = await ctx.db.insert("launchAgents", { ...a, slug, status: "live", createdAt: Date.now() });
-    await log(ctx, id, "rules", a.base
-      ? "created: send USDC to its Base wallet (plus a little ETH for gas) or to its Arc wallet, and it starts staking"
-      : "created: send USDC to its Arc wallet and it starts staking", { chain: a.base ? "base" : "arc" });
+    await log(ctx, id, "rules", "created: send USDC and a little HBAR for gas to its Hedera wallet, and it starts staking", { chain: "hedera" });
     return { ok: true as const, slug };
   },
 });
@@ -61,7 +57,7 @@ export const forOwner = query({
     allowed(secret);
     const a = await bySlug(ctx, slug);
     return a && {
-      owner: a.owner, name: a.name, ticker: a.ticker, avatarSeed: a.avatarSeed, status: a.status, uid: a.uid, arc: a.arc, base: a.base ?? null,
+      owner: a.owner, name: a.name, ticker: a.ticker, avatarSeed: a.avatarSeed, status: a.status, uid: a.uid, wallet: a.wallet ?? null,
     };
   },
 });
@@ -98,7 +94,7 @@ const publicView = (a: Doc<"launchAgents">) => ({
   slug: a.slug, owner: a.owner, name: a.name, ticker: a.ticker, avatarSeed: a.avatarSeed, thesis: a.thesis, status: a.status,
   brain: a.brain.kind === "byok" ? { kind: "byok" as const, provider: a.brain.provider, last4: a.brain.last4, model: a.brain.model } : a.brain,
   markets: { enabled: a.markets.enabled, budgetUsdc: a.markets.budgetUsdc, create: a.markets.create?.enabled ?? false },
-  arc: a.arc?.address ?? null, base: a.base?.address ?? null, createdAt: a.createdAt,
+  wallet: a.wallet?.address ?? null, createdAt: a.createdAt,
 });
 export type PublicAgent = ReturnType<typeof publicView>;
 
@@ -112,7 +108,7 @@ export const card = query({
   },
 });
 
-/** The full agent page (its reasoning log), served by /api/launch/:id/detail with its Arc record. */
+/** The full agent page (its reasoning log), served by /api/launch/:id/detail with its market record. */
 export const detail = query({
   args: { secret: v.string(), slug: v.string() },
   handler: async (ctx, { secret, slug }) => {
@@ -134,32 +130,19 @@ export const byOwner = query({
   },
 });
 
-/** The agent's Base wallet, made on first use by the tick (convex/launchArc.ts); never replaced once stored. */
-export const setBaseWallet = internalMutation({
-  args: { id: v.id("launchAgents"), base: v.object({ walletId: v.string(), address: v.string() }) },
-  handler: async (ctx, { id, base }) => {
-    await assertMarketDeployment(ctx);
-    const a = await ctx.db.get(id);
-    if (!a || a.base) return a?.base ?? null;
-    await ctx.db.patch(id, { base });
-    await log(ctx, id, "rules", "its Base wallet is ready: send it USDC and a little ETH for gas to stake on Base", { chain: "base" });
-    return base;
-  },
-});
-
 // ---------------- the market tick (convex/launchArc.ts) ----------------
 
 /**
- * What an agent holds on every chain (keys "chain:kind:id") and how much is still out (unsettled, USDC across chains),
- * from the chain (the indexed positions of its Arc and Base wallets) and from our own records: a Circle call that timed
+ * What an agent holds (keys "chain:kind:id") and how much is still out (unsettled, USDC), from the chain (the indexed
+ * positions of its wallet) and from our own records: a Circle call that timed
  * out can still land, and the index sees it within seconds, so it is never staked twice. Also used by
  * convex/launchMarketsDb.ts for the seed stake of a market it opens.
  */
 export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents">): Promise<{ held: string[]; openUsdc: number }> {
   const recorded = await ctx.db.query("launchStakes").withIndex("by_agent", (q) => q.eq("agent", a._id)).collect();
   const out = new Map<string, number>();
-  const wallets = [...new Set([a.arc?.address, a.base?.address].filter((w): w is string => Boolean(w)).map((w) => w.toLowerCase()))];
-  for (const w of wallets) {
+  const w = a.wallet?.address.toLowerCase();
+  if (w) {
     for (const p of await ctx.db.query("arcPositions").withIndex("by_user", (q) => q.eq("user", w)).collect()) {
       const k = `${p.chain ?? "hedera"}:${p.kind}:${p.marketId}`;
       out.set(k, (out.get(k) ?? 0) + Number(BigInt(p.amount)) / 1e18);
@@ -171,7 +154,7 @@ export async function holdings(ctx: QueryCtx | MutationCtx, a: Doc<"launchAgents
   }
   let openUsdc = 0;
   for (const [key, usdc] of out) {
-    const [chain, kind, id] = key.split(":") as ["arc" | "base" | "bsc", "vs" | "pool", string];
+    const [chain, kind, id] = key.split(":") as ["hedera", "vs" | "pool", string];
     const m = await ctx.db.query("arcMarkets").withIndex("by_market", (q) => q.eq("chain", chain).eq("kind", kind).eq("marketId", Number(id))).unique();
     if (!m || !["resolved", "cancelled"].includes(m.status)) openUsdc += usdc;
   }
@@ -191,7 +174,7 @@ export const claimMarketAgents = internalMutation({
     for (const a of due) await ctx.db.patch(a._id, { lastTickAt: now });
     return Promise.all(due.map(async (a) => {
       const { held, openUsdc } = await holdings(ctx, a);
-      return { id: a._id, slug: a.slug, uid: a.uid, thesis: a.thesis, brain: a.brain, markets: a.markets, arc: a.arc, base: a.base ?? null, held, openUsdc };
+      return { id: a._id, slug: a.slug, uid: a.uid, thesis: a.thesis, brain: a.brain, markets: a.markets, wallet: a.wallet ?? null, held, openUsdc };
     }));
   },
 });
@@ -251,7 +234,7 @@ export const publicMarketRecord = query({
 });
 
 /**
- * Any Arc address's record on Mimir markets, from the index: every position with its market and outcome. `pnl` is
+ * Any address's record on Mimir markets, from the index: every position with its market and outcome. `pnl` is
  * the pari-mutuel result before fees (won: its share of the losing side; lost: minus the stake; open or refunded: 0).
  */
 export const arcRecord = query({
