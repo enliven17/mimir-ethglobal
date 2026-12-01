@@ -13,6 +13,8 @@ crons.interval("hedera indexer", { seconds: 60 }, internal.indexer.sync, { chain
 crons.interval("oracle", { minutes: 5 }, internal.oracle.tick, {});
 // The council: forecast takes on open markets (convex/council.ts).
 crons.interval("council", { minutes: 30 }, internal.council.tick, {});
+// The News Trader: reads headlines and trades open pools from its own Hedera account (convex/trader.ts).
+crons.interval("news trader", { minutes: 20 }, internal.trader.tick, {});
 // The house market creator: drafts and opens pools every 2 hours (convex/creator.ts).
 crons.interval("market creator", { hours: 2 }, internal.creator.tick, {});
 // The app store's housekeeping (convex/appStore.ts).
