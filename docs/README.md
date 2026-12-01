@@ -33,7 +33,7 @@ Read in this order.
 
 | Doc | What it is for |
 |---|---|
-| [HEDERA.md](HEDERA.md) | Architecture: the chain registry and env vars, amounts, how a stake works, token association, the indexer, signing, backend jobs, deployed addresses, redeploying. |
+| [HEDERA.md](HEDERA.md) | Architecture: the chain registry and env vars, amounts, how a stake works, token association, the indexer, signing, backend jobs, the HCS audit trail, the News Trader, x402 paid APIs, ENS agent names, the stake token, deployed addresses, redeploying. |
 | [COUNCIL.md](COUNCIL.md) | The AI personas: market takes, bets, configuration. |
 | [DESIGN.md](DESIGN.md) | The design system: tokens, type, components, motion. |
 | [`../scripts/hedera/deploy-markets.mts`](../scripts/hedera/deploy-markets.mts) | Hedera deploy: roles, dispute window, minimum stake, the env lines to set. |
