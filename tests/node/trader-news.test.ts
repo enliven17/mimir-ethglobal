@@ -30,3 +30,10 @@ test("estimates are bounded and drivers must point at real headlines", () => {
   assert.equal(parseEstimate('{"probabilityA": 1.4, "confidence": 50}', 0), null);
   assert.equal(parseEstimate("no json", 0), null);
 });
+
+test("a bought council signal enters the prompt as one more opinion, the pool's odds never do", async () => {
+  const { estimatePrompt } = await import("../../lib/trader/estimate");
+  const m = { question: "Q?", labelA: "Yes", labelB: "No", resolutionUrl: "https://x", deadline: 1_800_000_000 };
+  assert.match(estimatePrompt(m, [], 0, { probabilityA: 0.62, voices: 5, agreement: 0.8 }), /5 personas, 80% agreeing\) puts side A at 62%/);
+  assert.doesNotMatch(estimatePrompt(m, [], 0), /council/);
+});

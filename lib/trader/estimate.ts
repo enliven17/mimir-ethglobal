@@ -25,7 +25,14 @@ export interface MarketForEstimate {
   deadline: number;
 }
 
-export function estimatePrompt(m: MarketForEstimate, headlines: Headline[], now = Date.now()): string {
+/** The council's signal the trader bought over x402, as one more input (never the pool's odds). */
+export interface CouncilInput {
+  probabilityA: number;
+  voices: number;
+  agreement: number | null;
+}
+
+export function estimatePrompt(m: MarketForEstimate, headlines: Headline[], now = Date.now(), council?: CouncilInput | null): string {
   const news = headlines.map((h, i) => `[${i}] ${new Date(h.publishedAt).toISOString().slice(0, 16)} ${h.source}: ${h.title}`).join("\n");
   return `You are a careful forecaster trading a prediction market. Today is ${new Date(now).toISOString().slice(0, 10)}.
 ${INJECTION_GUARD}
@@ -39,7 +46,9 @@ Deadline: ${new Date(m.deadline * 1000).toISOString()}
 Latest headlines, newest first:
 ${fenceUntrusted("headlines", news || "(none in the last 72 hours)")}
 
-Estimate the probability that side A wins. Be calibrated: with no relevant news, stay near your prior and lower your confidence.
+${council ? `Mimir's AI council (${council.voices} personas, ${Math.round((council.agreement ?? 0) * 100)}% agreeing) puts side A at ${Math.round(council.probabilityA * 100)}%. Weigh it as one more opinion, not as the answer.
+
+` : ""}Estimate the probability that side A wins. Be calibrated: with no relevant news, stay near your prior and lower your confidence.
 Answer JSON only: {"probabilityA": 0..1, "confidence": 0..100, "rationale": "two sentences", "drivers": [headline indexes]}`;
 }
 
@@ -59,8 +68,8 @@ export function parseEstimate(text: string, headlineCount: number): Omit<TraderE
   }
 }
 
-export async function estimateMarket(m: MarketForEstimate, headlines: Headline[]): Promise<TraderEstimate | null> {
-  const res = await callLLMWithMeta(estimatePrompt(m, headlines), { maxTokens: 400, jsonOnly: true, role: "council", temperature: 0.1 });
+export async function estimateMarket(m: MarketForEstimate, headlines: Headline[], council?: CouncilInput | null): Promise<TraderEstimate | null> {
+  const res = await callLLMWithMeta(estimatePrompt(m, headlines, Date.now(), council), { maxTokens: 400, jsonOnly: true, role: "council", temperature: 0.1 });
   const parsed = parseEstimate(res.text, headlines.length);
   return parsed ? { ...parsed, model: `${res.provider}/${res.model}` } : null;
 }
