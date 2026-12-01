@@ -45,8 +45,9 @@ interface IUsdc {
  *     refused native push was. Tokens returning no bool count as success.
  *   - PUSH_GAS now means the gas that must be LEFT before a push (100k; the push
  *     forwards all gas), so a caller cannot starve a transfer into being parked.
- *   - The short-dispute-window exemption is Base Sepolia (84532) and a local
- *     chain (31337) instead of Arc testnet (5042002).
+ *   - The short-dispute-window exemption is Hedera testnet (296) and a local
+ *     chain (31337). The constructor associates the contract with USDC when it
+ *     is a Hedera Token Service token (HIP-719 associate()).
  *   - Constants rescaled from 18 to 6 decimals: MIN_STAKE_FLOOR 1e16 -> 1e4
  *     (0.01 USDC), MIN_STAKE_CEILING 100e18 -> 100e6 (100 USDC), DISPUTE_BOND
  *     2e18 -> 2e6 (2 USDC). Everything else is bps, counts or seconds. Caps set
@@ -331,9 +332,13 @@ contract MimirPoolErc20 {
         DISPUTE_BOND = 2 * unit;
         MIN_STAKE = _minStake;
         usdc = _usdc;
+        // Hedera: a contract holds an HTS token only once associated with it (HIP-719 facade). A plain ERC-20 has no
+        // associate(), so the call fails and nothing changes.
+        (bool associated, ) = address(_usdc).call(abi.encodeWithSignature("associate()"));
+        associated;
         if (_disputeWindow > MAX_DISPUTE_WINDOW) revert DisputeWindowTooLong();
-        // Base Sepolia (84532), BSC Testnet (97) and a local chain may test short windows; anywhere else a day at least.
-        if (block.chainid != 84532 && block.chainid != 97 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
+        // Hedera testnet (296) and a local chain may test short windows; anywhere else a day at least.
+        if (block.chainid != 296 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
             revert WindowTooShort();
         }
         disputeWindow = _disputeWindow;
