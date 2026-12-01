@@ -12,6 +12,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { ExternalMark } from "@/components/ExternalMark";
 import { SURFACE } from "@/components/arena/surface";
 import { Strip, StripCell } from "@/components/ui/Strip";
+import { DecisionsSkeleton, STRIP_VALUE } from "@/components/trader/TraderSkeleton";
 import { Link } from "@/i18n/navigation";
 import { marketPath } from "@/lib/chains/links";
 import { explorerUrl, marketChain, STAKE_TOKEN } from "@/lib/chains/registry";
@@ -36,9 +37,9 @@ interface Books {
   usdc: number;
 }
 
-/** The trader's Hedera account id and balances from the mirror node; null until loaded or when unset. */
-function useBooks(address: string | null): Books | null {
-  const [books, setBooks] = useState<Books | null>(null);
+/** The trader's Hedera account id and balances from the mirror node; undefined while loading, null when unset or unreadable. */
+function useBooks(address: string | null): Books | null | undefined {
+  const [books, setBooks] = useState<Books | null | undefined>(undefined);
   useEffect(() => {
     if (!address) return;
     let live = true;
@@ -48,7 +49,8 @@ function useBooks(address: string | null): Books | null {
         const tokens = (await (await fetch(`${MIRROR}/accounts/${acct.account}/tokens?token.id=${chain.usdc.tokenId}`)).json()) as { tokens: { balance: number }[] };
         if (live) setBooks({ accountId: acct.account, hbar: acct.balance.balance / 1e8, usdc: (tokens.tokens[0]?.balance ?? 0) / 1e6 });
       } catch {
-        /* the mirror node is down or rate limited: keep the last numbers */
+        // the mirror node is down or rate limited: keep the last numbers, or stop the placeholder on the first read
+        if (live) setBooks((b) => b ?? null);
       }
     };
     void load();
@@ -58,9 +60,11 @@ function useBooks(address: string | null): Books | null {
       clearInterval(t);
     };
   }, [address]);
-  return books;
+  return address ? books : null;
 }
 
+/** A strip value still on its way: the placeholder while loading, a dash once it is known to be missing. */
+const orDash = (v: unknown) => (v === undefined ? STRIP_VALUE : "–");
 const pct = (x?: number) => (x === undefined ? "–" : `${Math.round(x * 100)}%`);
 const ACTION: Record<string, { text: string; cls: string }> = {
   stake: { text: "Staked", cls: "text-win" },
@@ -168,7 +172,7 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
         )}
       </section>
 
-      <Strip label="The News Trader's books">
+      <Strip label="The News Trader's books" busy={books === undefined || feed === undefined || undefined}>
         <StripCell
           label="Hedera account"
           value={
@@ -177,14 +181,14 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
                 {books.accountId}
               </a>
             ) : (
-              "–"
+              orDash(books)
             )
           }
         />
-        <StripCell label={STAKE_TOKEN} value={books ? books.usdc.toFixed(2) : "–"} live />
-        <StripCell label="HBAR" value={books ? books.hbar.toFixed(2) : "–"} />
-        <StripCell label="Staked (recent)" value={`${sent.reduce((s, d) => s + (d.stakeUsd ?? 0), 0).toFixed(2)} ${STAKE_TOKEN}`} />
-        <StripCell label="Waiting for approval" value={pending} />
+        <StripCell label={STAKE_TOKEN} value={books ? books.usdc.toFixed(2) : orDash(books)} live />
+        <StripCell label="HBAR" value={books ? books.hbar.toFixed(2) : orDash(books)} />
+        <StripCell label="Staked (recent)" value={feed ? `${sent.reduce((s, d) => s + (d.stakeUsd ?? 0), 0).toFixed(2)} ${STAKE_TOKEN}` : STRIP_VALUE} />
+        <StripCell label="Waiting for approval" value={feed ? pending : STRIP_VALUE} />
       </Strip>
 
       <section className={`${SURFACE} grid gap-2 p-4 text-[13px] leading-relaxed text-muted`}>
@@ -208,10 +212,10 @@ export default function TraderClient({ identity }: { identity: TraderIdentity | 
         </p>
       </section>
 
-      <section aria-label="Decisions" className={`${SURFACE} p-4`}>
+      <section aria-label="Decisions" aria-busy={feed === undefined || undefined} className={`${SURFACE} p-4`}>
         <h2 className="m-0 mb-1 text-[14px] text-cream">Decisions</h2>
         {feed === undefined ? (
-          <p className="m-0 text-[13px] text-muted">Loading…</p>
+          <DecisionsSkeleton />
         ) : feed.length === 0 ? (
           <p className="m-0 text-[13px] text-muted">No decisions yet. The first tick reads the open pools.</p>
         ) : (

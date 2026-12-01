@@ -5,9 +5,9 @@ import type { ReactNode } from "react";
  * translucent band; each cell a `dt` micro label over a `dd` value. Pair the
  * value with `RollingNumber flash` so it turns red on change.
  */
-export function Strip({ children, className = "", label }: { children: ReactNode; className?: string; label?: string }) {
+export function Strip({ children, className = "", label, busy }: { children: ReactNode; className?: string; label?: string; busy?: boolean }) {
   return (
-    <dl className={`strip ${className}`} aria-label={label}>
+    <dl className={`strip ${className}`} aria-label={label} aria-busy={busy || undefined}>
       {children}
     </dl>
   );
