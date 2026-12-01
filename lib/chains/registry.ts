@@ -44,8 +44,10 @@ export interface MarketChain {
     /** On-chain decimals of the amounts the contracts take and emit. */
     decimals: 6;
     address: `0x${string}`;
-    /** The HTS token id ("0.0.429274"), for HashScan links and token association. */
+    /** The HTS token id ("0.0.429274"), for HashScan links, token association and x402 prices. */
     tokenId: string;
+    /** What the UI calls it: "USDC" (Circle's) or "mUSD" (Mimir's testnet stake token). */
+    symbol: string;
     permit: false;
   };
   contracts: {
@@ -75,6 +77,9 @@ export interface HederaEnv {
   mimirPool?: string;
   mimirFees?: string;
   usdc?: string;
+  /** Another HTS stake token (6 decimals) by id, e.g. mUSD on testnet; its address is derived from the id. */
+  usdcTokenId?: string;
+  usdcSymbol?: string;
   fromBlock?: string;
   /** Decimal USDC, e.g. "0.1": what the contracts were deployed with. */
   minStake?: string;
@@ -84,6 +89,11 @@ const ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 // Lowercased then checksummed: a hand-typed address with the wrong mixed case would otherwise make viem refuse every call.
 const addressOrNull = (v: string | undefined) => (v && ADDRESS.test(v.trim()) ? getAddress(v.trim().toLowerCase()) : null);
 const blockOf = (v: string | undefined) => (v && /^\d+$/.test(v.trim()) ? BigInt(v.trim()) : 0n);
+
+/** An HTS token's EVM address: its entity number as a long-zero address ("0.0.429274" → 0x…068cda). */
+export function tokenAddress(tokenId: string): `0x${string}` {
+  return `0x${BigInt(tokenId.split(".")[2]).toString(16).padStart(40, "0")}`;
+}
 
 /** A comma list of RPC URLs, tried in order. */
 export function parseRpcUrls(value: string | undefined): string[] {
@@ -107,7 +117,9 @@ export function hederaMarketChain(env: HederaEnv = {}): MarketChain {
   const mainnet = network === "mainnet";
   const rpcUrls = parseRpcUrls(env.rpcUrl);
   if (!rpcUrls.length) rpcUrls.push(mainnet ? "https://mainnet.hashio.io/api" : "https://testnet.hashio.io/api");
-  const usdc = HEDERA_USDC[network];
+  // A custom stake token (mUSD) replaces Circle's USDC wholesale: id, long-zero address and symbol.
+  const custom = /^0\.0\.\d+$/.test(env.usdcTokenId?.trim() ?? "") ? env.usdcTokenId!.trim() : null;
+  const usdc = custom ? { tokenId: custom, address: tokenAddress(custom) } : HEDERA_USDC[network];
   const contracts = {
     mimirV3: addressOrNull(env.mimirV3),
     mimirPool: addressOrNull(env.mimirPool),
@@ -126,7 +138,14 @@ export function hederaMarketChain(env: HederaEnv = {}): MarketChain {
     explorer: env.explorer?.trim() || `https://hashscan.io/${network}`,
     explorerName: "HashScan",
     gas: { symbol: "HBAR", decimals: 18 },
-    usdc: { kind: "erc20", decimals: 6, address: addressOrNull(env.usdc) ?? getAddress(usdc.address), tokenId: usdc.tokenId, permit: false },
+    usdc: {
+      kind: "erc20",
+      decimals: 6,
+      address: custom ? getAddress(usdc.address) : (addressOrNull(env.usdc) ?? getAddress(usdc.address)),
+      tokenId: usdc.tokenId,
+      symbol: env.usdcSymbol?.trim() || (custom ? "mUSD" : "USDC"),
+      permit: false,
+    },
     contracts,
     // Pools are the market; VS duels switch on when MimirV3 is configured too.
     enabled: Boolean(contracts.mimirPool),
@@ -156,6 +175,8 @@ export const MARKET_CHAINS: MarketChains = marketChains({
     mimirPool: process.env.NEXT_PUBLIC_MIMIR_POOL_ADDRESS,
     mimirFees: process.env.NEXT_PUBLIC_MIMIR_FEES_ADDRESS,
     usdc: process.env.NEXT_PUBLIC_MIMIR_USDC_ADDRESS,
+    usdcTokenId: process.env.NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID,
+    usdcSymbol: process.env.NEXT_PUBLIC_MIMIR_USDC_SYMBOL,
     fromBlock: process.env.NEXT_PUBLIC_MIMIR_FROM_BLOCK,
     minStake: process.env.NEXT_PUBLIC_MIMIR_MIN_STAKE,
   },
@@ -171,6 +192,8 @@ export function serverMarketChains(e: Record<string, string | undefined> = proce
       mimirPool: e.MIMIR_POOL_ADDRESS,
       mimirFees: e.MIMIR_FEES_ADDRESS,
       usdc: e.MIMIR_USDC_ADDRESS,
+      usdcTokenId: e.MIMIR_USDC_TOKEN_ID ?? e.NEXT_PUBLIC_MIMIR_USDC_TOKEN_ID,
+      usdcSymbol: e.MIMIR_USDC_SYMBOL ?? e.NEXT_PUBLIC_MIMIR_USDC_SYMBOL,
       fromBlock: e.MIMIR_FROM_BLOCK,
       minStake: e.MIMIR_MIN_STAKE,
     },

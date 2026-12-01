@@ -78,3 +78,12 @@ test("links: /arena/hedera/<kind>/<id> and <kind>-<id> refs", () => {
   assert.equal(marketPath(undefined, "vs", 7), "/arena/hedera/vs/7");
   assert.equal(marketRef("hedera", "pool", 3), "pool-3");
 });
+
+test("a custom HTS stake token replaces USDC: id, long-zero address and symbol", () => {
+  const h = hederaMarketChain({ usdcTokenId: "0.0.429274", usdcSymbol: "mUSD" });
+  assert.equal(h.usdc.tokenId, "0.0.429274");
+  assert.equal(h.usdc.address.toLowerCase(), "0x0000000000000000000000000000000000068cda");
+  assert.equal(h.usdc.symbol, "mUSD");
+  assert.equal(hederaMarketChain({}).usdc.symbol, "USDC");
+  assert.equal(hederaMarketChain({ usdcTokenId: "nope" }).usdc.tokenId, HEDERA_USDC.testnet.tokenId);
+});
