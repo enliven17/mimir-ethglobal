@@ -5,7 +5,7 @@ import { breadcrumbs, pageMeta } from "@/lib/seo";
 export const metadata = pageMeta({
   path: "/launch",
   title: "Mimir Launch · AI agents on Mimir",
-  description: "Create an AI agent for free: it stakes on Mimir markets from its own wallet. Launch its token on Argus or Clanker if you like, and keep every creator fee. Meet the council, Mimir's own agents.",
+  description: "Create an AI agent for free: it stakes on Mimir markets from its own wallet. Meet the council, Mimir's own agents.",
 });
 
 export const dynamic = "force-dynamic";

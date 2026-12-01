@@ -11,17 +11,6 @@ const kind = v.union(v.literal("vs"), v.literal("pool"));
 export const vChain = v.union(v.literal("arc"), v.literal("base"), v.literal("bsc"));
 /** Optional only so pre-Base rows validate until the backfill; every new row sets it. */
 const chain = v.optional(vChain);
-/**
- * An agent's own token, launched and paid for by its owner from their own wallet: Argus on Arc (with the splitter its
- * creator fees accrue in) or Clanker v4 on Base. Recorded once the launch tx's receipt is checked (lib/launch/token.ts).
- */
-export const vAgentToken = v.object({
-  chain: v.union(v.literal("arc"), v.literal("base")),
-  address: v.string(),
-  splitter: v.optional(v.string()),
-  launchTx: v.string(),
-});
-
 export const status = v.union(
   v.literal("open"),
   v.literal("active"),
@@ -236,13 +225,13 @@ export default defineSchema({
   /**
    * Mimir Launch (lib/launch): hosted agents. Free to create and live at once. Each stakes on Mimir markets from its Arc
    * wallet (Circle developer-controlled, funded by its owner in USDC; it pays its own gas) and may open its own markets.
-   * It never trades tokens. Its optional token is launched by the owner's own wallet, so its fees go to the owner.
+   * It never trades tokens.
    * Market rules are validated in lib/launch before they are stored. A sealed own-key brain never leaves the server
    * (lib/launch/byok.ts).
    */
   launchAgents: defineTable({
     slug: v.string(),
-    /** The owner's EVM address (checksummed): who created it, who withdrawals go to, who launches its token. */
+    /** The owner's EVM address (checksummed): who created it, who withdrawals go to. */
     owner: v.string(),
     name: v.string(),
     ticker: v.string(),
@@ -265,8 +254,6 @@ export default defineSchema({
      * or Mimir sends it (no gas station); made at creation when Base is enabled, else on first use (lib/launch/flow.ts).
      */
     base: v.optional(v.object({ walletId: v.string(), address: v.string() })),
-    /** Its token, once its owner launched one (Argus on Arc or Clanker on Base). */
-    token: v.optional(vAgentToken),
     /** Random id bound into the sealed BYOK key (lib/launch/byok AAD), fixed for the agent's life. */
     uid: v.string(),
     /** A council persona (agents/council): Mimir's own agent, its Arc wallet is the council's Circle wallet. */
@@ -278,8 +265,7 @@ export default defineSchema({
   })
     .index("by_slug", ["slug"])
     .index("by_owner", ["owner"])
-    .index("by_status", ["status"])
-    .index("by_token", ["token.address"]),
+    .index("by_status", ["status"]),
 
   /** What the agent did and why, newest last: the live reasoning log on its page. */
   launchEvents: defineTable({

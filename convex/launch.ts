@@ -1,12 +1,12 @@
 import { assertMarketDeployment } from "./marketDeploymentGuard";
 // Mimir Launch: hosted agents' records. Writes come only from the web server with MIMIR_LAUNCH_SECRET
-// (lib/launch/flow.ts, lib/launch/token.ts); the public views never return a sealed key, a wallet id or the uid.
+// (lib/launch/flow.ts); the public views never return a sealed key, a wallet id or the uid.
 import { v } from "convex/values";
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
 import type { Doc } from "./_generated/dataModel";
 import { secretMatches } from "../lib/internal-secrets";
 import { reservedLaunchSlug } from "../lib/launch/copy-key";
-import { vAgentToken, vChain } from "./schema";
+import { vChain } from "./schema";
 
 function allowed(secret: string) {
   if (!secretMatches("launch", secret)) throw new Error("not allowed");
@@ -22,8 +22,6 @@ const vBrain = v.union(
 
 const log = (ctx: MutationCtx, agent: Doc<"launchAgents">["_id"], kind: string, text: string, extra: { chain?: "arc" | "base" | "bsc"; tx?: string } = {}) =>
   ctx.db.insert("launchEvents", { agent, at: Date.now(), kind, text: text.slice(0, 300), ...extra });
-
-const tokenWhere = (chain: "arc" | "base") => (chain === "arc" ? "Argus (Arc)" : "Clanker (Base)");
 
 /** A new agent is live at once: creating one is free, staking waits for its owner's USDC in its Arc wallet. */
 export const create = mutation({
@@ -55,7 +53,7 @@ export const create = mutation({
   },
 });
 
-/** What the owner's routes need (token launch, withdrawals): never the sealed brain. */
+/** What the owner's routes need (withdrawals, status): never the sealed brain. */
 export const forOwner = query({
   args: { secret: v.string(), slug: v.string() },
   handler: async (ctx, { secret, slug }) => {
@@ -63,27 +61,8 @@ export const forOwner = query({
     allowed(secret);
     const a = await bySlug(ctx, slug);
     return a && {
-      owner: a.owner, name: a.name, ticker: a.ticker, avatarSeed: a.avatarSeed, status: a.status, uid: a.uid, arc: a.arc, base: a.base ?? null, token: a.token ?? null,
+      owner: a.owner, name: a.name, ticker: a.ticker, avatarSeed: a.avatarSeed, status: a.status, uid: a.uid, arc: a.arc, base: a.base ?? null,
     };
-  },
-});
-
-/**
- * The owner's token launch, checked on chain by lib/launch/token.ts. Never replaced once recorded; a token is never
- * recorded on two agents.
- */
-export const recordToken = mutation({
-  args: { secret: v.string(), slug: v.string(), owner: v.string(), token: vAgentToken },
-  handler: async (ctx, { secret, slug, owner, token }): Promise<"ok" | "has-token" | "taken" | "no-agent"> => {
-    await assertMarketDeployment(ctx);
-    allowed(secret);
-    const a = await bySlug(ctx, slug);
-    if (!a || a.owner !== owner) return "no-agent";
-    if (a.token) return a.token.address.toLowerCase() === token.address.toLowerCase() ? "ok" : "has-token";
-    if (await ctx.db.query("launchAgents").withIndex("by_token", (q) => q.eq("token.address", token.address)).first()) return "taken";
-    await ctx.db.patch(a._id, { token });
-    await log(ctx, a._id, "rules", `its owner launched $${a.ticker} on ${tokenWhere(token.chain)}; every creator fee goes to the owner`, { chain: token.chain, tx: token.launchTx });
-    return "ok";
   },
 });
 
@@ -120,11 +99,10 @@ const publicView = (a: Doc<"launchAgents">) => ({
   brain: a.brain.kind === "byok" ? { kind: "byok" as const, provider: a.brain.provider, last4: a.brain.last4, model: a.brain.model } : a.brain,
   markets: { enabled: a.markets.enabled, budgetUsdc: a.markets.budgetUsdc, create: a.markets.create?.enabled ?? false },
   arc: a.arc?.address ?? null, base: a.base?.address ?? null, createdAt: a.createdAt,
-  token: a.token ? { chain: a.token.chain, address: a.token.address, splitter: a.token.splitter ?? null, launchTx: a.token.launchTx } : null,
 });
 export type PublicAgent = ReturnType<typeof publicView>;
 
-/** The agent's card: what anyone may see (its face, wallets, token). */
+/** The agent's card: what anyone may see (its face, wallets). */
 export const card = query({
   args: { slug: v.string() },
   handler: async (ctx, { slug }) => {

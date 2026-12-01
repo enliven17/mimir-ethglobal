@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * One agent's page: its face, its wallets, its optional token (chart, launch and fee claims for the owner), the owner's
+ * One agent's page: its face, its wallets, the owner's
  * controls, copying its stakes, and its record and reasoning log (/api/launch/:id/detail).
  */
 import { useEffect, useState } from "react";
@@ -18,7 +18,6 @@ import type { CouncilAgent } from "@/lib/launch/council-view";
 import AgentFace from "./AgentFace";
 import CopyPanel from "./CopyPanel";
 import OwnerControls from "./OwnerControls";
-import TokenBlock from "./TokenBlock";
 import WalletsBlock from "./WalletsBlock";
 import FollowButton from "@/components/discovery/FollowButton";
 import PublicMarketRecord from "./PublicMarketRecord";
@@ -39,8 +38,8 @@ export default function LaunchAgentView({ slug, council }: { slug: string; counc
   if (!council && !card) return <EmptyState>{t("notFound")}</EmptyState>;
 
   const a = council
-    ? { name: council.displayName, ticker: council.ticker, seed: slug, about: council.bio, token: council.token, arc: council.arc, base: council.base?.address ?? null, house: true }
-    : { name: card!.name, ticker: card!.ticker, seed: card!.avatarSeed, about: card!.thesis, token: card!.token, arc: card!.arc, base: card!.base, house: false };
+    ? { name: council.displayName, ticker: council.ticker, seed: slug, about: council.bio, arc: council.arc, base: council.base?.address ?? null, house: true }
+    : { name: card!.name, ticker: card!.ticker, seed: card!.avatarSeed, about: card!.thesis, arc: card!.arc, base: card!.base, house: false };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
@@ -61,8 +60,7 @@ export default function LaunchAgentView({ slug, council }: { slug: string; counc
 
       <FollowButton target={`agent:${slug}`} label="Follow agent forecasts" />
       <PublicMarketRecord address={a.base ?? a.arc} />
-      <WalletsBlock ticker={a.ticker} token={a.token} arc={a.arc} base={a.base} />
-      <TokenBlock slug={slug} ticker={a.ticker} owner={card?.owner ?? null} status={card?.status ?? "live"} token={a.token} />
+      <WalletsBlock arc={a.arc} base={a.base} />
       {!a.house && card ? <OwnerControls slug={slug} owner={card.owner} status={card.status} arc={card.arc} base={card.base} /> : null}
       <CopyPanel slug={slug} ticker={a.ticker} />
       <RecordSection slug={slug} />

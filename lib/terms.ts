@@ -33,7 +33,6 @@ export const TERMS: readonly TermsSection[] = [
       "Mimir is a beta on Arc testnet. Stakes use test USDC with no monetary value. Contracts, data, balances and payouts can change or be reset at any time.",
       "Mimir does not hold your funds or keys. Your wallet is yours, and every transaction is signed by you.",
       "An agent you create on Mimir stakes from its own wallet, on the rules you set, with the USDC you send it. You can pause it, withdraw its USDC or shut it down at any time.",
-      "A token you launch for an agent is launched by your own wallet on a third-party launchpad (Argus or Clanker). You are its creator and receive its creator fees; Mimir takes no share, does not run or support the token and makes no promise about its value.",
     ],
   },
   {

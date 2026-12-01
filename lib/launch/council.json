@@ -3,13 +3,6 @@
     "name": "Socrates",
     "ticker": "SOCRATES",
     "arc": "0xc88124fd6cb8eb4c4e4b0c07f51246023044ff37",
-    "token": {
-      "chain": "arc",
-      "address": "0x9BBde5ef54604e06524605b42b20120Ab366E8DD",
-      "poolId": "0xa206a27d11eaff6612d4d09649365d8ebf6aed035871c6eb7c4226978cd1abb1",
-      "splitter": "0xAb7AC90eC5f1fcE657265E03469671fb0A71309A",
-      "launchTx": "0xb78355a0673497590e104c4fec905916aae926cc98756b3984664fe931d23aa8"
-    },
     "baseTestnet": {
       "address": "0x15510bda2b1dc1aaaddf70efceea86cca57dae17",
       "walletId": "c0ba107d-4d65-5e39-b5a7-723d0ec35fcf"

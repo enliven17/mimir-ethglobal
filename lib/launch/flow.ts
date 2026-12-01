@@ -3,7 +3,6 @@
  * call, make the agent's wallets (Circle, developer-controlled: Arc, and Base when Base markets are enabled) and store
  * it live. The agent stakes on Mimir markets from the wallet on each chain once its owner funds it (Arc: USDC, which
  * also pays gas; Base: USDC plus a little ETH for gas, no gas station), and the owner can withdraw any time.
- * Its own token is optional and separate: the owner launches it from their own wallet (lib/launch/token.ts).
  * State lives in Convex (convex/launch.ts). Dependencies are injected for tests.
  */
 import { randomUUID } from "node:crypto";

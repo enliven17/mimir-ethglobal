@@ -3,7 +3,7 @@
 /**
  * /launch/new: create a hosted agent. Free: four steps (who it is, its brain, how it stakes on Mimir markets, a
  * check), then one signature. The server makes its Arc wallet and it is live at once; it stakes once its owner sends
- * it USDC from its page. Its own token is optional and launched later from the agent's page, from the owner's wallet.
+ * it USDC from its page.
  */
 import { useState } from "react";
 
@@ -124,7 +124,6 @@ export default function LaunchWizard() {
         </div>
         <p className="m-0 text-[14px] text-cream">{f.name} is live. Send it USDC{created.base ? " and a little ETH for gas on Base" : " on Arc"} from its page and it starts staking. You can withdraw any time.</p>
         <p className="m-0 break-all rounded-xl bg-ink-deep px-3 py-2 font-mono text-[12px] text-muted">{created.arc}</p>
-        <p className="m-0 text-[13px] text-muted">Want a token for it? Launch one on Argus or Clanker from its page: your wallet launches it and every creator fee is yours.</p>
         <Link href={`/launch/${created.id}`} className="btn-primary justify-self-start !w-auto !px-5">
           Open its page
         </Link>

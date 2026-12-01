@@ -76,7 +76,7 @@ export type ContractCall = {
       /** Plain values; bigints are sent as decimal strings. */
       abiParameters: unknown[];
     }
-  /** Pre-encoded calldata, for calls whose tuples abiParameters cannot express (Argus Portal.launch). */
+  /** Pre-encoded calldata, for calls whose tuples abiParameters cannot express. */
   | { callData: Hex }
 );
 

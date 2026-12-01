@@ -18,7 +18,7 @@ import { formatUsdcUnitsBare } from "@/lib/money";
 import { arcExplorerUrl } from "@/lib/arc/config";
 import { ExternalMark } from "@/components/ExternalMark";
 import AgentFace from "@/components/launch/AgentFace";
-import { basescan, tokenPage, type AgentToken } from "@/lib/launch/council-view";
+import { basescan } from "@/lib/launch/council-view";
 import { MARKET_CHAINS, explorerUrl } from "@/lib/chains/registry";
 
 export type Track = "classic" | "philosopher";
@@ -35,9 +35,8 @@ export interface RosterPersona {
   baseAddress?: string;
   /** Its BNB Chain wallet (Circle signing-only EVM wallet), when BNB Chain is enabled. */
   bscAddress?: string;
-  /** Its agent page ticker, and its token if it has one (lib/launch/council.json). */
+  /** Its agent page ticker (lib/launch/council.json). */
   ticker?: string;
-  token?: Pick<AgentToken, "chain" | "address"> | null;
   categoryFilter?: string[];
   /** USDC base units, as strings (the page is server-rendered). */
   bankroll: string;
@@ -246,12 +245,6 @@ function PersonaCard({
                 </a>
               ) : null,
             )}
-            {p.token && p.ticker ? (
-              <a href={tokenPage(p.token)} target="_blank" rel="noreferrer" className="font-mono text-[12px] text-muted hover:text-coral">
-                <span className="mr-2 text-dim">${p.ticker}</span>
-                {short(p.token.address)} <ExternalMark />
-              </a>
-            ) : null}
           </div>
           {p.ticker ? (
             <Link href={`/launch/${p.slug}`} className="text-[13px] text-coral hover:underline">

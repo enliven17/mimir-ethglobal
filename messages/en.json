@@ -1738,8 +1738,6 @@
       "open": "open",
       "refunded": "refunded"
     },
-    "doesCreate": "opens markets",
-    "hasArgusToken": "token on Argus",
-    "hasClankerToken": "token on Clanker"
+    "doesCreate": "opens markets"
   }
 }

@@ -49,7 +49,6 @@ export default function ArcCouncil() {
         archetype: p.archetype,
         track: trackOf(p),
         ticker: agent?.ticker,
-        token: agent?.token ?? null,
         arcAddress: MARKET_CHAINS.chains.arc.enabled ? agent?.arc ?? undefined : undefined,
         baseAddress: MARKET_CHAINS.chains.base.enabled ? c?.base ?? agent?.base?.address : undefined,
         bscAddress: c?.bsc ?? undefined,
