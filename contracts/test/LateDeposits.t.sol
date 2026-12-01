@@ -2,9 +2,8 @@
 pragma solidity 0.8.28;
 
 import {AuditAgentTest} from "./AuditAgent.t.sol";
-import {MimirV3} from "../MimirV3.sol";
-import {MimirPool} from "../MimirPool.sol";
 import {MimirPoolErc20} from "../MimirPoolErc20.sol";
+import {MimirV3Erc20} from "../MimirV3Erc20.sol";
 
 contract LateDepositsTest is AuditAgentTest {
     uint256 constant CUT = T0 + 100;
@@ -12,14 +11,14 @@ contract LateDepositsTest is AuditAgentTest {
     function _open(uint256 c, string memory mode) internal returns (uint256) {
         uint256 s = 10 * _unit(c);
         bytes memory data = c % 2 == 0
-            ? abi.encodeCall(MimirV3.createClaim, ("Will it happen?", "Yes", "No", "https://example.com", DEADLINE, s, "custom", 0, "binary", mode, 20_000, "", "", 100, false, "", address(0)))
-            : c < 2 ? abi.encodeCall(MimirPool.createMarket, ("Will it happen?", "Yes", "No", "https://example.com", "custom", DEADLINE, 1, address(0)))
+            ? abi.encodeCall(MimirV3Erc20.createClaim, ("Will it happen?", "Yes", "No", "https://example.com", DEADLINE, s, "custom", 0, "binary", mode, 20_000, "", "", 100, false, "", address(0)))
+            : c < 2 ? abi.encodeWithSignature("createMarket(string,string,string,string,string,uint256,uint8,address)", "Will it happen?", "Yes", "No", "https://example.com", "custom", DEADLINE, 1, address(0))
             : abi.encodeCall(MimirPoolErc20.createMarket, ("Will it happen?", "Yes", "No", "https://example.com", "custom", DEADLINE, 1, address(0), s));
         return abi.decode(_must(c, CREATOR, data, c < 2 ? s : 0), (uint256));
     }
     function _stake(uint256 c, uint256 id, address user, uint8 side, uint256 dollars, address ref) internal {
         uint256 s = dollars * _unit(c);
-        bytes memory data = c % 2 == 0 ? abi.encodeCall(MimirV3.challengeClaim, (id, s, "", ref))
+        bytes memory data = c % 2 == 0 ? abi.encodeCall(MimirV3Erc20.challengeClaim, (id, s, "", ref))
             : c < 2 ? abi.encodeWithSignature("stake(uint256,uint8,address)", id, side, ref)
             : abi.encodeWithSignature("stake(uint256,uint8,address,uint256)", id, side, ref, s);
         _must(c, user, data, c < 2 ? s : 0);
@@ -39,7 +38,7 @@ contract LateDepositsTest is AuditAgentTest {
         if (c % 2 == 1) _must(c, who, abi.encodeWithSignature("claim(uint256)", id), 0);
     }
     function test_onlyLatePrincipalRefundedAndEarlyLossStillCounts() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "pool");
             _stake(c, id, ALICE, 2, 10, address(0));
             vm.warp(CUT); _stake(c, id, STRANGER, 2, 2, address(0));
@@ -55,7 +54,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_lateWinningStakeGetsNoProfitBothVsOddsModes() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "fixed");
             _stake(c, id, ALICE, 2, 5, address(0));
             vm.warp(CUT); _stake(c, id, STRANGER, 2, 2, address(0));
@@ -68,7 +67,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_allLateAndNoEligibleOppositionRefundWithoutProfit() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(CUT); uint256 id = _open(c, "pool");
             _stake(c, id, ALICE, 2, 10, address(0));
             uint256 a = _balance(c, CREATOR); uint256 b = _balance(c, ALICE);
@@ -78,7 +77,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_arbiterCanCorrectCutoffWithoutChangingSideAndReturnsBond() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "pool"); _stake(c, id, ALICE, 2, 10, address(0));
             vm.warp(CUT); _stake(c, id, STRANGER, 2, 2, address(0));
             _proposeCut(c, id, 1, 0); _set(c, AUDIT);
@@ -93,7 +92,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_earlyCreatorWithOnlyLateOppositionGetsPrincipalNotProfit() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "pool");
             vm.warp(CUT); _stake(c, id, ALICE, 2, 2, address(0));
             uint256 a = _balance(c, CREATOR); uint256 b = _balance(c, ALICE);
@@ -103,7 +102,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_timeoutHonorsProposedCutoffAndEarlyLoss() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "pool"); _stake(c, id, ALICE, 2, 10, address(0));
             vm.warp(CUT); _stake(c, id, STRANGER, 2, 2, address(0));
             uint256 a = _balance(c, CREATOR); uint256 b = _balance(c, ALICE); uint256 late = _balance(c, STRANGER);
@@ -116,7 +115,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_poolLateLosingHedgeDoesNotReduceCopyFeesOrWinProfit() public {
-        for (uint256 c = 1; c < 4; c += 2) {
+        for (uint256 c = 3; c < 4; c += 2) {
             vm.warp(T0); uint256 id = _open(c, "pool");
             _stake(c, id, ALICE, 1, 10, AUDIT); _stake(c, id, STRANGER, 2, 20, address(0));
             vm.warp(CUT); _stake(c, id, ALICE, 2, 10, address(0)); _stake(c, id, ALICE, 1, 5, AUDIT);
@@ -130,7 +129,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_poolPureLateRefundWorksWhilePausedAndWinnerWaits() public {
-        for (uint256 c = 1; c < 4; c += 2) {
+        for (uint256 c = 3; c < 4; c += 2) {
             vm.warp(T0); uint256 id = _open(c, "pool"); _stake(c, id, ALICE, 2, 10, address(0));
             vm.warp(CUT); _stake(c, id, STRANGER, 1, 2, address(0));
             _proposeCut(c, id, 1, CUT); _finish(c, id);
@@ -142,7 +141,7 @@ contract LateDepositsTest is AuditAgentTest {
         }
     }
     function test_cutoffCannotBeSetByStrangerOrMutatedAfterProposalOrFinalization() public {
-        for (uint256 c; c < 4; c++) {
+        for (uint256 c = 2; c < 4; c++) {
             vm.warp(T0); uint256 id = _open(c, "pool"); _stake(c, id, ALICE, 2, 10, address(0));
             vm.warp(PROPOSED);
             bytes memory data = c % 2 == 0
@@ -157,7 +156,7 @@ contract LateDepositsTest is AuditAgentTest {
     }
 
     function test_vsPoolWinnerAndCopyFeesExcludeLateChallenger() public {
-        for (uint256 c; c < 4; c += 2) {
+        for (uint256 c = 2; c < 4; c += 2) {
             vm.warp(T0); uint256 id = _open(c, "pool"); _stake(c, id, ALICE, 2, 5, AUDIT);
             vm.warp(CUT); _stake(c, id, STRANGER, 2, 2, AUDIT);
             uint256 alice = _balance(c, ALICE); uint256 late = _balance(c, STRANGER);

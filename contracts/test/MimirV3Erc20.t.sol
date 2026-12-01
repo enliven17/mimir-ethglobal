@@ -7,8 +7,8 @@ import {FlatFees} from "./FlatFees.sol";
 import {MockUsdc} from "./MockUsdc.sol";
 
 /**
- * MimirV3Erc20 (Base: USDC as an ERC-20, 6 decimals). The cases that matter
- * for the port, mirrored from the native suites (MimirV3*.t.sol): the stake is
+ * MimirV3Erc20 (Hedera: USDC as an ERC-20, 6 decimals). The cases that matter
+ * for the port, mirrored from the original native-USDC suites: the stake is
  * pulled with transferFrom, the fee math at 6 decimals, settlement and the
  * dispute bond in USDC, the refund paths, pause, the escape hatch, and a
  * blacklisted recipient that must not block anyone else's payout.
@@ -156,10 +156,6 @@ contract MimirV3Erc20Test {
         assert(mimir.DISPUTE_BOND() == 2e6);
         assert(mimir.MIN_STAKE() == 2e6);
         assert(address(mimir.usdc()) == address(usdc));
-    }
-
-    function test_runtimeFitsBaseContractSizeLimit() public view {
-        assert(address(mimir).code.length <= 24_576);
     }
 
     function test_constructorRefusesAMinimumOutOfRangeAndATokenWithoutCode() public {

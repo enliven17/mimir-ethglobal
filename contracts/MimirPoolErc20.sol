@@ -19,9 +19,10 @@ interface IUsdc {
 }
 
 /**
- * MimirPoolErc20: MimirPool (contracts/MimirPool.sol, the Arc deployment)
- * ported to a chain where USDC is an ERC-20 (Base: 6 decimals, FiatToken v2
- * with EIP-2612 permit and a blacklist; gas is ETH). Every rule, role,
+ * MimirPoolErc20: the two-sided pool market on a chain where USDC is an ERC-20
+ * (Hedera: Circle's HTS token through its ERC-20 facade, 6 decimals; gas is
+ * HBAR; deployed on Hedera testnet at 0xDb2c2BB13a00eb5bF346a7752E4f5955d0cE6feD;
+ * the permit variants need a token with EIP-2612). Every rule, role,
  * timelock, pause semantic, fee, dispute flow, escape hatch and event is
  * MimirPool's; only the money transport and the amount constants differ:
  *
@@ -687,8 +688,8 @@ contract MimirPoolErc20 {
         _dispute(id);
     }
 
-    /// Sentinel: a Binance Agent ID holder may dispute without a position (BSC fee contract exposes
-    /// hasAgentId; on other chains the call fails and this is false). Gas-capped and never reverts.
+    /// Sentinel: a fee contract exposing hasAgentId(address) may let an account dispute without a
+    /// position; MimirFees has no such function, so the call fails and this is false. Gas-capped, never reverts.
     function _isSentinel(address a) private view returns (bool s) {
         address f = address(fees);
         assembly ("memory-safe") {

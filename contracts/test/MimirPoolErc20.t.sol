@@ -7,7 +7,7 @@ import {FlatFees} from "./FlatFees.sol";
 import {MockUsdc} from "./MockUsdc.sol";
 
 /**
- * MimirPoolErc20 (Base: USDC as an ERC-20, 6 decimals). The important cases of
+ * MimirPoolErc20 (Hedera: USDC as an ERC-20, 6 decimals). The important cases of
  * MimirPool.t.sol ported to the pulled-stake transport, plus what is new:
  * fee math at 6 decimals, the balance-delta check, permit, a token without a
  * return value, and a blacklisted winner whose payout is parked.

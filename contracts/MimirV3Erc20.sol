@@ -17,11 +17,11 @@ interface IUsdc {
 }
 
 /**
- * MimirV3Erc20 — MimirV3 (contracts/MimirV3.sol, the Arc deployment) ported
- * to a chain where USDC is an ERC-20 (Base: 6 decimals, FiatToken v2 with
- * EIP-2612 permit and a blacklist; gas is ETH). Every rule, role, timelock,
- * fee and dispute flow follows MimirV3. Base also uses wallet-bound private
- * invitations and permits paused, undisputed proposals to refund after grace.
+ * MimirV3Erc20 — the VS (duel) market on a chain where USDC is an ERC-20
+ * (Hedera: Circle's HTS token through its ERC-20 facade, 6 decimals; gas is
+ * HBAR). It uses wallet-bound private invitations and permits paused,
+ * undisputed proposals to refund after grace. Its runtime is over the EIP-170
+ * limit, so it is not deployed on Hedera yet (pools only).
  * The other differences are the money transport and amount constants:
  *
  *   - `usdc` is immutable, set by a new LAST constructor argument (must have code):
@@ -44,8 +44,8 @@ interface IUsdc {
  *     (100k, the push itself forwards all gas): a caller cannot starve a USDC
  *     transfer into failing (63/64 rule) and so force payouts into parking.
  *   - getPlatformStats().balance is usdc.balanceOf(this), not the native balance.
- *   - The short-dispute-window exemption is Base Sepolia (84532) and a local
- *     chain (31337) instead of Arc testnet (5042002).
+ *   - The short-dispute-window exemption covers test chain ids 84532 and 97
+ *     and a local chain (31337).
  *   - Constants rescaled from 18 to 6 decimals: MIN_STAKE_FLOOR 1e16 -> 1e4
  *     (0.01 USDC), MIN_STAKE_CEILING 100e18 -> 100e6 (100 USDC), DISPUTE_BOND
  *     2e18 -> 2e6 (2 USDC). Everything else is bps, counts or seconds. Caps set
@@ -431,7 +431,7 @@ contract MimirV3Erc20 {
         MIN_STAKE = _minStake;
         usdc = _usdc;
         require(_disputeWindow <= MAX_DISPUTE_WINDOW, "Mimir: dispute window too long");
-        // Base Sepolia (84532), BSC Testnet (97) and a local chain may test short windows; anywhere else a day at least.
+        // Test chain ids 84532 and 97 and a local chain may test short windows; anywhere else a day at least.
         if (block.chainid != 84532 && block.chainid != 97 && block.chainid != 31337 && _disputeWindow < MIN_LIVE_DISPUTE_WINDOW) {
             revert WindowTooShort();
         }
@@ -1022,8 +1022,8 @@ contract MimirV3Erc20 {
         _dispute(claimId);
     }
 
-    /// Sentinel: a Binance Agent ID holder may dispute without a position (BSC fee contract exposes
-    /// hasAgentId; on other chains the call fails and this is false). Gas-capped and never reverts.
+    /// Sentinel: a fee contract exposing hasAgentId(address) may let an account dispute without a
+    /// position; MimirFees has no such function, so the call fails and this is false. Gas-capped, never reverts.
     function _isSentinel(address a) private view returns (bool s) {
         address f = address(fees);
         assembly ("memory-safe") {

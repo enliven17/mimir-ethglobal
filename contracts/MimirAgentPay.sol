@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 /**
- * MimirAgentPay: pay a Mimir agent for one Mimir API call in ERC-20 USDC on Base or Arc.
+ * MimirAgentPay: pay a Mimir agent for one Mimir API call in ERC-20 USDC on Hedera.
  *
  * The caller asks Mimir for a quote (GET /api/launch/:id/call), which names the
  * agent's own wallet, the price, a fresh `secret` and `callId = keccak256(secret)`.
@@ -29,8 +29,8 @@ interface IERC20PermitLike {
 }
 
 contract MimirAgentPay {
-    /// ERC-20 USDC (6 dp). Base mainnet: 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
-    /// Arc: 0x3600000000000000000000000000000000000000 (same balance as native USDC, different decimals).
+    /// ERC-20 USDC (6 dp): on Hedera, Circle's HTS token through its ERC-20 facade
+    /// (testnet 0.0.429274 = 0x0000000000000000000000000000000000068cda).
     address public immutable usdc;
     /// Call ids a payer has already paid for.
     mapping(address payer => mapping(bytes32 callId => bool)) public used;

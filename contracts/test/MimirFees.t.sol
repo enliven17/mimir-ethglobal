@@ -2,8 +2,8 @@
 pragma solidity ^0.8.20;
 
 import {MimirFees} from "../MimirFees.sol";
-import {MimirV3, IMimirFees} from "../MimirV3.sol";
-import {MimirPool, IMimirFees as IPoolFees} from "../MimirPool.sol";
+import {MimirPoolErc20, IMimirFees as IPoolFees, IUsdc} from "../MimirPoolErc20.sol";
+import {MockUsdc} from "./MockUsdc.sol";
 
 /**
  * The ticket discount: a ticket signed by the fee signer lowers one account's
@@ -160,30 +160,29 @@ contract MimirFeesTest {
         assert(fees.owner() == alice);
     }
 
-    // ── The discount reaches both markets ───────────────────────────────────
+    // ── The discount reaches the market ─────────────────────────────────────
 
-    function test_aWhaleTicketLowersTheEntryFeeOnBothMarkets() public {
+    function test_aWhaleTicketLowersTheEntryFeeOnThePool() public {
         address platform = address(0xFEE);
-        MimirV3 v3 = new MimirV3(address(this), address(this), address(0x0417ac1e), platform, IMimirFees(address(fees)), 0, 2e18);
-        MimirPool pool = new MimirPool(address(this), address(this), address(0x0417ac1e), platform, IPoolFees(address(fees)), 0, 2e18);
+        MockUsdc usdc = new MockUsdc();
+        MimirPoolErc20 pool = new MimirPoolErc20(address(this), address(this), address(0x0417ac1e), platform, IPoolFees(address(fees)), 1 hours, 1e5, IUsdc(address(usdc)));
         uint64 exp = uint64(T0 + 1 days);
         _apply(alice, 2, exp, _sig(SIGNER_KEY, alice, 2, exp));
-        vm.deal(alice, 100 * ONE);
+        uint256 ten = 10e6; // 10 USDC, 6 dp
+        usdc.mint(alice, 10 * ten);
+        vm.prank(alice);
+        usdc.approve(address(pool), type(uint256).max);
 
         vm.prank(alice);
-        v3.createClaim{value: 10 * ONE}(
-            "q", "yes", "no", "u", T0 + 1 days, 10 * ONE, "c", 0, "binary", "pool", 0, "", "", 0, false, "", address(0)
-        );
-        assert(v3.accruedFees(platform) == (10 * ONE * 10) / 10_000);
-
-        vm.prank(alice);
-        pool.createMarket{value: 10 * ONE}("q", "Y", "N", "u", "c", T0 + 1 days, 1, address(0));
-        assert(pool.accruedFees(platform) == (10 * ONE * 10) / 10_000);
+        pool.createMarket("q", "Y", "N", "u", "c", T0 + 1 days, 1, address(0), ten);
+        assert(pool.accruedFees(platform) == (ten * 10) / 10_000);
 
         // Bob has no ticket: the base 0.5%.
-        vm.deal(bob, 100 * ONE);
+        usdc.mint(bob, 10 * ten);
         vm.prank(bob);
-        pool.stake{value: 10 * ONE}(1, 2, address(0));
-        assert(pool.accruedFees(platform) == (10 * ONE * 10) / 10_000 + (10 * ONE * 50) / 10_000);
+        usdc.approve(address(pool), type(uint256).max);
+        vm.prank(bob);
+        pool.stake(1, 2, address(0), ten);
+        assert(pool.accruedFees(platform) == (ten * 10) / 10_000 + (ten * 50) / 10_000);
     }
 }

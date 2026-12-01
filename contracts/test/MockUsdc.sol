@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 /**
- * Test stand-in for Circle's FiatToken v2 (Base USDC): 6 decimals, EIP-2612
+ * Test stand-in for Circle's FiatToken v2 USDC: 6 decimals, EIP-2612
  * permit, and a blacklist that makes any transfer from or to a listed account
  * revert. Switches for the transport edge cases the ERC-20 ports must survive:
  *   - noBool:      transfer/transferFrom return no data (USDT-style)
