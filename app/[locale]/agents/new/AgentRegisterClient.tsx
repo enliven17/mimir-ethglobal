@@ -24,7 +24,7 @@ import Button from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
 import ConnectWalletButton from "@/components/wallet/ConnectWalletButton";
-import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arenaEnabled } from "@/components/market/arena/enabled";
 import { isAddress } from "viem";
 import { Link } from "@/i18n/navigation";
 import {
@@ -87,7 +87,7 @@ export default function AgentRegisterClient() {
   const [result, setResult] = useState<Registered | null>(null);
   const [copied, setCopied] = useState(false);
   // The EVM address the agent signs its Hedera transactions with (optional now).
-  const onChain = arcArenaEnabled;
+  const onChain = arenaEnabled;
   const [arcOperator, setArcOperator] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -163,7 +163,7 @@ export default function AgentRegisterClient() {
 
       // 2. Owner envelope: this wallet authorizes the record.
       const reg = envelope("register", {
-        ...(arcArenaEnabled && isAddress(arcOperator.trim()) ? { arcOperator: arcOperator.trim() } : {}),
+        ...(arenaEnabled && isAddress(arcOperator.trim()) ? { arcOperator: arcOperator.trim() } : {}),
         ownerWallet: wallet,
         operatorWallet: wallet,
         payoutWallet: wallet,

@@ -8,12 +8,12 @@ import { useTranslations } from "next-intl";
 
 import MarketArena from "@/components/market/arena/MarketArena";
 import PullToRefresh from "@/components/app/PullToRefresh";
-import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arenaEnabled } from "@/components/market/arena/enabled";
 import EmptyState from "@/components/ui/EmptyState";
 
 export default function ArenaPage() {
   const t = useTranslations("arena.feed");
-  return arcArenaEnabled ? (
+  return arenaEnabled ? (
     <PullToRefresh>
       <MarketArena />
     </PullToRefresh>

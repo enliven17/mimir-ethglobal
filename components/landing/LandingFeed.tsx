@@ -5,7 +5,7 @@ import { requestRefresh } from "@/lib/motion";
 import type { LandingFeed } from "@/lib/landing";
 import { useQuery } from "@/lib/convex-react";
 import { api } from "@/convex/_generated/api";
-import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arenaEnabled } from "@/components/market/arena/enabled";
 import { arcLandingFeed } from "@/lib/market/landing";
 
 /**
@@ -53,5 +53,5 @@ const OFFLINE: FeedState = { feed: null, status: "error" };
 
 /** Without the Hedera contracts and Convex configured there is no feed: the sections show their offline state. */
 export default function LandingFeedProvider({ children }: { children: ReactNode }) {
-  return arcArenaEnabled ? <ArcLandingFeedProvider>{children}</ArcLandingFeedProvider> : <FeedContext.Provider value={OFFLINE}>{children}</FeedContext.Provider>;
+  return arenaEnabled ? <ArcLandingFeedProvider>{children}</ArcLandingFeedProvider> : <FeedContext.Provider value={OFFLINE}>{children}</FeedContext.Provider>;
 }

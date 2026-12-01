@@ -16,7 +16,7 @@ import { decodeFunctionData } from "viem";
 import { useMarketAccount } from "@/components/market/arena/useMarketAccount";
 import { toIndexUnits } from "@/lib/chains/amounts";
 import { ERC20_ABI } from "@/lib/chains/client";
-import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arenaEnabled } from "@/components/market/arena/enabled";
 import { ERC20_V3_ABI as MIMIR_V3_ABI } from "@/lib/chains/calls";
 import BasketCurve from "@/components/baskets/BasketCurve";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -228,7 +228,7 @@ export default function BasketDetailClient({ basketId }: { basketId: string }) {
     setNotice(null);
     setMirroring(signal.claimId);
     try {
-      if (arcArenaEnabled) {
+      if (arenaEnabled) {
         await mirrorOnArc(signal);
         return;
       }

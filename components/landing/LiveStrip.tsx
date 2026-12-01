@@ -1,6 +1,6 @@
 "use client";
 
-import { arcArenaEnabled } from "@/components/market/arena/enabled";
+import { arenaEnabled } from "@/components/market/arena/enabled";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Marquee, RollingNumber, useInViewOnce } from "@/components/motion";
@@ -77,14 +77,14 @@ export default function LiveStrip() {
           </dd>
         </div>
         <div className="l-stat">
-          <dt>{arcArenaEnabled ? t("openNow") : t("liveOnEr")}</dt>
+          <dt>{arenaEnabled ? t("openNow") : t("liveOnEr")}</dt>
           <dd>{value(stats.liveOnEr, whole)}</dd>
         </div>
         <div className="l-src" data-state={status}>
           <dt className="sr-only">{t("network")}</dt>
           <dd className="flex items-center gap-2">
             <span aria-hidden className="live-dot !h-1.5 !w-1.5" />
-            {status === "error" ? t("offline") : arcArenaEnabled ? t("networkArc") : t("networkValue")}
+            {status === "error" ? t("offline") : arenaEnabled ? t("networkArc") : t("networkValue")}
           </dd>
         </div>
       </dl>
