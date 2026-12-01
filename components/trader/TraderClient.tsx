@@ -144,7 +144,8 @@ function DecisionRow({ d }: { d: Decision }) {
 export default function TraderClient({ identity }: { identity: TraderIdentity | null }) {
   const books = useBooks(identity?.address ?? null);
   const AGENT_TOPIC = identity?.hcsTopic ?? "";
-  const feed = useQuery(api.traderDb.feed, { limit: 60 }) as Decision[] | undefined;
+  // null when the backend is off (lib/convex-react.ts): same as no decisions.
+  const feed = (useQuery(api.traderDb.feed, { limit: 60 }) ?? undefined) as Decision[] | undefined;
   const sent = feed?.filter((d) => d.action === "stake" || d.action === "approved") ?? [];
   const pending = feed?.filter((d) => d.action === "propose").length ?? 0;
   return (
