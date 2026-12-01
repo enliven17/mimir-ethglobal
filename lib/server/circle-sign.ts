@@ -13,6 +13,7 @@ import { formatEther, type Address, type Hex } from "viem";
 import type { ArcCall } from "../market/session";
 import { chainPublicClient } from "../chains/client";
 import type { MarketChain } from "../chains/registry";
+import { isLocalWallet, localWalletAccount } from "./agent-keys";
 import { signTransaction } from "./circle-w3s";
 
 /** Head room over the node's gas estimate, in percent. */
@@ -58,7 +59,7 @@ export function gasBudget(estimate: bigint, gasPrice: bigint, value = 0n): { gas
   return { gas, maxCostWei: gas * gasPrice + value };
 }
 
-/** One call from a signing-only Circle wallet: build, sign at Circle, broadcast, wait. Returns the mined tx hash. */
+/** One call from a signing-only wallet (Circle, or a local agent key): build, sign, broadcast, wait. Returns the mined tx hash. */
 export async function circleSignAndSend(chain: MarketChain, w: { walletId: string; address: string }, call: ArcCall): Promise<Hex> {
   const pub = chainPublicClient(chain);
   const from = w.address as Address;
@@ -73,8 +74,12 @@ export async function circleSignAndSend(chain: MarketChain, w: { walletId: strin
   if (balance < maxCostWei) {
     throw new Error(`${from} has ${formatEther(balance)} ${chain.gas.symbol} on ${chain.label}, needs ~${formatEther(maxCostWei)} for gas`);
   }
-  const signed = await signTransaction(w.walletId, circleTxObject({ chainId: chain.chainId, nonce, to: call.to, data: call.data, value, gas, gasPrice }));
-  const hash = await pub.sendRawTransaction({ serializedTransaction: signedTxHex(signed) });
+  const tx = { chainId: chain.chainId, nonce, to: call.to, data: call.data, value, gas, gasPrice };
+  // A local wallet (lib/server/agent-keys.ts) signs here with the same transaction Circle would have signed.
+  const signed = isLocalWallet(w.walletId)
+    ? await localWalletAccount(w.walletId).signTransaction({ type: "eip1559", chainId: tx.chainId, nonce, to: call.to, data: call.data, value, gas, maxFeePerGas: gasPrice, maxPriorityFeePerGas: gasPrice })
+    : signedTxHex(await signTransaction(w.walletId, circleTxObject(tx)));
+  const hash = await pub.sendRawTransaction({ serializedTransaction: signed });
   const rc = await pub.waitForTransactionReceipt({ hash, timeout: RECEIPT_TIMEOUT_MS });
   if (rc.status !== "success") throw new Error(`tx reverted on ${chain.label}: ${hash}`);
   return hash;
