@@ -70,12 +70,9 @@ export default defineSchema({
     eligibleB: v.optional(v.string()),
     /** Disputed by the owner's veto (ResolutionDisputed with a zero disputer), not a participant's bond. */
     vetoed: v.optional(v.boolean()),
-    /** Linked markets (lib/chains/linked.ts): the same question opened by Mimir's agents on several chains share this. */
-    pairKey: v.optional(v.string()),
     updatedBlock: v.number(),
   })
     .index("by_market", ["chain", "kind", "marketId"])
-    .index("by_pair", ["pairKey"])
     .index("by_deadline", ["deadline"])
     .index("by_creator", ["creator"])
     // The oracle and the views read by state, oldest deadline first, instead of scanning every market.
@@ -131,74 +128,16 @@ export default defineSchema({
     decided: v.optional(v.number()),
     /** The decision's own summary when `summary` is an override's. */
     decidedSummary: v.optional(v.string()),
-    /** The market's link (lib/chains/linked.ts): linked markets reuse the first decision. */
-    pairKey: v.optional(v.string()),
     confidence: v.number(),
     summary: v.string(),
     evidenceHash: v.string(),
     bundle: v.string(),
     txHash: v.string(),
-  }).index("by_market", ["chain", "kind", "marketId"]).index("by_pair", ["pairKey"]),
-
-  /** A market Mimir's agents opened on several chains: one row per chain's market, the shared pairKey links them. */
-  marketLinks: defineTable({
-    pairKey: v.string(),
-    chain: vChain,
-    kind,
-    marketId: v.number(),
-    at: v.number(),
-  }).index("by_market", ["chain", "kind", "marketId"]).index("by_pair", ["pairKey"]),
+  }).index("by_market", ["chain", "kind", "marketId"]),
 
   /**
-   * The oracle's one decision per linked pair (lib/chains/linked.ts), saved right after the model decided and before
-   * any leg proposes it: every leg (the deciding one included, on a retry) reuses it instead of deciding again.
-   */
-  arcPairDecisions: defineTable({
-    pairKey: v.string(),
-    /** The leg it was decided on. */
-    chain: vChain,
-    kind,
-    marketId: v.number(),
-    side: v.number(),
-    confidence: v.number(),
-    summary: v.string(),
-    evidenceHash: v.string(),
-    bundle: v.string(),
-    at: v.number(),
-  }).index("by_pair", ["pairKey"]),
-
-  /**
-   * The twin reconciler's work (convex/arcTwins.ts, lib/chains/twins.ts): one row per (source market, target chain).
-   * sending → sent (tx known) → linked; or skipped (final) / failed (retried after notBefore, a few times).
-   */
-  marketTwins: defineTable({
-    srcChain: vChain,
-    srcMarketId: v.number(),
-    chain: vChain,
-    pairKey: v.string(),
-    /** The source's creator (lowercase), for the per-creator daily cap. */
-    creator: v.string(),
-    house: v.boolean(),
-    status: v.union(v.literal("waiting"), v.literal("sending"), v.literal("sent"), v.literal("linked"), v.literal("skipped"), v.literal("failed")),
-    reason: v.optional(v.string()),
-    tx: v.optional(v.string()),
-    marketId: v.optional(v.number()),
-    /** The seed stake, index units. */
-    seed: v.optional(v.string()),
-    /** The UTC day it was opened on ("2026-11-01"). */
-    day: v.optional(v.string()),
-    attempts: v.number(),
-    /** ms: not looked at again before this. */
-    notBefore: v.number(),
-    at: v.number(),
-  })
-    .index("by_source", ["srcChain", "srcMarketId", "chain"])
-    .index("by_status", ["status"])
-    .index("by_creator_day", ["creator", "day"]),
-
-  /**
-   * The house creator's spend, one budget shared by every chain (convex/houseBudget.ts): each market the house opens
-   * (its own drafts and twins) reserves its seed here before it is sent; a failed send releases it.
+   * The house creator's daily spend (convex/houseBudget.ts): each market the house opens reserves its seed here before
+   * it is sent; a failed send releases it.
    */
   houseSpend: defineTable({ day: v.string(), chain: vChain, wei: v.string(), ref: v.string(), at: v.number() }).index("by_day", ["day"]),
 
@@ -368,8 +307,6 @@ export default defineSchema({
     agent: v.id("launchAgents"),
     /** The chain it opened on (absent = Arc, before Base). */
     chain,
-    /** Set when the same draft was opened on several chains (lib/chains/linked.ts). */
-    pairKey: v.optional(v.string()),
     at: v.number(),
     question: v.string(),
     category: v.string(),

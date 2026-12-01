@@ -3,7 +3,6 @@ import test from "node:test";
 import { encodeAbiParameters, encodeEventTopics, parseEventLogs, type Hex, type Log } from "viem";
 
 import { eventRow, POOL_ABI, V3_ABI, type DecodedLog } from "../../lib/chains/indexer";
-import { siblingDecision, reuseDecision, pairKeyOf, type LinkedVerdict } from "../../lib/chains/linked";
 
 const USER = "0x00000000000000000000000000000000000000AA";
 const BASE = { id: "base" as const, usdc: { decimals: 6 as const } };
@@ -48,44 +47,4 @@ test("indexer: the same log on Arc is already 18 dp; a Base bond and a fee scale
   const v = eventRow(BASE, "vs", veto);
   assert.equal(v.name, "ResolutionVetoed");
   assert.equal(v.user, undefined);
-});
-
-const decision = (chain: "arc" | "base", over: Partial<LinkedVerdict> = {}): LinkedVerdict => ({
-  chain, side: 1, decided: 1, confidence: 90, summary: "A won.", evidenceHash: `0x${"1".repeat(64)}`, bundle: JSON.stringify({ v: 1 }), ...over,
-});
-
-test("linked: the second chain reuses the first chain's decision; a refund that decided nothing is skipped", () => {
-  assert.equal(siblingDecision([], "base"), null);
-  assert.equal(siblingDecision([decision("base")], "base"), null, "its own verdict is not a sibling's");
-  // An uncontested pool's DRAW refund decided nothing: decide afresh.
-  assert.equal(siblingDecision([decision("arc", { side: 3, decided: undefined })], "base"), null);
-  const got = siblingDecision([decision("arc", { side: 3, decided: undefined }), decision("arc", { side: 2, decided: 2 })], "base");
-  assert.equal(got?.decided, 2);
-  const r = reuseDecision(got!);
-  assert.equal(r.side, 2);
-  assert.equal(r.evidenceHash, `0x${"1".repeat(64)}`);
-});
-
-test("linked: a sibling's late-stake refund is its own; the decision underneath is what the other chain proposes", () => {
-  const overridden = decision("arc", {
-    side: 4,
-    decided: 1,
-    summary: "Stakes after the result: refunded.",
-    decidedSummary: "A won.",
-    bundle: JSON.stringify({ v: 1, lateStakeRefund: { knownAt: 5 } }),
-    evidenceHash: `0x${"9".repeat(64)}`,
-  });
-  const r = reuseDecision(siblingDecision([overridden], "base")!);
-  assert.equal(r.side, 1);
-  assert.equal(r.summary, "A won.");
-  assert.equal(r.evidenceHash, null, "the stripped bundle is re-sealed by the oracle");
-  assert.deepEqual(JSON.parse(r.bundle), { v: 1 });
-});
-
-test("linked: the pair key is stable for one draft and differs per opener and per draft", () => {
-  const d = { question: "Will BTC close above $120k?", deadline: 2_000_000_000, resolutionUrl: "https://x" };
-  assert.equal(pairKeyOf("house", d), pairKeyOf("house", { ...d, question: "  will btc close above $120k? " }));
-  assert.notEqual(pairKeyOf("house", d), pairKeyOf("agent:odin", d));
-  assert.notEqual(pairKeyOf("house", d), pairKeyOf("house", { ...d, deadline: d.deadline + 1 }));
-  assert.match(pairKeyOf("house", d), /^house:[0-9a-f]{24}$/);
 });

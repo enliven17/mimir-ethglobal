@@ -17,8 +17,6 @@ crons.interval("arc oracle", { minutes: 5 }, internal.arcOracle.tick, {});
 crons.interval("arc council", { minutes: 30 }, internal.arcCouncil.tick, {});
 // The house market creator: drafts and opens pools every 2 hours (convex/arcCreator.ts).
 crons.interval("arc market creator", { hours: 2 }, internal.arcCreator.tick, {});
-// The twin reconciler: no-op in single-chain mode (convex/arcTwins.ts).
-crons.interval("market twins", { hours: 1 }, internal.arcTwins.tick, {});
 // The app store's housekeeping (convex/appStore.ts).
 crons.interval("app store sweep", { minutes: 30 }, internal.appStore.sweep, {});
 // The watchdog: admin alerts (convex/arcWatch.ts).

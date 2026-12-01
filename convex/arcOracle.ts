@@ -10,13 +10,9 @@
 // While a contract is paused (the owner's emergency stop), skip proposals, finalizations and contested winner payouts.
 // Expired proposals can refund after their full grace, and pool refunds remain payable while paused.
 // A deferred or failed decision is retried with exponential backoff (lib/oracle-queue.ts). Disputes go to the owner (the arbiter), not here.
-// Linked markets (lib/chains/linked.ts): the same question on Base and Arc is decided ONCE per pairKey. The decision is
-// stored (arcPairDecisions) before any leg proposes it, every leg proposes that same decision (its own late-stake and
-// uncontested-refund rules still apply), the legs share one backoff while it is deferred (arc.oracleWork), and if the
-// house is in any leg the house bar applies to the pair. A mainnet market never reuses a decision made for a testnet one.
-// Env: ORACLE_KEY (the contracts' oracle EOA, the SAME address on every chain; ARC_ORACLE_KEY is a deprecated alias;
-// gas in USDC on Arc and ETH on Base, keep it funded on both), the LLM keys lib/llm.ts reads, the chain env
-// lib/chains/registry.ts serverMarketChains reads.
+// One market is one pool on Hedera, decided once here.
+// Env: ORACLE_KEY (the contracts' oracle EOA; it pays gas in HBAR, keep it funded), the LLM keys lib/llm.ts reads,
+// the chain env lib/chains/registry.ts serverMarketChains reads.
 import { applyPayoutPolicy } from "../lib/oracle-payout-policy";
 import { createPublicClient, createWalletClient, parseAbi, toHex, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
@@ -32,7 +28,6 @@ import { sealBundle, type VerdictBundle } from "../lib/verdict-bundle";
 import type { OnchainClaim } from "../lib/market-claim";
 import { chainTransport, viemChainOf } from "../lib/chains/client";
 import { houseAddresses, oracleKeyFor } from "../lib/chains/house";
-import { reuseDecision, siblingDecision } from "../lib/chains/linked";
 import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
 
 const V3 = parseAbi([
@@ -136,7 +131,7 @@ export const tick = internalAction({
         continue;
       }
       try {
-        await settleChain(ctx, s, registry.chains);
+        await settleChain(ctx, s);
       } catch (err) {
         console.warn(`[oracle] ${id}: ${errText(err)}`);
       }
@@ -144,7 +139,7 @@ export const tick = internalAction({
   },
 });
 
-async function settleChain(ctx: ActionCtx, s: Setup, chains: Record<MarketChain["id"], MarketChain>): Promise<void> {
+async function settleChain(ctx: ActionCtx, s: Setup): Promise<void> {
     const c = s.cfg.id;
     const now = Math.floor(Date.now() / 1000);
     const contract = (kind: "vs" | "pool") => (kind === "vs" ? s.mimirV3 : s.mimirPool);
@@ -165,72 +160,31 @@ async function settleChain(ctx: ActionCtx, s: Setup, chains: Record<MarketChain[
         if (m.kind === "pool" && (BigInt(m.stakeA) === 0n || BigInt(m.stakeB) === 0n)) {
           const summary = "Only one side was staked, so every stake is refunded.";
           const tx = await write(s, { address: s.mimirPool, abi: POOL, functionName: "resolveWithCutoff", args: [BigInt(m.marketId), SIDE.DRAW, summary, ZERO_HASH, 0n] });
-          await ctx.runMutation(internal.arc.saveVerdict, { chain: c, kind: m.kind, marketId: m.marketId, side: SIDE.DRAW, confidence: 100, summary, evidenceHash: ZERO_HASH, bundle: "{}", txHash: tx, ...(m.pairKey ? { pairKey: m.pairKey } : {}) });
+          await ctx.runMutation(internal.arc.saveVerdict, { chain: c, kind: m.kind, marketId: m.marketId, side: SIDE.DRAW, confidence: 100, summary, evidenceHash: ZERO_HASH, bundle: "{}", txHash: tx });
           console.log(`${tag}: uncontested, refund proposed ${tx}`);
           changed = true;
           continue;
         }
-        // A linked market already decided on another chain: propose that same decision (lib/chains/linked.ts).
-        const linked = m.pairKey
-          ? siblingDecision(
-              (await ctx.runQuery(internal.arc.linkedVerdicts, { pairKey: m.pairKey })).filter((v) => !(s.mainnet && chains[v.chain]?.network !== "mainnet")),
-              c,
-            )
-          : null;
-        let side: number;
-        let confidence: number;
-        let summary: string;
-        let hash: Hex;
-        let bundle: unknown;
-        let verdictName: string;
-        if (linked) {
-          const r = reuseDecision(linked);
-          side = r.side;
-          confidence = r.confidence;
-          summary = r.summary;
-          bundle = JSON.parse(r.bundle || "{}");
-          hash = (r.evidenceHash as Hex | null) ?? toHex(sealBundle(bundle as VerdictBundle).bytes);
-          verdictName = Object.entries(SIDE).find(([, n]) => n === side)?.[0] ?? String(side);
-          console.log(`${tag}: linked (${m.pairKey}), reusing the ${linked.chain} decision: side ${side}`);
-        } else {
-          const full = await ctx.runQuery(internal.arc.marketWithPositions, { chain: c, kind: m.kind, marketId: m.marketId });
-          // One decision for the whole pair: if the house is in any leg (its twin seed, its own draft), the house bar applies.
-          const houseHeld = m.pairKey ? await ctx.runQuery(internal.arc.pairHouseHeld, { pairKey: m.pairKey, house: [...s.house] }) : false;
-          const raw: SettlementDecision | null = await decide(
-            { oracle: addr(s.account.address.toLowerCase()), house: s.house, houseHeld, jury: null },
-            asClaim(s.cfg, m, full?.positions ?? []),
-          );
-          if (!raw) {
-            console.log(`${tag}: deferred`);
-            // A game in progress ends within a couple of hours: look again every few minutes, not after a 2-hour backoff.
-            const capMinutes = m.category === "sports" ? SPORTS_RETRY_CAP_MINUTES : undefined;
-            await ctx.runMutation(internal.arc.deferMarket, { chain: c, kind: m.kind, marketId: m.marketId, capMinutes });
-            continue;
-          }
-          const decision = applyPayoutPolicy(raw, s.mainnet, s.extraHosts);
-          if (!decision.policy.pay) console.log(`${tag}: payout policy → refund (${decision.policy.reason})`);
-          side = SIDE[decision.verdict.verdict];
-          confidence = decision.verdict.confidence;
-          summary = decision.verdict.explanation.slice(0, 500);
-          hash = toHex(decision.evidenceHash);
-          bundle = decision.bundle;
-          verdictName = decision.verdict.verdict;
-          if (m.pairKey) {
-            // Stored before anything is proposed: every leg, this one too on a retry, reuses it (no second model call).
-            const kept = await ctx.runMutation(internal.arc.savePairDecision, {
-              pairKey: m.pairKey, chain: c, kind: m.kind, marketId: m.marketId, side, confidence, summary, evidenceHash: hash, bundle: JSON.stringify(bundle),
-            });
-            if (!kept.fresh) {
-              // Another run decided this pair first: propose that decision, not ours.
-              side = kept.side;
-              confidence = kept.confidence;
-              summary = kept.summary;
-              hash = kept.evidenceHash as Hex;
-              bundle = JSON.parse(kept.bundle || "{}");
-              verdictName = Object.entries(SIDE).find(([, n]) => n === side)?.[0] ?? String(side);
-            }
-          }
+        const full = await ctx.runQuery(internal.arc.marketWithPositions, { chain: c, kind: m.kind, marketId: m.marketId });
+        const raw: SettlementDecision | null = await decide(
+          { oracle: addr(s.account.address.toLowerCase()), house: s.house, jury: null },
+          asClaim(s.cfg, m, full?.positions ?? []),
+        );
+        if (!raw) {
+          console.log(`${tag}: deferred`);
+          // A game in progress ends within a couple of hours: look again every few minutes, not after a 2-hour backoff.
+          const capMinutes = m.category === "sports" ? SPORTS_RETRY_CAP_MINUTES : undefined;
+          await ctx.runMutation(internal.arc.deferMarket, { chain: c, kind: m.kind, marketId: m.marketId, capMinutes });
+          continue;
         }
+        const decision = applyPayoutPolicy(raw, s.mainnet, s.extraHosts);
+        if (!decision.policy.pay) console.log(`${tag}: payout policy → refund (${decision.policy.reason})`);
+        const side = SIDE[decision.verdict.verdict];
+        const confidence = decision.verdict.confidence;
+        let summary = decision.verdict.explanation.slice(0, 500);
+        let hash: Hex = toHex(decision.evidenceHash);
+        let bundle: unknown = decision.bundle;
+        const verdictName = decision.verdict.verdict;
         const decided = side;
         const decidedSummary = summary;
         // Commit eligibility with the verdict. On-chain deposit histories determine refund amounts.
@@ -260,7 +214,6 @@ async function settleChain(ctx: ActionCtx, s: Setup, chains: Record<MarketChain[
           side,
           decided,
           ...(decidedSummary !== summary ? { decidedSummary } : {}),
-          ...(m.pairKey ? { pairKey: m.pairKey } : {}),
           confidence,
           summary,
           evidenceHash: hash,

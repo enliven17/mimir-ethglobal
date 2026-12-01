@@ -1,7 +1,6 @@
 /**
  * The local first step of claim moderation: obvious disallowed topics blocked without any model call. Shared by the
- * web route (lib/server/claim-moderation.ts) and the backend's twin reconciler (convex/arcTwins.ts), which re-checks
- * a user's market before Mimir opens its twin on another chain. Pure.
+ * web route (lib/server/claim-moderation.ts). Pure.
  */
 import type { ClaimModerationViolationCode } from "./sanitize-moderation-result";
 

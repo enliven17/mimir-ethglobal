@@ -20,13 +20,12 @@ const dayStart = (now: number) => {
 
 /**
  * Today's count and the last one, from our records and from the chain index (by its Arc and Base wallets): a Circle
- * call that timed out but landed is not in our records, and must still count. One draft opened on two chains (one
- * pairKey) counts once.
+ * call that timed out but landed is not in our records, and must still count.
  */
 async function opened(ctx: QueryCtx, agent: Id<"launchAgents">, wallets: Array<string | undefined>, now: number) {
   const rows = await ctx.db.query("launchMarkets").withIndex("by_agent", (q) => q.eq("agent", agent).gte("at", dayStart(now))).collect();
   const last = await ctx.db.query("launchMarkets").withIndex("by_agent", (q) => q.eq("agent", agent)).order("desc").first();
-  const drafts = new Set(rows.map((r) => r.pairKey ?? r._id)).size;
+  const drafts = rows.length;
   let chainToday = 0;
   let chainLast = 0;
   for (const w of new Set(wallets.filter((x): x is string => Boolean(x)).map((x) => x.toLowerCase()))) {
@@ -76,7 +75,7 @@ export const forCreate = internalQuery({
 
 export const record = internalMutation({
   args: {
-    agent: v.id("launchAgents"), chain: vChain, pairKey: v.optional(v.string()), question: v.string(), category: v.string(), resolutionUrl: v.string(), deadline: v.number(),
+    agent: v.id("launchAgents"), chain: vChain, question: v.string(), category: v.string(), resolutionUrl: v.string(), deadline: v.number(),
     side: v.number(), seedUsdc: v.number(), tx: v.string(), why: v.string(),
   },
   handler: async (ctx, a) => {

@@ -1,25 +1,19 @@
 "use node";
 
-// The house market creator on every enabled market chain, as a Convex cron step. Each tick:
-//   1. cancel its own VS claims that closed with no challenger (their stake comes back), on each chain
+// The house market creator on Hedera, as a Convex cron step. Each tick:
+//   1. cancel its own VS claims that closed with no challenger (their stake comes back)
 //   2. count its joinable markets; at MAX_ACTIVE_CLAIMS, stop
 //   3. draft from the same rule-built sources (crypto, $ANSEM, sports, stocks, Polymarket when enabled), gate them on
 //      chain limits and the decidability score, drop duplicates of its live markets, optionally council-preflight them
-//   4. open each as a two-sided pool (anyone stakes either side) on EVERY enabled chain where the creator has a
-//      Circle developer-controlled wallet (the key stays with Circle), Base first; its stake backs side A. The copies
-//      share a pairKey (lib/chains/linked.ts): the page links them and the oracle settles them with one decision.
-//      A leg that could not open (no funds, a Circle error) is opened later by the twin reconciler (convex/arcTwins.ts).
-//      A pool nobody joined is refunded by the oracle. Leftover VS claims from before the switch are cancelled by step 1.
-// Budget: CREATOR_DAILY_BUDGET_USDC is ONE budget for every chain, shared with the twins (convex/houseBudget.ts).
-// CREATOR_DAILY_MARKETS counts the house's own drafts per chain.
-// Env: ARC_CREATOR_WALLET / BASE_CREATOR_WALLET ({"id","address"}; the Base one needs ETH for gas and USDC), CIRCLE_API_KEY,
+//   4. open each as a two-sided pool (anyone stakes either side) from the creator's Circle developer-controlled wallet
+//      (Circle signs, we broadcast: lib/server/circle-sign.ts); its stake backs side A.
+//      A pool nobody joined is refunded by the oracle.
+// Budget: CREATOR_DAILY_BUDGET_USDC (convex/houseBudget.ts); CREATOR_DAILY_MARKETS counts the house's drafts a day.
+// Env: HEDERA_CREATOR_WALLET ({"id","address"}; it needs HBAR for gas and USDC), CIRCLE_API_KEY,
 //      CIRCLE_ENTITY_SECRET, the CREATOR_* knobs of the old worker, MIMIR_PAUSE_CREATE_MARKET=1, MARKET_CREATOR_DRY_RUN=1.
 
-import { createWalletClient, zeroAddress, type Hex } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
 import { internal } from "./_generated/api";
 import { internalAction } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
 import { gatherCouncilPreflight, preflightKeeps, preflightPersonas } from "../agents/market-creator/council-preflight";
 import { draftProblem, scoreDraft, type DraftClaim } from "../agents/market-creator/draft";
 import { draftCryptoClaims } from "../agents/market-creator/crypto";
@@ -27,62 +21,10 @@ import { draftSportsClaims } from "../agents/market-creator/sports";
 import { draftStockClaims } from "../agents/market-creator/stocks";
 import { fetchPolymarketCandidates, isPolymarketEnabled, polymarketDraft } from "../agents/market-creator/polymarket";
 import { filterDuplicates, signatureOf } from "../agents/market-creator/dedupe";
-import { toChainUnits, usdToIndex } from "../lib/chains/amounts";
-import { ERC20_POOL_ABI } from "../lib/chains/calls";
-import { chainPublicClient, chainTransport, ERC20_ABI, usdcAllowanceWei, viemChainOf } from "../lib/chains/client";
-import { houseCreatorWallet, type CircleWallet } from "../lib/chains/house";
-import { pairKeyOf } from "../lib/chains/linked";
-import { serverMarketChains, type MarketChain, type MarketChainId } from "../lib/chains/registry";
-import { circleCancelVs, circleCreatePool, createdMarketId, walletGasWei, walletUsdcWei } from "../lib/server/chain-circle";
-
-type CreatorWallet = (CircleWallet & { eoaKey?: undefined }) | { id: "eoa"; address: `0x${string}`; eoaKey: Hex };
-
-function creatorWalletFor(id: MarketChainId, e: Record<string, string | undefined>): CreatorWallet | null {
-  const circle = houseCreatorWallet(id, e);
-  if (circle) return circle;
-  if (id === "bsc") {
-    const raw = e.BSC_CREATOR_KEY?.trim() ?? "";
-    if (/^0x[0-9a-fA-F]{64}$/.test(raw)) {
-      const acc = privateKeyToAccount(raw as Hex);
-      return { id: "eoa", address: acc.address.toLowerCase() as `0x${string}`, eoaKey: raw as Hex };
-    }
-  }
-  return null;
-}
-
-async function eoaCreatePool(
-  cfg: MarketChain,
-  key: Hex,
-  d: { question: string; labelA: string; labelB: string; resolutionUrl: string; category: string; deadline: number; side: 1 | 2 },
-  seedWei: bigint,
-): Promise<Hex> {
-  const pool = cfg.contracts.mimirPool;
-  if (!pool) throw new Error(`${cfg.label} pool contract not configured`);
-  const account = privateKeyToAccount(key);
-  const pub = chainPublicClient(cfg);
-  const wallet = createWalletClient({ account, chain: viemChainOf(cfg), transport: chainTransport(cfg) });
-  const rawAmount = toChainUnits(cfg, seedWei);
-  const allowance = await usdcAllowanceWei(cfg, account.address, pool, pub);
-  if (allowance < seedWei) {
-    const appHash = await wallet.writeContract({
-      address: cfg.usdc.address,
-      abi: ERC20_ABI,
-      functionName: "approve",
-      args: [pool, rawAmount],
-    });
-    const appRc = await pub.waitForTransactionReceipt({ hash: appHash });
-    if (appRc.status !== "success") throw new Error(`approve failed ${appHash}`);
-  }
-  const hash = await wallet.writeContract({
-    address: pool,
-    abi: ERC20_POOL_ABI,
-    functionName: "createMarket",
-    args: [d.question, d.labelA, d.labelB, d.resolutionUrl, d.category, BigInt(d.deadline), d.side, zeroAddress, rawAmount],
-  });
-  const rc = await pub.waitForTransactionReceipt({ hash });
-  if (rc.status !== "success") throw new Error(`createMarket failed ${hash}`);
-  return hash;
-}
+import { usdToIndex } from "../lib/chains/amounts";
+import { houseCreatorWallet } from "../lib/chains/house";
+import { serverMarketChains } from "../lib/chains/registry";
+import { circleCancelVs, circleCreatePool, walletGasWei, walletUsdcWei } from "../lib/server/chain-circle";
 
 const envNum = (name: string, fallback: number) => {
   const n = Number(process.env[name]);
@@ -146,37 +88,28 @@ export const tick = internalAction({
     await ctx.runMutation(internal.arcAdmin.beat, { name: "arc-creator" });
     const e = process.env;
     const registry = serverMarketChains(e);
-    // Each enabled chain where the house has a wallet (Circle or BSC_CREATOR_KEY EOA).
-    const sides: Array<{ cfg: MarketChain; wallet: CreatorWallet; own: Array<Doc<"arcMarkets"> & { chain: MarketChainId }> }> = [];
-    for (const id of registry.enabled) {
-      const wallet = creatorWalletFor(id, e);
-      if (!wallet) continue;
-      sides.push({ cfg: registry.chains[id], wallet, own: await ctx.runQuery(internal.arc.marketsBy, { creator: wallet.address, chain: id }) });
-    }
-    if (!sides.length) return;
+    const cfg = registry.chains.hedera;
+    const wallet = houseCreatorWallet("hedera", e);
+    if (!cfg.enabled || !wallet) return;
+    const own = await ctx.runQuery(internal.arc.marketsBy, { creator: wallet.address, chain: cfg.id });
     const dryRun = e.MARKET_CREATOR_DRY_RUN === "1";
     const now = Math.floor(Date.now() / 1000);
 
     // 1. Its own VS claims that closed with nobody on the other side: cancel, the stake comes back.
-    for (const { cfg, wallet, own } of sides) {
-      if (wallet.eoaKey) continue;
+    if (cfg.contracts.mimirV3 && !dryRun) {
       for (const m of own.filter((m) => m.kind === "vs" && m.status === "open" && m.deadline <= now)) {
-        if (dryRun) continue;
         try {
-          const tx = await circleCancelVs(cfg, wallet.id, m.marketId);
-          console.log(`[creator] ${cfg.id}: cancelled empty VS #${m.marketId} ${tx}`);
+          const tx = await circleCancelVs(cfg, { walletId: wallet.id, address: wallet.address }, m.marketId);
+          console.log(`[creator] cancelled empty VS #${m.marketId} ${tx}`);
         } catch (err) {
-          console.warn(`[creator] ${cfg.id}: cancel VS #${m.marketId}:`, err instanceof Error ? err.message : err);
+          console.warn(`[creator] cancel VS #${m.marketId}:`, err instanceof Error ? err.message : err);
         }
       }
     }
 
     if (e.MIMIR_PAUSE_CREATE_MARKET === "1") return;
-    const liveOf = (own: (typeof sides)[number]["own"]) => own.filter((m) => (m.status === "open" || m.status === "active") && m.deadline > now);
-    // Inventory is counted on the fullest chain (the copies of one draft are one market to the house).
-    const live = sides.flatMap((s) => liveOf(s.own));
-    // Twins it opened for other people's pools (pairKey "twin:…") are not its inventory.
-    const headroom = envNum("MAX_ACTIVE_CLAIMS", 30) - Math.max(...sides.map((s) => liveOf(s.own).filter((m) => !m.pairKey?.startsWith("twin:")).length));
+    const live = own.filter((m) => (m.status === "open" || m.status === "active") && m.deadline > now);
+    const headroom = envNum("MAX_ACTIVE_CLAIMS", 30) - live.length;
     if (headroom <= 0) {
       console.log(`[creator] inventory at cap (${live.length})`);
       return;
@@ -191,79 +124,50 @@ export const tick = internalAction({
     }
 
     const stakeUsdc = envNum("CREATOR_STAKE_USDC", 0.1);
-    // ONE daily budget for every chain (convex/houseBudget.ts): each open reserves its seed there first, and the twins
-    // the house opens for other people's pools (convex/arcTwins.ts) draw from the same budget.
     const dayStart = Math.floor(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()) / 1000);
     const seed = usdToIndex(stakeUsdc);
-    // How many markets each chain can still open today (daily count, USDC and gas in the wallet); the budget is checked
-    // per open below.
-    const room = new Map<MarketChainId, number>();
-    for (const { cfg, wallet, own } of sides) {
-      // At most CREATOR_DAILY_MARKETS of its own drafts a day (UTC) per chain; twins of other people's pools do not count.
-      const draftsToday = own.filter((m) => m.createdAt >= dayStart && !m.pairKey?.startsWith("twin:")).length;
-      const dailyLeft = Math.max(0, envNum("CREATOR_DAILY_MARKETS", 2) - draftsToday);
-      let n = Math.min(dailyLeft, drafts.length);
-      if (n > 0) {
-        const [usdc, gas] = await Promise.all([walletUsdcWei(cfg, wallet.address), walletGasWei(cfg, wallet.address)]);
-        if (usdc < seed * BigInt(n)) {
-          console.warn(`[creator] ${cfg.id}: not enough USDC on ${wallet.address} for ${n} markets; top it up`);
-          n = Number(usdc / seed);
-        }
-        if (cfg.gas.symbol !== "USDC" && gas === 0n) {
-          console.warn(`[creator] ${cfg.id}: no ${cfg.gas.symbol} for gas on ${wallet.address}; top it up`);
-          n = 0;
-        }
+    // How many markets it can still open today (daily count, USDC and HBAR in the wallet); the budget is checked per open.
+    const draftsToday = own.filter((m) => m.createdAt >= dayStart).length;
+    let room = Math.min(Math.max(0, envNum("CREATOR_DAILY_MARKETS", 2) - draftsToday), drafts.length);
+    if (room > 0) {
+      const [usdc, gas] = await Promise.all([walletUsdcWei(cfg, wallet.address), walletGasWei(cfg, wallet.address)]);
+      if (usdc < seed * BigInt(room)) {
+        console.warn(`[creator] not enough USDC on ${wallet.address} for ${room} markets; top it up`);
+        room = Number(usdc / seed);
       }
-      room.set(cfg.id, n);
+      if (gas === 0n) {
+        console.warn(`[creator] no ${cfg.gas.symbol} for gas on ${wallet.address}; top it up`);
+        room = 0;
+      }
     }
-    if (![...room.values()].some((n) => n > 0)) {
-      console.log(`[creator] daily count used, or no funds, on every chain`);
+    if (room <= 0) {
+      console.log(`[creator] daily count used, or no funds`);
       return;
     }
 
-    const opened = new Set<MarketChainId>();
-    // Linked whenever more than one chain is enabled, even if only one chain can open it now: the twin reconciler
-    // (convex/arcTwins.ts) opens the missing leg later under the same pairKey.
-    const linkAcross = registry.enabled.length > 1;
-    let budgetLeft = true;
-    for (const d of drafts) {
-      if (!budgetLeft) break;
-      const targets = sides.filter((s) => (room.get(s.cfg.id) ?? 0) > 0);
-      if (!targets.length) break;
+    let opened = false;
+    for (const d of drafts.slice(0, room)) {
       if (dryRun) {
-        console.log(`[creator] (dry run) would open on ${targets.map((t) => t.cfg.id).join("+")} [${d.category}] "${d.question}" closing ${new Date(d.deadline * 1000).toISOString()}`);
+        console.log(`[creator] (dry run) would open [${d.category}] "${d.question}" closing ${new Date(d.deadline * 1000).toISOString()}`);
         continue;
       }
-      // One pairKey per draft: the copies on each chain are linked (page link, one oracle decision).
-      const pairKey = linkAcross ? pairKeyOf("house", d) : null;
-      for (const { cfg, wallet } of targets) {
-        const hold = await ctx.runMutation(internal.houseBudget.reserve, { chain: cfg.id, wei: seed.toString(), ref: `creator:${pairKey ?? d.question.slice(0, 60)}` });
-        if (hold === null) {
-          console.log(`[creator] daily house budget used (all chains); ${cfg.id} leg left to the twin reconciler`);
-          budgetLeft = false;
-          break;
-        }
-        try {
-          const marketArgs = {
-            question: d.question, labelA: d.creatorPosition, labelB: d.counterPosition, resolutionUrl: d.resolutionUrl, category: d.category, deadline: d.deadline, side: SIDE_A as 1 | 2,
-          };
-          const tx = wallet.eoaKey
-            ? await eoaCreatePool(cfg, wallet.eoaKey, marketArgs, seed)
-            : await circleCreatePool(cfg, { walletId: wallet.id, address: wallet.address }, marketArgs, seed);
-          room.set(cfg.id, (room.get(cfg.id) ?? 1) - 1);
-          opened.add(cfg.id);
-          console.log(`[creator] ${cfg.id}: opened [${d.category}] ${d.label} ${tx}`);
-          if (pairKey) {
-            const marketId = await createdMarketId(cfg, "pool", tx).catch(() => null);
-            if (marketId !== null) await ctx.runMutation(internal.arc.link, { pairKey, chain: cfg.id, kind: "pool", marketId });
-            else console.warn(`[creator] ${cfg.id}: opened but could not read the market id of ${tx}; the twin reconciler links it`);
-          }
-        } catch (err) {
-          await ctx.runMutation(internal.houseBudget.release, { id: hold });
-          console.error(`[creator] ${cfg.id}: failed (${d.label}); the twin reconciler retries this leg:`, err instanceof Error ? err.message : err);
-        }
+      const hold = await ctx.runMutation(internal.houseBudget.reserve, { chain: cfg.id, wei: seed.toString(), ref: `creator:${d.question.slice(0, 60)}` });
+      if (hold === null) {
+        console.log(`[creator] daily house budget used`);
+        break;
+      }
+      try {
+        const marketArgs = {
+          question: d.question, labelA: d.creatorPosition, labelB: d.counterPosition, resolutionUrl: d.resolutionUrl, category: d.category, deadline: d.deadline, side: SIDE_A as 1 | 2,
+        };
+        const tx = await circleCreatePool(cfg, { walletId: wallet.id, address: wallet.address }, marketArgs, seed);
+        opened = true;
+        console.log(`[creator] opened [${d.category}] ${d.label} ${tx}`);
+      } catch (err) {
+        await ctx.runMutation(internal.houseBudget.release, { id: hold });
+        console.error(`[creator] failed (${d.label}):`, err instanceof Error ? err.message : err);
       }
     }
-    for (const c of opened) await ctx.scheduler.runAfter(0, internal.arcSync.sync, { chain: c });
+    if (opened) await ctx.scheduler.runAfter(0, internal.arcSync.sync, { chain: cfg.id });
   },
 });
