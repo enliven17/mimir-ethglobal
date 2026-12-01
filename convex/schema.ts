@@ -126,6 +126,36 @@ export default defineSchema({
   }).index("by_market", ["chain", "kind", "marketId"]),
 
   /**
+   * The News Trader's decisions (convex/trader.ts): what it read, what it estimated, what it did. Skips are kept too:
+   * a considered no is part of the record. Each decision is also on the HCS agent topic.
+   */
+  traderDecisions: defineTable({
+    chain,
+    kind,
+    marketId: v.number(),
+    question: v.string(),
+    at: v.number(),
+    /** skip | stake (sent) | propose (waiting for approval) | approved (sent after approval) | rejected | failed */
+    action: v.string(),
+    probabilityA: v.optional(v.number()),
+    confidence: v.optional(v.number()),
+    impliedA: v.optional(v.number()),
+    edge: v.optional(v.number()),
+    side: v.optional(v.number()),
+    stakeUsd: v.optional(v.number()),
+    expectedProfitUsd: v.optional(v.number()),
+    reason: v.string(),
+    rationale: v.optional(v.string()),
+    headlines: v.array(v.object({ title: v.string(), source: v.string(), url: v.string(), publishedAt: v.number(), driver: v.boolean() })),
+    model: v.optional(v.string()),
+    txHash: v.optional(v.string()),
+    hcs: v.optional(v.object({ topicId: v.string(), sequence: v.number() })),
+  })
+    .index("by_market", ["chain", "kind", "marketId", "at"])
+    .index("by_at", ["at"])
+    .index("by_action", ["action", "at"]),
+
+  /**
    * The house creator's daily spend (convex/houseBudget.ts): each market the house opens reserves its seed here before
    * it is sent; a failed send releases it.
    */
