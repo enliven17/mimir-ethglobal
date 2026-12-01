@@ -71,3 +71,16 @@ export function agentVerified(agent: EnsAgent | null, expected: string | undefin
   const a = (agent.hederaAddress ?? agent.address)?.toLowerCase();
   return Boolean(a && a === expected.toLowerCase());
 }
+
+const accountCache = new Map<string, { value: string | null; at: number }>();
+
+/** An agent's Hedera account id from its `hedera.account` record, cached for five minutes; null when unset. */
+export async function agentHederaAccount(labelOrName: string, now = Date.now()): Promise<string | null> {
+  const hit = accountCache.get(labelOrName);
+  if (hit && now - hit.at < 300_000) return hit.value;
+  const agent = await resolveAgent(labelOrName).catch(() => null);
+  const raw = agent?.records["hedera.account"]?.trim();
+  const value = raw && /^\d+\.\d+\.\d+$/.test(raw) ? raw : null;
+  accountCache.set(labelOrName, { value, at: now });
+  return value;
+}
