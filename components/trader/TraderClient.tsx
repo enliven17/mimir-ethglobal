@@ -66,6 +66,7 @@ const ACTION: Record<string, { text: string; cls: string }> = {
   stake: { text: "Staked", cls: "text-win" },
   approved: { text: "Staked after approval", cls: "text-win" },
   propose: { text: "Waiting for approval", cls: "text-cream" },
+  approving: { text: "Sending after approval", cls: "text-cream" },
   skip: { text: "Passed", cls: "text-muted" },
   rejected: { text: "Rejected", cls: "text-muted" },
   failed: { text: "Failed", cls: "text-coral" },
@@ -144,8 +145,9 @@ function DecisionRow({ d }: { d: Decision }) {
 export default function TraderClient({ identity }: { identity: TraderIdentity | null }) {
   const books = useBooks(identity?.address ?? null);
   const AGENT_TOPIC = identity?.hcsTopic ?? "";
-  // null when the backend is off (lib/convex-react.ts): same as no decisions.
-  const feed = (useQuery(api.traderDb.feed, { limit: 60 }) ?? undefined) as Decision[] | undefined;
+  // undefined while loading; null when the backend is off (lib/convex-react.ts), which reads as no decisions.
+  const raw = useQuery(api.traderDb.feed, { limit: 60 });
+  const feed = (raw === null ? [] : raw) as Decision[] | undefined;
   const sent = feed?.filter((d) => d.action === "stake" || d.action === "approved") ?? [];
   const pending = feed?.filter((d) => d.action === "propose").length ?? 0;
   return (
