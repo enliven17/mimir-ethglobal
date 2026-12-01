@@ -92,6 +92,19 @@ function DecisionRow({ d }: { d: Decision }) {
         {d.confidence ?? "–"} · {new Date(d.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}
       </p>
       {d.rationale ? <p className="m-0 text-[13px] leading-relaxed text-muted">{d.rationale}</p> : null}
+      {d.council ? (
+        <p className="m-0 text-[12px] text-muted">
+          Bought the council signal over x402: {d.council.voices} personas at {pct(d.council.probabilityA)} for A
+          {d.council.paymentTx ? (
+            <>
+              {" · "}
+              <a href={`https://hashscan.io/${chain.network}/transaction/${d.council.paymentTx}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+                payment <ExternalMark />
+              </a>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       <div className="flex flex-wrap gap-3 text-[12px]">
         {d.txHash ? (
           <a href={explorerUrl(chain, "tx", d.txHash)} target="_blank" rel="noreferrer" className="text-coral hover:underline">
