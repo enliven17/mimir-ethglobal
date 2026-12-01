@@ -81,9 +81,13 @@ function tally(rows: LedgerEntry[], key: (e: LedgerEntry) => string | null) {
 export function summarizeLedger(entries: LedgerEntry[], recent = 25): LedgerSummary {
   const sales = entries.filter((e) => e.kind === "sale");
   const purchases = entries.filter((e) => e.kind === "purchase");
-  // A purchase from one of our own sellers carries no amount; the sale with the same transaction does.
-  const saleUnits = new Map(sales.filter((s) => s.tx).map((s) => [s.tx!, s.units]));
-  const priced = purchases.map((p) => (p.units === null && p.tx && saleUnits.has(p.tx) ? { ...p, units: saleUnits.get(p.tx)! } : p));
+  // A purchase from one of our own sellers carries no amount; the sale with the same transaction does,
+  // and names who was paid and for what, so the purchase row borrows those too.
+  const saleByTx = new Map(sales.filter((s) => s.tx).map((s) => [s.tx!, s]));
+  const priced = purchases.map((p) => {
+    const sale = p.tx ? saleByTx.get(p.tx) : undefined;
+    return sale ? { ...p, units: p.units ?? sale.units, payTo: p.payTo ?? sale.payTo, resource: p.resource ?? sale.resource, asset: p.asset ?? sale.asset } : p;
+  });
   const sum = (rows: LedgerEntry[]) => rows.reduce((s, e) => s + (e.units ?? 0), 0) / 1e6;
   return {
     sales: sales.length,

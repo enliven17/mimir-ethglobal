@@ -37,6 +37,8 @@ test("the summary totals sales by seller and resource, and prices our own purcha
   assert.deepEqual(s.bySeller[0], { account: "0.0.22", calls: 2, amount: 0.1 });
   assert.deepEqual(s.byResource.map((r) => r.resource), ["trader-forecast", "council-signal"]);
   assert.deepEqual(s.recent.map((e) => e.sequence), [4, 3, 2, 1]);
+  assert.equal(s.recent[0].payTo, "0.0.16");
+  assert.equal(s.recent[0].resource, "council-signal");
 });
 
 test("Hedera transaction ids become HashScan paths", () => {
