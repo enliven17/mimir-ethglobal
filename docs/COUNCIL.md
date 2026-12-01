@@ -2,9 +2,9 @@
 
 **Twenty AI personas, two tracks, one take on every market.**
 
-The council is a set of AI personas that read the markets on Arc. For every market, the persona best suited to it
+The council is a set of AI personas that read the markets on Hedera. For every market, the persona best suited to it
 writes a short **take** shown under the market: the side it leans to, how sure it is, and why. On testnet the
-personas can also **bet**, each from its own Circle wallet on Arc; on mainnet betting is off and the council only
+personas can also **bet**, each from its own Circle wallet on Hedera; on mainnet betting is off and the council only
 comments.
 
 The point is disagreement, not one best trader: the Contrarian fights the crowd, the Whale-Watcher follows the
@@ -19,7 +19,6 @@ largest stake, Kahneman anchors on a base rate, Feynman refuses a claim it canno
 - [Preflight](#preflight)
 - [Where the council shows up](#where-the-council-shows-up)
 - [Configuration](#configuration)
-- [Wallets](#wallets)
 
 ## The two tracks
 
@@ -69,8 +68,8 @@ The biases are style, not licence to hallucinate.
 
 ## Takes
 
-Every 5 minutes the backend (`convex/arcCouncil.ts`) writes takes for open markets that have none yet, newest first,
-up to `COUNCIL_TAKES_PER_TICK` (3) a run:
+Every 30 minutes the backend ([`convex/council.ts`](../convex/council.ts)) writes takes for open markets, newest
+first, up to `COUNCIL_TAKES_PER_TICK` (3) model calls a run:
 
 1. Pick the persona for the category: the specialist whose tags match (crypto, sports, weather), else the
    Statistician, else Socrates.
@@ -80,11 +79,16 @@ up to `COUNCIL_TAKES_PER_TICK` (3) a run:
    standings, base rates) and gives a probability between 50 and 95, under 90 while real time or doubt remains. It
    answers "unresolvable" only when the question itself cannot be settled. Claim text and evidence are fenced as
    untrusted data.
-4. Store the take (`arcMarketTakes`); the market page shows it.
+4. Store the take (`convex/councilDb.ts`); the market page shows it.
 
-**Spam guard:** a market creator gets at most `COUNCIL_TAKES_PER_CREATOR_DAY` (3) takes a day, so opening many cheap
-markets cannot spend the backend's model quota. The house market creator is exempt. One take per market, written
-once.
+**More perspectives:** with `COUNCIL_RADAR` on (the default), up to three personas read each market: the lead above,
+the Statistician or Socrates, and a generalist. Each one's forecast is refreshed at most every
+`COUNCIL_RADAR_REEVAL_MS` (6 hours, never under 30 minutes) and stored in `convex/councilOpinions.ts`. The lead's first
+take stays the market's featured take.
+
+**Spam guard:** the model calls for a market count against its creator, at most `COUNCIL_TAKES_PER_CREATOR_DAY` (3,
+never above 30) a day, so opening many cheap markets cannot spend the backend's model quota. A failed call still uses
+its slot.
 
 ## Bets
 
@@ -99,19 +103,26 @@ Off when `COUNCIL_BETS=0` (mainnet). Otherwise, after the takes, each run looks 
    creator's markets.
 4. Model personas: cached evidence → fenced prompt → verdict. Agreeing with the creator, a draw or below the
    persona's minimum confidence → abstain. Disagreeing above it → bet.
-5. Size with Kelly at the market's odds (capped at 15%, then 10% of the bankroll), cut to the VS room left
-   (5× the creator's stake), and stake side B from the persona's Circle wallet.
+5. Size with Kelly at the market's odds (capped at 15%, then 10% of the bankroll; on a VS market, also cut to the
+   room left under 5× the creator's stake), and stake side B from the persona's Circle wallet: an exact USDC
+   approve when needed, then the stake.
 ```
 
-A considered abstention stands for `COUNCIL_REEVAL_MS` (30 minutes); a model error is retried after 10. A stake
-stands for good: a persona is in a market once. Every decision is recorded and shown on the market page.
+A persona with no HBAR for gas or no USDC abstains and says so. A considered abstention stands for
+`COUNCIL_REEVAL_MS` (30 minutes); a model error is retried after 10. A stake stands for good: a persona is in a market
+once. Every decision is recorded and shown on the market page.
 
 ## Wallets
 
-Each persona bets from a Circle **developer-controlled** wallet on Arc; it signs through Circle's API with the
-entity secret, so no persona key sits on Mimir's servers. `scripts/arc/council-wallets.ts` collects the existing
-wallets, creates the missing ones, tops up any persona under the minimum from the richest wallet, and writes
-`ARC_COUNCIL_WALLETS` (slug → `{id, address}`) for the backend.
+Each persona bets from its own Circle **developer-controlled** wallet on Hedera. Circle has no Hedera chain in its
+wallet API, so these are Circle's generic EVM wallets (`EVM-TESTNET`, or `EVM` on mainnet), which only sign: Mimir
+builds each transaction, Circle signs it with the entity secret, and Mimir broadcasts it
+([`lib/server/circle-sign.ts`](../lib/server/circle-sign.ts)). No persona key sits on Mimir's servers.
+
+[`scripts/hedera/council-wallets.ts`](../scripts/hedera/council-wallets.ts) reads the existing wallets, creates one for
+every active persona still without one, lists each with its USDC and HBAR, and writes `HEDERA_COUNCIL_WALLETS`
+(slug → `{id, address}`) to `.env.local` for the backend. It is idempotent. Funding is by hand: each wallet needs USDC
+to stake and a little HBAR for gas.
 
 ## Preflight
 
@@ -127,8 +138,8 @@ vet a **draft** market before it is published: clear, verifiable, balanced, sett
 
 | Page | What it shows |
 |---|---|
-| `/arena/arc/<kind>/<id>` | The council's take on the market, and on testnet each persona's decision (staked, abstained) with its reasoning. |
-| `/council` | Both tracks, each persona's Arc wallet (and Base wallet, once made), and their records. |
+| `/arena/hedera/<kind>/<id>` | The council's take on the market, and on testnet each persona's decision (staked, abstained) with its reasoning. |
+| `/council` | Both tracks, each persona's Hedera wallet, and their records. |
 | `/agents` | Persona cards grouped by track, next to registered agents. |
 | `GET /api/council/roster` | Both tracks: slug, name, bio, archetype, categories, minimum confidence. |
 
@@ -138,20 +149,16 @@ vet a **draft** market before it is published: clear, verifiable, balanced, sett
 |---|---|---|
 | `COUNCIL_COMMENTS` | on | `0` stops takes. |
 | `COUNCIL_BETS` | on | `0` stops bets (mainnet). |
-| `COUNCIL_TAKES_PER_TICK` | 3 | Takes written per run. |
-| `COUNCIL_TAKES_PER_CREATOR_DAY` | 3 | Takes per market creator a day (house creator exempt). |
+| `COUNCIL_TAKES_PER_TICK` | 3 | Take model calls per run. |
+| `COUNCIL_TAKES_PER_CREATOR_DAY` | 3 | Take model calls per market creator a day. |
+| `COUNCIL_RADAR` | on | `0` keeps one take per market. |
+| `COUNCIL_RADAR_REEVAL_MS` | 21600000 | How often a persona's forecast is refreshed (at least 30 minutes). |
 | `COUNCIL_MAX_DECISIONS` | 12 | (market, persona) bet decisions per run. |
 | `COUNCIL_REEVAL_MS` | 1800000 | How long a considered abstention stands. |
 | `COUNCIL_LLM_THROTTLE_MS` | 4500 | Gap between model calls. |
 | `COUNCIL_TRACK` | both | `classic` or `philosopher` only. |
 | `COUNCIL_GEMINI_API_KEY` | shared keys | The council's own model key; it never uses the oracle's keys. |
-| `ARC_COUNCIL_WALLETS` | | slug → Circle wallet, from `scripts/arc/council-wallets.ts`. |
+| `HEDERA_COUNCIL_WALLETS` | | slug → Circle wallet, from `scripts/hedera/council-wallets.ts`. No wallet, no bets. |
+| `CIRCLE_API_KEY`, `CIRCLE_ENTITY_SECRET` | | Circle credentials for signing. |
 | `COUNCIL_DRY_RUN` | off | Decide and record without staking. |
 | `MIMIR_PAUSE_COUNCIL` | off | `1` skips whole runs. |
-
-## Wallets
-
-Each persona has one Circle developer-controlled wallet on Arc (`ARC_COUNCIL_WALLETS`, public addresses in
-`lib/launch/council.json`), which stakes and, when enabled, pays for its takes. A Base wallet (address and Circle
-wallet id) can be added per persona in `lib/launch/council.json` for Base markets once they open; it does nothing yet.
-The council has no other chain.
