@@ -5,6 +5,7 @@ export interface MarketDeployment {
   chain: string;
   chainId: number;
   network: string;
+  /** "" while VS duels are not deployed (pools only). */
   v3: string;
   pool: string;
   fees: string;
@@ -13,12 +14,12 @@ export interface MarketDeployment {
 }
 
 export function marketDeployment(chain: MarketChain): MarketDeployment {
-  if (!chain.contracts.mimirV3 || !chain.contracts.mimirPool || !chain.contracts.mimirFees) {
-    throw new Error(`${chain.id}: all three market contracts must be configured`);
+  if (!chain.contracts.mimirPool || !chain.contracts.mimirFees) {
+    throw new Error(`${chain.id}: the pool and fees contracts must be configured`);
   }
   return {
     chain: chain.id, chainId: chain.chainId, network: chain.network,
-    v3: chain.contracts.mimirV3.toLowerCase(), pool: chain.contracts.mimirPool.toLowerCase(),
+    v3: chain.contracts.mimirV3?.toLowerCase() ?? "", pool: chain.contracts.mimirPool.toLowerCase(),
     fees: chain.contracts.mimirFees.toLowerCase(), usdc: chain.usdc.address.toLowerCase(),
     fromBlock: chain.contracts.fromBlock.toString(),
   };

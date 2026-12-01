@@ -27,5 +27,10 @@ test("changing contracts, token or deployment block cannot silently reuse market
 
 test("an incomplete contract set cannot be bound", () => {
   const chain = marketChains({ hedera: { ...config, mimirFees: undefined } }).chains.hedera;
-  assert.throws(() => marketDeployment(chain), /all three/);
+  assert.throws(() => marketDeployment(chain), /pool and fees/);
+});
+
+test("pools without VS duels bind with an empty v3", () => {
+  const chain = marketChains({ hedera: { ...config, mimirV3: undefined } }).chains.hedera;
+  assert.equal(marketDeployment(chain).v3, "");
 });
