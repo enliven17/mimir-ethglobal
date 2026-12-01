@@ -29,15 +29,19 @@ if (!payouts.length) throw new Error("nothing to send: pass account:amount pairs
 const treasury = AccountId.fromString(id);
 const client = Client.forTestnet().setOperator(treasury, PrivateKey.fromStringECDSA(key));
 const tokenId = TokenId.fromString(token);
-const tx = new TransferTransaction().setTransactionId(backdatedTxId(treasury));
-let total = 0;
-for (const p of payouts) {
-  tx.addTokenTransfer(tokenId, p.to, p.units);
-  total += p.units;
+// Hedera caps a transfer at 10 token account changes: 9 recipients plus the treasury per transaction.
+for (let i = 0; i < payouts.length; i += 9) {
+  const batch = payouts.slice(i, i + 9);
+  const tx = new TransferTransaction().setTransactionId(backdatedTxId(treasury));
+  let total = 0;
+  for (const p of batch) {
+    tx.addTokenTransfer(tokenId, p.to, p.units);
+    total += p.units;
+  }
+  tx.addTokenTransfer(tokenId, treasury, -total);
+  const res = await tx.execute(client);
+  const receipt = await res.getReceipt(client);
+  console.log(`${receipt.status} ${res.transactionId}`);
+  for (const p of batch) console.log(`  ${p.label} +${p.units / 1e6}`);
 }
-tx.addTokenTransfer(tokenId, treasury, -total);
-const res = await tx.execute(client);
-const receipt = await res.getReceipt(client);
-console.log(`${receipt.status} ${res.transactionId}`);
-for (const p of payouts) console.log(`  ${p.label} +${p.units / 1e6}`);
 client.close();
