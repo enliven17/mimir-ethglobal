@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 
 import { ExternalMark } from "@/components/ExternalMark";
 import { SURFACE } from "@/components/arena/surface";
+import RevenueSkeleton from "@/components/revenue/RevenueSkeleton";
 import { Strip, StripCell } from "@/components/ui/Strip";
 import { hashscanTx, type LedgerEntry, type LedgerSummary } from "@/lib/x402/ledger";
 
@@ -90,7 +91,7 @@ export default function RevenueClient() {
     };
   }, []);
 
-  if (!data) return <p className="m-0 text-[14px] text-muted">{error ? "The ledger can't be read right now." : "Reading the ledger…"}</p>;
+  if (!data) return error ? <p className="m-0 text-[14px] text-muted">The ledger can&apos;t be read right now.</p> : <RevenueSkeleton />;
   return (
     <div className="grid gap-6">
       <Strip label="x402 totals">
