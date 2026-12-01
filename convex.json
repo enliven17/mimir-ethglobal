@@ -1,0 +1,3 @@
+{
+  "node": { "externalPackages": ["@hashgraph/sdk"] }
+}
