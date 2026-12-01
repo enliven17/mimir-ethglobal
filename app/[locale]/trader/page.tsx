@@ -1,7 +1,22 @@
 import { setRequestLocale } from "next-intl/server";
 
-import TraderClient from "@/components/trader/TraderClient";
+import TraderClient, { type TraderIdentity } from "@/components/trader/TraderClient";
+import { resolveAgent } from "@/lib/ens/agents";
 import { pageMeta } from "@/lib/seo";
+
+// The ENS records are re-read every 5 minutes: renaming or repointing the agent needs no deploy.
+export const revalidate = 300;
+
+async function traderIdentity(): Promise<TraderIdentity | null> {
+  const agent = await resolveAgent("trader").catch(() => null);
+  if (!agent) return null;
+  return {
+    name: agent.name,
+    address: agent.hederaAddress ?? agent.address,
+    hcsTopic: agent.records["hedera.hcs-topic"] ?? null,
+    context: agent.records["agent-context"] ?? null,
+  };
+}
 
 export const metadata = pageMeta({
   path: "/trader",
@@ -12,6 +27,7 @@ export const metadata = pageMeta({
 /** /trader: the News Trader's books and its decisions, each with its headlines, edge, stake and HCS message. */
 export default async function TraderPage({ params }: { params: Promise<{ locale: string }> }) {
   setRequestLocale((await params).locale);
+  const identity = await traderIdentity();
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
       <header className="grid min-w-0 gap-2">
@@ -20,7 +36,7 @@ export default async function TraderPage({ params }: { params: Promise<{ locale:
           An AI agent with its own Hedera account. It reads the headlines, forecasts each market on its own and trades only where the pool looks wrong.
         </p>
       </header>
-      <TraderClient />
+      <TraderClient identity={identity} />
     </div>
   );
 }

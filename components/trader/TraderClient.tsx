@@ -21,8 +21,14 @@ type Decision = Doc<"traderDecisions">;
 
 const chain = marketChain();
 const MIRROR = `https://${chain.network}.mirrornode.hedera.com/api/v1`;
-const TRADER = process.env.NEXT_PUBLIC_TRADER_ADDRESS?.trim() ?? "";
-const AGENT_TOPIC = process.env.NEXT_PUBLIC_HCS_AGENT_TOPIC?.trim() ?? "";
+
+/** Who the trader is, resolved from its ENS name on the server (lib/ens/agents.ts); null when the name does not resolve. */
+export interface TraderIdentity {
+  name: string;
+  address: string | null;
+  hcsTopic: string | null;
+  context: string | null;
+}
 
 interface Books {
   accountId: string;
@@ -31,14 +37,14 @@ interface Books {
 }
 
 /** The trader's Hedera account id and balances from the mirror node; null until loaded or when unset. */
-function useBooks(): Books | null {
+function useBooks(address: string | null): Books | null {
   const [books, setBooks] = useState<Books | null>(null);
   useEffect(() => {
-    if (!TRADER) return;
+    if (!address) return;
     let live = true;
     const load = async () => {
       try {
-        const acct = (await (await fetch(`${MIRROR}/accounts/${TRADER}`)).json()) as { account: string; balance: { balance: number } };
+        const acct = (await (await fetch(`${MIRROR}/accounts/${address}`)).json()) as { account: string; balance: { balance: number } };
         const tokens = (await (await fetch(`${MIRROR}/accounts/${acct.account}/tokens?token.id=${chain.usdc.tokenId}`)).json()) as { tokens: { balance: number }[] };
         if (live) setBooks({ accountId: acct.account, hbar: acct.balance.balance / 1e8, usdc: (tokens.tokens[0]?.balance ?? 0) / 1e6 });
       } catch {
@@ -51,7 +57,7 @@ function useBooks(): Books | null {
       live = false;
       clearInterval(t);
     };
-  }, []);
+  }, [address]);
   return books;
 }
 
@@ -122,13 +128,30 @@ function DecisionRow({ d }: { d: Decision }) {
   );
 }
 
-export default function TraderClient() {
-  const books = useBooks();
+export default function TraderClient({ identity }: { identity: TraderIdentity | null }) {
+  const books = useBooks(identity?.address ?? null);
+  const AGENT_TOPIC = identity?.hcsTopic ?? "";
   const feed = useQuery(api.traderDb.feed, { limit: 60 }) as Decision[] | undefined;
   const sent = feed?.filter((d) => d.action === "stake" || d.action === "approved") ?? [];
   const pending = feed?.filter((d) => d.action === "propose").length ?? 0;
   return (
     <div className="grid gap-6">
+      <section className={`${SURFACE} grid gap-1 p-4 text-[13px]`}>
+        {identity ? (
+          <>
+            <p className="m-0 text-cream">
+              <span className="font-mono">{identity.name}</span>{" "}
+              <a href={`https://sepolia.app.ens.domains/${identity.name}`} target="_blank" rel="noreferrer" className="text-coral hover:underline">
+                ENS <ExternalMark />
+              </a>
+            </p>
+            <p className="m-0 font-mono text-[12px] text-muted">resolves to {identity.address ?? "–"} on Hedera</p>
+          </>
+        ) : (
+          <p className="m-0 text-muted">The trader&apos;s ENS name did not resolve just now.</p>
+        )}
+      </section>
+
       <Strip label="The News Trader's books">
         <StripCell
           label="Hedera account"
