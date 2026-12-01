@@ -21,7 +21,10 @@ import { indexToUsd, usdToIndex } from "../lib/chains/amounts";
 import { actionCalls } from "../lib/chains/calls";
 import { chainTransport, usdcAllowanceWei, usdcBalanceWei, viemChainOf } from "../lib/chains/client";
 import { serverMarketChains, type MarketChain } from "../lib/chains/registry";
+import { agentHederaAccount, resolveAgent } from "../lib/ens/agents";
 import { submitHcs } from "../lib/hedera/hcs";
+import type { CouncilSignal } from "../lib/x402/council-signal";
+import { hederaPaidFetch } from "../lib/x402/hedera-client";
 import { DEFAULT_GUARDRAILS, decideTrade, type TraderGuardrails } from "../lib/trader/decide";
 import { estimateMarket } from "../lib/trader/estimate";
 import { fetchHeadlines } from "../lib/trader/news";
@@ -80,11 +83,41 @@ async function publish(kind: string, body: Record<string, unknown>) {
   }
 }
 
-async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: Market, g: TraderGuardrails, dryRun: boolean) {
+type Buyer = ReturnType<typeof hederaPaidFetch> | null;
+
+/**
+ * The council's x402 endpoint from ENS (council.<parent> `agent-endpoint[x402]`), falling back to X402_COUNCIL_URL,
+ * and a fetch that pays it from the trader's own Hedera account (its account id from trader.<parent>).
+ */
+async function councilBuyer(): Promise<{ url: string; get: NonNullable<Buyer> } | null> {
+  const key = process.env.TRADER_KEY?.trim();
+  if (!key || process.env.TRADER_BUY_COUNCIL === "0") return null;
+  const [council, accountId] = await Promise.all([resolveAgent("council").catch(() => null), agentHederaAccount("trader")]);
+  const url = council?.records["agent-endpoint[x402]"] ?? process.env.X402_COUNCIL_URL?.trim();
+  if (!url || !accountId) return null;
+  return { url, get: hederaPaidFetch({ accountId, privateKey: key, maxUsdc: Number(process.env.TRADER_MAX_SIGNAL_USDC ?? 0.05), buyer: "trader" }) };
+}
+
+/** Buys the council signal for a market; null when it is not for sale, has no voices yet, or the payment fails. */
+async function buyCouncil(buyer: Awaited<ReturnType<typeof councilBuyer>>, m: Market) {
+  if (!buyer) return null;
+  try {
+    const u = new URL(buyer.url);
+    u.searchParams.set("market", `${m.kind}-${m.marketId}`);
+    const { data, tx } = await buyer.get<{ signal: CouncilSignal }>(u.toString());
+    const s = data.signal;
+    return s.probabilityA === null ? null : { probabilityA: s.probabilityA, voices: s.voices, agreement: s.agreement, paymentTx: tx ?? undefined };
+  } catch (err) {
+    console.warn(`[trader] council signal #${m.marketId}: ${errText(err)}`);
+    return null;
+  }
+}
+
+async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: Market, g: TraderGuardrails, dryRun: boolean, buyer: Awaited<ReturnType<typeof councilBuyer>>) {
   const now = Date.now();
   const base = { chain: "hedera" as const, kind: m.kind, marketId: m.marketId, question: m.question, at: now };
-  const headlines = await fetchHeadlines(m.question).catch(() => []);
-  const estimate = await estimateMarket(m, headlines).catch((err) => (console.warn(`[trader] estimate #${m.marketId}: ${errText(err)}`), null));
+  const [headlines, council] = await Promise.all([fetchHeadlines(m.question).catch(() => []), buyCouncil(buyer, m)]);
+  const estimate = await estimateMarket(m, headlines, council).catch((err) => (console.warn(`[trader] estimate #${m.marketId}: ${errText(err)}`), null));
   if (!estimate) {
     await ctx.runMutation(internal.traderDb.record, { ...base, action: "skip", reason: "no usable forecast", headlines: headlines.map((h) => ({ ...h, driver: false })) });
     return;
@@ -116,6 +149,7 @@ async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: 
     rationale: estimate.rationale,
     model: estimate.model,
     headlines: headlines.map((h, i) => ({ ...h, driver: estimate.drivers.includes(i) })),
+    ...(council ? { council: { probabilityA: council.probabilityA, voices: council.voices, ...(council.paymentTx ? { paymentTx: council.paymentTx } : {}) } } : {}),
     ...(decision.action !== "skip" ? { side: decision.side, stakeUsd: decision.stakeUsd, expectedProfitUsd: decision.expectedProfitUsd } : {}),
     ...(txHash ? { txHash } : {}),
   };
@@ -131,6 +165,7 @@ async function considerMarket(ctx: ActionCtx, chain: MarketChain, t: Trader, m: 
     side: row.side,
     stakeUsd: row.stakeUsd,
     drivers: estimate.drivers.map((i) => headlines[i]?.title).filter(Boolean),
+    council: council ? { pA: council.probabilityA, voices: council.voices, paymentTx: council.paymentTx } : undefined,
     rationale: estimate.rationale,
     tx: txHash,
   });
@@ -159,9 +194,10 @@ export const tick = internalAction({
       .sort((a, b) => a.deadline - b.deadline)
       .slice(0, num(e.TRADER_MAX_PER_TICK, 4));
     const g = guardrails(e);
+    const buyer = todo.length ? await councilBuyer().catch(() => null) : null;
     for (const m of todo) {
       try {
-        await considerMarket(ctx, chain, t, m, g, e.TRADER_DRY_RUN === "1");
+        await considerMarket(ctx, chain, t, m, g, e.TRADER_DRY_RUN === "1", buyer);
       } catch (err) {
         console.warn(`[trader] pool #${m.marketId}: ${errText(err)}`);
       }

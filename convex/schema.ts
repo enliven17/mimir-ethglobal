@@ -148,6 +148,8 @@ export default defineSchema({
     rationale: v.optional(v.string()),
     headlines: v.array(v.object({ title: v.string(), source: v.string(), url: v.string(), publishedAt: v.number(), driver: v.boolean() })),
     model: v.optional(v.string()),
+    /** The council signal it bought over x402 before deciding, and that payment's Hedera transaction. */
+    council: v.optional(v.object({ probabilityA: v.number(), voices: v.number(), paymentTx: v.optional(v.string()) })),
     txHash: v.optional(v.string()),
     hcs: v.optional(v.object({ topicId: v.string(), sequence: v.number() })),
   })
