@@ -69,7 +69,8 @@ export function CodeBlock({ label, children }: { label?: string; children: strin
   return (
     <figure className="m-0 grid gap-1.5">
       {label ? <figcaption className="font-mono text-[11.5px] uppercase tracking-[0.12em] text-muted">{label}</figcaption> : null}
-      <pre className="m-0 overflow-x-auto rounded-xl bg-cream/[0.04] p-4 font-mono text-[13px] leading-relaxed text-cream/90">{children}</pre>
+      {/* tabIndex: a keyboard user can focus the block and scroll it sideways (axe scrollable-region-focusable). */}
+      <pre tabIndex={0} className="m-0 overflow-x-auto rounded-xl bg-cream/[0.04] p-4 font-mono text-[13px] leading-relaxed text-cream/90">{children}</pre>
     </figure>
   );
 }
