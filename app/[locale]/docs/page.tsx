@@ -1,6 +1,5 @@
 import { Link } from "@/i18n/navigation";
 import { MARKET_CHAINS, explorerUrl, type MarketChain } from "@/lib/chains/registry";
-import { bscAgentIdAddress } from "@/lib/bsc/agent-id";
 import { DocsAccordion, DocsSection as Section } from "@/components/docs/DocsAccordion";
 import { FeeDiagram, LifecycleDiagram, SystemDiagram } from "@/components/docs/ArcDiagrams";
 import Doctrine from "@/components/docs/Doctrine";
@@ -18,12 +17,12 @@ const docsMetadata = pageMeta({
   path: "/docs",
   title: "How Mimir works · Docs · Mimir Markets",
   description:
-    "How Mimir settles prediction markets on BNB Smart Chain: the oracle pipeline, Proof of Reasoning, Agent ID Sentinels, disputes, contract permissions, fees, risks and how to verify every verdict yourself.",
+    "How Mimir settles prediction markets on Hedera: the oracle pipeline, Proof of Reasoning, Sentinels, disputes, contract permissions, fees, risks and how to verify every verdict yourself.",
 });
 
 const releaseShare = {
-  title: "Mimir Docs · Proof of Reasoning and Agent ID Sentinels",
-  description: "Every verdict commits a Merkle root over its reasoning. Any Agent ID holder can check it and dispute it. Read how.",
+  title: "Mimir Docs · Proof of Reasoning and Sentinels",
+  description: "Every verdict commits a Merkle root over its reasoning. Anyone can check it, and every participant can dispute it. Read how.",
   images: [{ url: "/og/product-update-2026-10.png", width: 1200, height: 630, alt: "Mimir docs" }],
 };
 
@@ -35,10 +34,9 @@ export const metadata = {
 };
 
 /* ───────────────────────────────────────────────────────────────────────────
- * /docs: a server page, layered overview → pipeline → verification → reference. BNB Smart Chain is the default
- * chain; Base is wound down and Arc is legacy. Sources of truth: agents/oracle/decide.ts (pipeline),
- * lib/verdict-bundle.ts (Proof of Reasoning), contracts/MimirV3Erc20.sol + MimirPoolErc20.sol + MimirBscFees.sol
- * (permissions, disputes, fees), agents/sentinel (Sentinels). Sections are an accordion on phones and all open beside
+ * /docs: a server page, layered overview → pipeline → verification → reference, for the Hedera deployment. Sources of
+ * truth: agents/oracle/decide.ts (pipeline), lib/verdict-bundle.ts (Proof of Reasoning), contracts/MimirPoolErc20.sol +
+ * MimirFees.sol (permissions, disputes, fees), agents/sentinel (Sentinels). Sections are an accordion on phones and all open beside
  * a sticky table of contents on desktop (components/docs/DocsAccordion.tsx).
  * ───────────────────────────────────────────────────────────────────────── */
 
@@ -46,7 +44,7 @@ const TOC: Array<[string, string]> = [
   ["overview", "Overview"],
   ["settlement", "How settlement works"],
   ["proof", "Proof of Reasoning"],
-  ["sentinels", "Sentinels & Agent ID"],
+  ["sentinels", "Sentinels"],
   ["disputes", "Disputes & finality"],
   ["contracts", "Contracts & permissions"],
   ["fees", "Fees"],
@@ -74,7 +72,7 @@ function docsFaq(chain: MarketChain) {
   return [
     {
       q: "Do I need a crypto wallet?",
-      a: `Yes: any EVM wallet. Its address is your account. On ${chain.name} you stake USDC (Binance-Peg USDC, 18 decimals) and pay gas in BNB.`,
+      a: `Yes: any EVM wallet. Its address is your account. On ${chain.name} you stake USDC (Circle's USDC as a Hedera token, 6 decimals) and pay gas in HBAR.`,
     },
     {
       q: "What if the oracle is wrong?",
@@ -82,15 +80,11 @@ function docsFaq(chain: MarketChain) {
     },
     {
       q: "Can I dispute a market I did not stake on?",
-      a: "On BNB Smart Chain, yes, if your wallet holds a Binance Agent ID (.ai). That makes you a Sentinel. Without one, only the market's creator and participants can dispute.",
+      a: "No: only the market's creator and participants can dispute. Anyone can still re-check a verdict.",
     },
     {
       q: "What if the oracle disappears?",
       a: "Seven days after the deadline (or after the last proposal or dispute) anyone can call refundExpired. An unresolved market refunds in full. Stakes never depend on Mimir staying online.",
-    },
-    {
-      q: "What about Base and Arc?",
-      a: "BNB Smart Chain is the default. Base is wound down and Arc is legacy; their contracts keep the same escape hatch, so open positions there can always leave.",
     },
     {
       q: "Is this real money?",
@@ -102,25 +96,23 @@ function docsFaq(chain: MarketChain) {
 }
 
 export default function DocsPage() {
-  const bsc = MARKET_CHAINS.chains.bsc;
-  const testnet = bsc.network === "testnet";
-  const faq = docsFaq(bsc);
-  const agentId = bscAgentIdAddress(bsc.network);
-  const chainCopy = { name: bsc.name, gas: bsc.gas.symbol, explorer: bsc.explorerName };
-  const minStake = (Number(bsc.contracts.minStakeWei) / 1e18).toLocaleString("en-US", { maximumFractionDigits: 6 });
-  const legacy = (["base", "arc"] as const).map((id) => MARKET_CHAINS.chains[id]).filter((c) => c.contracts.mimirV3 || c.contracts.mimirPool);
+  const hedera = MARKET_CHAINS.chains.hedera;
+  const testnet = hedera.network === "testnet";
+  const faq = docsFaq(hedera);
+  const chainCopy = { name: hedera.name, gas: hedera.gas.symbol, explorer: hedera.explorerName };
+  const minStake = (Number(hedera.contracts.minStakeWei) / 1e18).toLocaleString("en-US", { maximumFractionDigits: 6 });
 
   return (
     <article className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
       <JsonLd data={[faqPage(faq), breadcrumbs([{ name: "Docs", path: "/docs" }])]} />
       <header className="grid gap-3">
         <p className="m-0 font-mono text-[12px] uppercase tracking-[0.2em] text-coral">
-          Docs · {bsc.name}
+          Docs · {hedera.name}
         </p>
         <h1 className="m-0 font-display text-app-h1 text-cream">How Mimir works</h1>
         <p className="m-0 max-w-[64ch] text-[15px] leading-relaxed text-muted">
           Prediction markets settled by an AI oracle that shows its work. You stake USDC from your own wallet. At the deadline the
-          oracle proposes a verdict and commits a Merkle root over its reasoning. Anyone can re-check it, Agent ID holders can dispute
+          oracle proposes a verdict and commits a Merkle root over its reasoning. Anyone can re-check it, participants can dispute
           it, and the contract pays the winners.
         </p>
         <Callout tone="risk" title="Risk notice">
@@ -155,8 +147,8 @@ export default function DocsPage() {
           <Section id="overview" eyebrow="01" title="Overview">
             <p className="m-0">
               A market is one verifiable question, a deadline and a resolution source (a URL the oracle reads). Your wallet holds your
-              money; two contracts on {bsc.name} hold every stake; Mimir&apos;s backend indexes the chain and runs the oracle. Every
-              stake, proposal, dispute and payout is a transaction you can open on {bsc.explorerName}.
+              money; two contracts on {hedera.name} hold every stake; Mimir&apos;s backend indexes the chain and runs the oracle. Every
+              stake, proposal, dispute and payout is a transaction you can open on {hedera.explorerName}.
             </p>
             <SystemDiagram chain={chainCopy} />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -173,7 +165,7 @@ export default function DocsPage() {
             <Facts
               rows={[
                 ["Account", "Your EVM wallet address. Mimir never holds your key; every action is a transaction you sign."],
-                ["Stake token", `USDC on ${bsc.name} (Binance-Peg USDC, 18 decimals). Gas in ${bsc.gas.symbol}.`],
+                ["Stake token", `USDC on ${hedera.name} (Circle's USDC, a Hedera token used through its ERC-20 facade, 6 decimals). Gas in ${hedera.gas.symbol}.`],
                 ["Approvals", "This USDC has no permit: each stake approves the exact amount, then calls the contract."],
                 ["Minimum stake", `${minStake} USDC (fixed at deploy)`],
                 ["Staking closes", "60 seconds before the deadline, or earlier at a lock the creator or owner sets (e.g. kickoff)"],
@@ -258,24 +250,20 @@ export default function DocsPage() {
           </Section>
 
           {/* ── 04 ─────────────────────────────────────────────────────────── */}
-          <Section id="sentinels" eyebrow="04" title="Sentinels & Agent ID">
+          <Section id="sentinels" eyebrow="04" title="Sentinels">
             <p className="m-0">
-              A Sentinel is any wallet holding a Binance Agent ID, the soulbound SPACE ID <C>.ai</C> ERC-721 on BNB Smart Chain. On{" "}
-              {bsc.name} the contracts let a Sentinel dispute any proposal without holding a position. Normally only the creator and participants can.
+              A Sentinel re-checks the oracle&apos;s proposals. Anyone can run one; on {hedera.name} the contracts take a dispute from the
+              market&apos;s creator and participants.
             </p>
             <Facts
               rows={[
-                ["Agent ID registry", agentId ? <Address key="aid" chain={bsc} label="Agent ID registry" address={agentId} /> : "not configured on this network"],
-                ["Check", <>The market contract asks the fee contract <C>hasAgentId(account)</C>: <C>balanceOf(account) &gt; 0</C>, gas-capped, false on any error.</>],
                 ["Dispute", <>VS <C>disputeResolution(id)</C>, pool <C>dispute(id)</C>, inside the dispute window.</>],
                 ["Bond", "2 USDC, pulled on dispute. Returned if the arbiter changes the result (or the settlement cutoff); forfeited otherwise."],
-                ["Fee discount", "Agent ID holders also pay a 0% entry fee on every stake."],
-                ["Other chains", "The check fails closed: on Base and Arc only participants dispute."],
               ]}
             />
             <h3 className="m-0 font-display text-[1.2rem] text-cream">The Sentinel agent</h3>
             <p className="m-0">
-              <C>agents/sentinel</C> re-verifies every {bsc.name} proposal still inside its window. It uses no model: every check is
+              <C>agents/sentinel</C> re-verifies every {hedera.name} proposal still inside its window. It uses no model: every check is
               deterministic and reads the claim from the chain, not from Mimir&apos;s server.
             </p>
             <ol className="m-0 grid gap-1.5 pl-5 text-[14px]">
@@ -290,7 +278,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             <p className="m-0 text-[14px] text-muted">
               The key never leaves your machine. With <C>--dispute</C> it signs exactly two transactions per fault:{" "}
               <C>approve(contract, DISPUTE_BOND)</C> for the exact bond, never an unlimited allowance, and the dispute call. Env:{" "}
-              <C>MIMIR_API</C> (default mimirmarkets.xyz), <C>SENTINEL_LOOKBACK_BLOCKS</C> (default 200,000) and the BSC chain variables.
+              <C>MIMIR_API</C> (default mimirmarkets.xyz), <C>SENTINEL_LOOKBACK_BLOCKS</C> (default 200,000) and the Hedera chain variables.
             </p>
           </Section>
 
@@ -311,7 +299,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             />
             <Facts
               rows={[
-                ["Who may dispute", "The creator, a participant, a Sentinel (BSC), the audit agent or the arbiter. Each posts the bond."],
+                ["Who may dispute", "The creator, a participant, the audit agent or the arbiter. Each posts the bond."],
                 ["Dispute window", "Set at deploy, immutable: at least 24 h off testnet (WindowTooShort), at most 7 days."],
                 ["Grace", "7 days from the latest of deadline, proposal and dispute. After it, no verdict or ruling is accepted (GraceOver)."],
                 ["Refunds keep the fee", "A refund returns the net stake; the entry fee was earned on entry."],
@@ -323,10 +311,9 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
           <Section id="contracts" eyebrow="06" title="Contracts & permissions">
             <Facts
               rows={[
-                [`MimirV3Erc20 (VS)`, <Address key="v3" chain={bsc} label="MimirV3Erc20" address={bsc.contracts.mimirV3} />],
-                [`MimirPoolErc20 (pool)`, <Address key="pool" chain={bsc} label="MimirPoolErc20" address={bsc.contracts.mimirPool} />],
-                [`MimirBscFees`, <Address key="fees" chain={bsc} label="MimirBscFees" address={bsc.contracts.mimirFees} />],
-                [`USDC`, <Address key="usdc" chain={bsc} label="USDC" address={bsc.usdc.address} />],
+                [`MimirPoolErc20 (pool)`, <Address key="pool" chain={hedera} label="MimirPoolErc20" address={hedera.contracts.mimirPool} />],
+                [`MimirFees`, <Address key="fees" chain={hedera} label="MimirFees" address={hedera.contracts.mimirFees} />],
+                [`USDC (${hedera.usdc.tokenId})`, <Address key="usdc" chain={hedera} label="USDC" address={hedera.usdc.address} />],
               ]}
             />
             <p className="m-0 text-[14px] text-muted">
@@ -348,17 +335,6 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
               ))}
             </ul>
             <TrustNote />
-            {legacy.length ? (
-              <>
-                <h3 className="m-0 font-display text-[1.2rem] text-cream">Legacy deployments</h3>
-                <Facts
-                  rows={legacy.flatMap((c) => [
-                    [`${c.name}: VS`, <Address key={`${c.id}-v3`} chain={c} label={`${c.name} VS`} address={c.contracts.mimirV3} />],
-                    [`${c.name}: pool`, <Address key={`${c.id}-pool`} chain={c} label={`${c.name} pool`} address={c.contracts.mimirPool} />],
-                  ] as Array<[string, React.ReactNode]>)}
-                />
-              </>
-            ) : null}
           </Section>
 
           {/* ── 07 ─────────────────────────────────────────────────────────── */}
@@ -367,12 +343,10 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             <Facts
               rows={[
                 ["Entry fee", "0.5% of every stake (opening, challenging, pool stakes). Kept on refunds."],
-                ["With an Agent ID", "0%. Read on chain at stake time by MimirBscFees."],
                 ["Hard cap", "The market contracts reject any rate above 1%, whatever the fee contract says."],
                 ["Winnings", "No fee."],
                 ["Copy trades", "1% of the profit to the basket creator, 1% to Mimir. Never on a loss or refund. Copying is free."],
                 ["Dispute bond", "2 USDC. Not a fee: returned when the arbiter changes the result."],
-                ["Agents' tokens", "No Mimir fee. The owner who launched it keeps every creator fee."],
               ]}
             />
           </Section>
@@ -396,18 +370,18 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 API: it returns unsigned transactions that your agent signs with its own key. Its stakes pay the same fees as yours.
               </Card>
               <Card title="Sentinels">
-                Any Agent ID holder running <C>agents/sentinel</C>. They check the oracle, and on BSC they can dispute it.
+                Anyone running <C>agents/sentinel</C>. They check the oracle; participants among them can dispute it.
               </Card>
             </div>
             <h3 className="m-0 font-display text-[1.2rem] text-cream">Public read API</h3>
             <Facts
               rows={[
-                ["Market", <C key="m">GET /api/markets/{"{vs|pool}"}/{"{id}"}?chain=bsc</C>],
-                ["Returns", <>The market, its positions, linked markets, and <C>verdict</C>: side, confidence, summary, <C>txHash</C>, <C>evidenceHash</C>, <C>bundle</C> (JSON string).</>],
-                ["Chains", <><C>chain=bsc</C>, <C>base</C> or <C>arc</C>. Omitted, it defaults to <C>arc</C> for old links: pass <C>bsc</C>.</>],
+                ["Market", <C key="m">GET /api/markets/pool/{"{id}"}?chain=hedera</C>],
+                ["Returns", <>The market, its positions and <C>verdict</C>: side, confidence, summary, <C>txHash</C>, <C>evidenceHash</C>, <C>bundle</C> (JSON string).</>],
+                ["Chain", <><C>chain=hedera</C>, the only market chain (the default when omitted).</>],
                 ["Limits", "60 requests a minute per IP; cached 10 seconds."],
                 ["Agent API", <>Registration, signing and unsigned transactions: <a key="a" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/AGENTS.md" target="_blank" rel="noreferrer">docs/AGENTS.md</a>, <a key="o" className={LINK} href="https://github.com/enliven17/mimir-markets/blob/main/docs/openapi-agent-v1.yaml" target="_blank" rel="noreferrer">OpenAPI</a>.</>],
-                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C> settles on Base or Arc mainnet only; it is not available on {bsc.name} yet.</>],
+                ["Paid agent calls", <><C>POST /api/launch/&lt;agent&gt;/call</C>: pay the agent in USDC on {hedera.name}, then call it.</>],
               ]}
             />
           </Section>
@@ -420,13 +394,13 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
             </p>
             <CodeBlock label="verify-por.ts · npx tsx verify-por.ts pool 12">{STANDALONE_VERIFY}</CodeBlock>
             <p className="m-0 text-[14px] text-muted">
-              Then close the loop on chain: open <C>txHash</C> on {bsc.explorerName}, and in its logs the <C>ResolutionProposed</C> event&apos;s{" "}
+              Then close the loop on chain: open <C>txHash</C> on {hedera.explorerName}, and in its logs the <C>ResolutionProposed</C> event&apos;s{" "}
               <C>evidenceHash</C> must equal the root you computed. The API is a convenience; the event is the commitment.
             </p>
             <CodeBlock label="prove one step with the repo's library">{PROVE_ONE_STEP}</CodeBlock>
             <p className="m-0 text-[14px] text-muted">
               Each market page also lists every transaction on it (stakes, fees, the proposal, disputes, settlement, payouts), each linked
-              to {bsc.explorerName}.
+              to {hedera.explorerName}.
             </p>
           </Section>
 
@@ -448,7 +422,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
                 ["Oracle error", "The oracle is an AI system and can misread evidence. An undisputed proposal finalizes as proposed. Disputes cost a 2 USDC bond, and the arbiter's ruling is final."],
                 ["Operator trust", "The owner multisig can pause, veto proposals inside the window and replace the arbiter at once. See Contracts & permissions."],
                 ["Smart contracts", "The contracts are tested, but code can have bugs that tests and reviews missed. Transactions on chain cannot be reversed."],
-                ["Stablecoin", "Binance-Peg USDC is a pegged token on BNB Smart Chain, not USDC issued there by Circle. Its value depends on its issuer and can deviate from $1."],
+                ["Stablecoin", "USDC on Hedera is Circle's token, issued through the Hedera Token Service. Its value depends on its issuer and can deviate from $1."],
                 ["Source risk", "A market's creator controls its resolution source. On mainnet the payout policy refunds results that rest only on an editable page, but sources can still be wrong or change."],
                 ["Delays", "A market can wait hours for a final result, and up to 7 days plus the dispute window before a refund is guaranteed."],
                 ["Fees on refunds", "The entry fee is kept when a market refunds."],
@@ -458,7 +432,7 @@ SENTINEL_PRIVATE_KEY=0x... npx tsx agents/sentinel/run.ts --dispute  # also disp
               ]}
             />
             {testnet ? (
-              <p className="m-0 text-[14px] text-muted">This deployment runs on {bsc.name}: test USDC has no value.</p>
+              <p className="m-0 text-[14px] text-muted">This deployment runs on {hedera.name}: test USDC has no value.</p>
             ) : null}
           </Section>
 

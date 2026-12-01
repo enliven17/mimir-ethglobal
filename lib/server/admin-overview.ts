@@ -1,18 +1,18 @@
 /**
  * Everything the admin panel shows, gathered on the server in one pass: the backend's own read (convex/arcAdmin.ts),
- * the Arc chain (contracts, balances, solvency), the app records in the backend, Telegram and the RPCs. Each probe is timed and
+ * Hedera (contracts, balances, solvency), the app records in the backend, Telegram and the RPCs. Each probe is timed and
  * fails on its own, so one dead service shows as red instead of blanking the page. Read-only; no secret values leave
  * this module, only whether they are set.
  */
 import { internalSecret } from "@/lib/internal-secrets";
 import { ConvexHttpClient } from "convex/browser";
-import { createPublicClient, http, parseAbi, type Address } from "viem";
+import { parseAbi, type Address } from "viem";
 
 import { api } from "@/convex/_generated/api";
-import { arcPublicClient } from "@/lib/arc/chain";
-import { ARC } from "@/lib/arc/config";
+import { indexToUsd } from "@/lib/chains/amounts";
+import { chainPublicClient, usdcBalanceWei } from "@/lib/chains/client";
+import { marketChain } from "@/lib/chains/registry";
 import { store, storeEnabled } from "@/lib/server/store";
-import { baseRpcUrl } from "@/lib/base/chain";
 
 export type Health = "ok" | "warn" | "down";
 export interface Probe<T> {
@@ -23,7 +23,7 @@ export interface Probe<T> {
 }
 
 const TIMEOUT_MS = 8_000;
-/** Below this many USDC an operating wallet is flagged: it pays gas and stakes. */
+/** Below this many USDC an operating wallet is flagged: it stakes (gas is HBAR). */
 const LOW_USDC = 1;
 
 async function probe<T>(fn: () => Promise<T>): Promise<Probe<T>> {
@@ -58,11 +58,12 @@ async function backend() {
 
 async function contract(address: Address | null) {
   if (!address) throw new Error("contract address is not configured");
-  const c = arcPublicClient();
+  const chain = marketChain();
+  const c = chainPublicClient(chain);
   const read = <T>(functionName: (typeof READ_ABI)[number]["name"]) =>
     c.readContract({ address, abi: READ_ABI, functionName }).then((v) => v as T).catch(() => null);
   const [balance, owner, oracle, feeRecipient, paused, accrued, claimed, arbiter, maxMarket, maxAccount] = await Promise.all([
-    c.getBalance({ address }),
+    usdcBalanceWei(chain, address, c),
     read<Address>("owner"),
     read<Address>("oracle"),
     read<Address>("feeRecipient"),
@@ -90,11 +91,11 @@ async function contract(address: Address | null) {
 }
 
 async function balances(wallets: Array<{ label: string; address: string }>) {
-  const c = arcPublicClient();
+  const chain = marketChain();
   return Promise.all(
     wallets.map(async (w) => {
-      const wei = await c.getBalance({ address: w.address as Address }).catch(() => null);
-      const usdc = wei === null ? null : Number(wei) / 1e18;
+      const wei = await usdcBalanceWei(chain, w.address as Address).catch(() => null);
+      const usdc = wei === null ? null : indexToUsd(wei);
       return { ...w, usdc, low: usdc !== null && usdc < LOW_USDC };
     }),
   );
@@ -155,9 +156,9 @@ async function telegram() {
 /** Which of the site's own secrets are set (yes/no), never their values. */
 function siteKeys() {
   const names = [
-    "MIMIR_STORE_SECRET", "MIMIR_EVENTS_SECRET", "MIMIR_ADMIN_SECRET", "MIMIR_INTERNAL_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "ARC_FEE_SIGNER_KEY",
+    "MIMIR_STORE_SECRET", "MIMIR_EVENTS_SECRET", "MIMIR_ADMIN_SECRET", "MIMIR_INTERNAL_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET",
     "GEMINI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "TYPESAFE_API_KEY", "CMC_API_KEY",
-    "BASE_RPC_URL", "NEXT_PUBLIC_POSTHOG_KEY",
+    "HEDERA_RPC", "NEXT_PUBLIC_POSTHOG_KEY",
   ];
   return Object.fromEntries(names.map((n) => [n, Boolean(process.env[n]?.trim())]));
 }
@@ -166,14 +167,14 @@ const minutes = (ms: number) => ms / 60_000;
 
 export async function adminOverview() {
   const nowMs = Date.now();
-  const [be, chainHead, v3, pool, db, tg, baseHead] = await Promise.all([
+  const chain = marketChain();
+  const [be, chainHead, v3, pool, db, tg] = await Promise.all([
     probe(backend),
-    probe(() => arcPublicClient().getBlockNumber().then(Number)),
-    probe(() => contract(ARC.contracts.mimirV3)),
-    probe(() => contract(ARC.contracts.mimirPool)),
+    probe(() => chainPublicClient(chain).getBlockNumber().then(Number)),
+    probe(() => contract(chain.contracts.mimirV3)),
+    probe(() => contract(chain.contracts.mimirPool)),
     probe(database),
     probe(telegram),
-    probe(() => createPublicClient({ transport: http(baseRpcUrl(), { timeout: 8_000 }) }).getBlockNumber().then(Number)),
   ]);
 
   const b = be.data;
@@ -182,7 +183,7 @@ export async function adminOverview() {
         ...(b.oracle.address ? [{ label: "Oracle", address: b.oracle.address }] : []),
         ...(b.house ? [{ label: "Market creator", address: b.house }] : []),
         ...b.council.wallets.map((w) => ({ label: `Council · ${w.slug}`, address: w.address })),
-        ...(v3.data?.feeRecipient ? [{ label: "Fee recipient", address: v3.data.feeRecipient }] : []),
+        ...(pool.data?.feeRecipient ? [{ label: "Fee recipient", address: pool.data.feeRecipient }] : []),
       ]
     : [];
   const walletBalances = await probe(() => balances(wallets));
@@ -207,7 +208,8 @@ export async function adminOverview() {
   });
   const lowWallets = walletBalances.data?.filter((w) => w.low).length ?? 0;
   const oracleStuck = b?.oracle.deferred.filter((d) => d.attempts >= 5).length ?? 0;
-  const v3Solvent = solvency(v3, b?.owedWei.vs);
+  // No VS contract on this network: nothing is owed there.
+  const v3Solvent = chain.contracts.mimirV3 ? solvency(v3, b?.owedWei.vs) : { heldWei: "0", owedWei: "0", surplusWei: "0", ok: true };
   const poolSolvent = solvency(pool, b?.owedWei.pool);
 
   const status: Array<{ name: string; health: Health; note: string }> = [
@@ -219,8 +221,7 @@ export async function adminOverview() {
       note: j.lastAt ? `${Math.round(minutes(nowMs - j.lastAt))} min ago` : "no heartbeat yet",
     })),
     { name: "Oracle queue", health: oracleStuck > 0 ? "warn" : "ok", note: `${b?.oracle.waiting ?? "?"} waiting · ${oracleStuck} retried 5+ times` },
-    { name: "Arc RPC", health: chainHead.ok ? "ok" : "down", note: chainHead.ok ? `block ${chainHead.data}` : chainHead.error ?? "" },
-    { name: "Base RPC", health: baseHead.ok ? "ok" : "warn", note: baseHead.ok ? `block ${baseHead.data}` : baseHead.error ?? "" },
+    { name: "Hedera RPC", health: chainHead.ok ? "ok" : "down", note: chainHead.ok ? `block ${chainHead.data}` : chainHead.error ?? "" },
     { name: "Database", health: db.ok ? "ok" : "down", note: db.ok ? `${db.ms} ms` : db.error ?? "" },
     { name: "Telegram", health: tg.ok ? (tg.data?.lastError ? "warn" : "ok") : "down", note: tg.ok ? (tg.data?.webhook ? "webhook" : "polling") : tg.error ?? "" },
     { name: "Wallets", health: !walletBalances.ok ? "warn" : lowWallets ? "warn" : "ok", note: lowWallets ? `${lowWallets} below ${LOW_USDC} USDC` : "funded" },
@@ -233,15 +234,14 @@ export async function adminOverview() {
 
   return {
     at: nowMs,
-    network: ARC.network,
-    explorer: ARC.chain.explorer,
+    network: chain.network,
+    explorer: chain.explorer,
     status,
     jobs,
     backend: be,
     chain: { head: chainHead, v3, pool, solvency: { vs: v3Solvent, pool: poolSolvent }, wallets: walletBalances },
     database: db,
     telegram: tg,
-    base: { head: baseHead },
     siteKeys: siteKeys(),
   };
 }

@@ -7,7 +7,6 @@
 import { z } from "zod";
 
 import { api } from "@/convex/_generated/api";
-import { builderSuffixFromEnv } from "@/lib/base/builder-code";
 import { MARKET_CHAINS } from "@/lib/chains/registry";
 import { COUNCIL_AGENTS } from "@/lib/launch/council-view";
 import { arcAgentPay, baseAgentPay, callPriceUsd, newAgentCall, PAY_HEADER, parsePayment, quote } from "@/lib/launch/paid-call";
@@ -41,7 +40,7 @@ async function offer(id: string) {
     quote: {
       agent: id, name: w.name, ticker: w.ticker, priceUsd: usd,
       // Base: its Base wallet, or else its Arc wallet (the same address); paid through MimirAgentPay with a fresh callId.
-      accepts: quote(usd, { arc: w.arc, base: (w.base && typeof w.base === "object" ? w.base.address : w.base) ?? w.arc }, payContract ? { contract: payContract, ...newAgentCall(), dataSuffix: builderSuffixFromEnv(process.env.BASE_BUILDER_CODE) } : null, arcPayContract ? { contract: arcPayContract, ...newAgentCall() } : null),
+      accepts: quote(usd, { arc: w.arc, base: (w.base && typeof w.base === "object" ? w.base.address : w.base) ?? w.arc }, payContract ? { contract: payContract, ...newAgentCall() } : null, arcPayContract ? { contract: arcPayContract, ...newAgentCall() } : null),
       howTo: `Approve ERC-20 USDC (6 decimals) to the selected chain's payTo contract, then call pay(agent, units, callId) on it (Base also supports payWithPermit). Do not send a plain transfer. Keep the quote's secret private and POST { "prompt": "..." } with header ${PAY_HEADER}: <chain>:<tx>:<secret>. One tx buys one call; call within an hour of payment.`,
     },
   };

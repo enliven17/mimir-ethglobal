@@ -1,6 +1,6 @@
 /**
  * /docs: who can do what on the market contracts, and what nobody can do. Source of truth:
- * contracts/MimirV3Erc20.sol, contracts/MimirPoolErc20.sol, contracts/MimirBscFees.sol (+ MimirFees.sol).
+ * contracts/MimirPoolErc20.sol and MimirFees.sol (+ MimirV3Erc20.sol for VS duels where deployed).
  * Keep every row traceable to a function name.
  */
 import { C, Table } from "./primitives";

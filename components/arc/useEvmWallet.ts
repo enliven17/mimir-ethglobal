@@ -229,18 +229,14 @@ export async function sendEvmEth(chainId: number, to: Address, wei: bigint): Pro
   return sendEvmTransaction(chainId, { from, to, value: numberToHex(wei) });
 }
 
-/**
- * The market session on `chain` for the connected wallet: each call is a transaction from it (Arc: gas in USDC; Base:
- * gas in ETH). Base calldata carries Mimir's Builder Code suffix when NEXT_PUBLIC_BASE_BUILDER_SUFFIX is set.
- */
+/** The market session on `chain` for the connected wallet: each call is a transaction from it, gas in HBAR. */
 export function marketSessionFor(chain: MarketChainId, address: Address): ArcSession {
   const c = marketChain(chain);
-  const suffix = chain === "base" ? builderSuffix() : null;
   return eoaSession({
     chainId: c.chainId,
     address,
     switchChain: switchEvmChain,
-    sendTransaction: (tx) => sendEvmTransaction(c.chainId, suffix ? { ...tx, data: `${tx.data}${suffix.slice(2)}` as Hex } : tx),
+    sendTransaction: (tx) => sendEvmTransaction(c.chainId, tx),
     waitForReceipt: (hash) => chainPublicClient(c).waitForTransactionReceipt({ hash, timeout: 120_000 }),
     signMessage: (message) => signWithEvm(address, message),
   });
@@ -248,12 +244,6 @@ export function marketSessionFor(chain: MarketChainId, address: Address): ArcSes
 
 /** The market session on Arc (older callers). */
 export const arcSessionFor = (address: Address): ArcSession => marketSessionFor("arc", address);
-
-/** The pre-encoded ERC-8021 suffix (lib/base/builder-code.ts) from the public env; null when unset or malformed. */
-function builderSuffix(): Hex | null {
-  const v = process.env.NEXT_PUBLIC_BASE_BUILDER_SUFFIX?.trim().toLowerCase();
-  return v && /^0x([0-9a-f]{2})+80218021802180218021802180218021$/.test(v) ? (v as Hex) : null;
-}
 
 /** EIP-712 typed data signed by the connected wallet (eth_signTypedData_v4 through viem), on `chain`. */
 export async function signTypedDataWithEvm(chain: MarketChainId, address: Address, typed: Parameters<ReturnType<typeof createWalletClient>["signTypedData"]>[0]): Promise<Hex> {
