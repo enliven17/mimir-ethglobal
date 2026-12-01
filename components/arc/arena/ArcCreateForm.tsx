@@ -16,11 +16,10 @@ import { parseEventLogs } from "viem";
 import { SURFACE } from "@/components/arena/surface";
 import { Link, useRouter } from "@/i18n/navigation";
 import { entryFeeOf, LOCK_SECONDS, parseUsdc, vsCreatorQuote, type ArcMarketKind } from "@/lib/arc/markets";
-import { ARC_POOL_ABI, ARC_V3_ABI } from "@/lib/chains/calls";
+import { ERC20_POOL_ABI, ERC20_V3_ABI } from "@/lib/chains/calls";
 import { chainPublicClient } from "@/lib/chains/client";
 import { marketPath } from "@/lib/chains/links";
-import { explorerUrl, MARKET_CHAINS, marketContract, type MarketChainId } from "@/lib/chains/registry";
-import { ChainPicker } from "../NetworkLogos";
+import { explorerUrl, MARKET_CHAINS, marketContract } from "@/lib/chains/registry";
 import { CATEGORIES } from "@/lib/constants";
 import { mentionsPastDay } from "@/lib/past-date";
 import { api } from "@/convex/_generated/api";
@@ -66,12 +65,14 @@ const MARKETS_PER_DAY = 3;
 
 export default function ArcCreateForm() {
   const router = useRouter();
-  const [chain, setChain] = useState<MarketChainId>(MARKET_CHAINS.defaultChain);
+  const chain = MARKET_CHAINS.defaultChain;
+  // VS duels only where MimirV3 is deployed; otherwise every market is a two-sided pool.
+  const vsOn = Boolean(MARKET_CHAINS.chains[chain].contracts.mimirV3);
   const account = useArcAccount(chain);
   const cfg = account.chainConfig;
   const MIN_STAKE_WEI = cfg.contracts.minStakeWei;
   const { send, busy, error, last } = useArcSend(account);
-  const [kind, setKind] = useState<ArcMarketKind>("vs");
+  const [kind, setKind] = useState<ArcMarketKind>(vsOn ? "vs" : "pool");
   const [privateClaim, setPrivateClaim] = useState(false);
   const isPrivate = kind === "vs" && privateClaim;
   const permissionSupport = useClaimInvitation(cfg, 0, account.address, isPrivate);
@@ -108,13 +109,13 @@ export default function ArcCreateForm() {
     if (!Number.isFinite(deadlineSec) || deadlineSec < now + MIN_LEAD_SECONDS) return "Set the deadline at least 10 minutes from now.";
     if (stake === null || stake < MIN_STAKE_WEI) return `Stake at least ${usd(MIN_STAKE_WEI)}.`;
     if (account.balance !== null && stake > account.balance) return "not-enough";
-    if (cfg.gas.symbol === "ETH" && account.gas === 0n) return `Your wallet needs a little ETH on ${cfg.label} for gas.`;
+    if (account.gas === 0n) return `Your wallet needs a little ${cfg.gas.symbol} on ${cfg.label} for gas.`;
     return null;
   }, [question, labelA, labelB, url, deadlineSec, stake, account.balance, account.gas, openedToday, MIN_STAKE_WEI, cfg, isPrivate, account.address, permissionSupport.checked, permissionSupport.error]);
 
   const onCreate = async () => {
     if (problem || !contract || stake === null) return;
-    setStage(cfg.usdc.kind === "erc20" ? "Confirm in your wallet (approve or sign, then open)…" : "Confirm in your wallet…");
+    setStage("Confirm in your wallet (approve, then open)…");
     const r = await send({
       type: "create",
       market: {
@@ -136,8 +137,8 @@ export default function ArcCreateForm() {
     const receipt = await chainPublicClient(cfg).getTransactionReceipt({ hash: r.txHash });
     const logs =
       kind === "vs"
-        ? parseEventLogs({ abi: ARC_V3_ABI, logs: receipt.logs, eventName: "ClaimCreated" })
-        : parseEventLogs({ abi: ARC_POOL_ABI, logs: receipt.logs, eventName: "MarketCreated" });
+        ? parseEventLogs({ abi: ERC20_V3_ABI, logs: receipt.logs, eventName: "ClaimCreated" })
+        : parseEventLogs({ abi: ERC20_POOL_ABI, logs: receipt.logs, eventName: "MarketCreated" });
     const id = logs.find((l) => l.address.toLowerCase() === contract.toLowerCase())?.args.id;
     if (id === undefined) throw new Error("market id not available yet");
     router.push(`${marketPath(chain, kind, Number(id))}?new=1`);
@@ -155,22 +156,6 @@ export default function ArcCreateForm() {
       </header>
 
       <section className={`${SURFACE} grid gap-5 p-5 sm:p-7`}>
-        {MARKET_CHAINS.enabled.length > 1 ? (
-          <div className="grid gap-1.5 text-[13px] text-muted">
-            <span>Network</span>
-            <ChainPicker
-              chains={MARKET_CHAINS.enabled}
-              value={chain}
-              onChange={setChain}
-              hint={(c) => (c === "bsc" ? "USDC on BNB Chain, gas in BNB (.ai Agent ID pays 0% fee)" : c === "base" ? "USDC on Base, gas in ETH" : "USDC on Arc, gas in USDC")}
-            />
-            <span className="text-[12px] text-dim">
-              {kind === "pool"
-                ? "Your pool opens on the network you pick; once it is checked, Mimir opens its twin on the other network (seeded with the minimum stake on your side) so anyone can stake on either. One verdict settles both."
-                : "A VS duel stays on the network you pick."}
-            </span>
-          </div>
-        ) : null}
         <details open={!!series} className="grid gap-3 rounded-xl bg-panel p-4"><summary className="cursor-pointer text-[14px] text-cream">Use a daily checkpoint template</summary>
           <div className="mt-3 grid gap-3"><label className="grid gap-1 text-[12px] text-muted">Series<select className={SELECT} value={series} onChange={(e) => setSeries(e.target.value)}><option value="">Choose a series</option>{MARKET_SERIES.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
             <label className="grid gap-1 text-[12px] text-muted">USD threshold<input className={FIELD} type="number" min="0.000001" step="any" value={threshold} onChange={(e) => setThreshold(e.target.value)} /></label>
@@ -179,7 +164,7 @@ export default function ArcCreateForm() {
             {duplicate ? <Link href={marketPath(chain, "pool", duplicate.marketId)} className="text-[13px] text-coral">An open checkpoint for this date already exists. Join it to keep liquidity together →</Link> : null}
           </div>
         </details>
-        <div role="radiogroup" aria-label="Market type" className="grid grid-cols-2 gap-2">
+        {vsOn ? <div role="radiogroup" aria-label="Market type" className="grid grid-cols-2 gap-2">
           {(["vs", "pool"] as const).map((k) => (
             <button
               key={k}
@@ -194,7 +179,7 @@ export default function ArcCreateForm() {
               </span>
             </button>
           ))}
-        </div>
+        </div> : null}
 
         {kind === "vs" ? <div className="grid gap-2 rounded-xl bg-panel p-4">
           <label className="flex items-start gap-3 text-[14px] text-cream"><input type="checkbox" checked={privateClaim} onChange={e => setPrivateClaim(e.target.checked)} className="mt-1 accent-coral" />Private · approved wallets only</label>
@@ -329,9 +314,7 @@ export default function ArcCreateForm() {
           {error ? <p className="m-0 text-[13px] text-danger">{error}</p> : null}
           {openingError ? <p role="alert" className="m-0 text-[13px] text-pending">{openingError} {last ? <a href={explorerUrl(cfg, "tx", last.txHash)} target="_blank" rel="noreferrer" className="text-coral underline">View creation transaction</a> : null}</p> : null}
           <p className="m-0 text-[12px] text-dim">
-            {cfg.gas.symbol === "ETH"
-              ? `USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in ETH (${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ETH`})`
-              : `USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in USDC`}
+            {`USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in ${cfg.gas.symbol} (${account.gas === null ? "-" : `${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol}`})`}
           </p>
         </AccountGate>
       </section>

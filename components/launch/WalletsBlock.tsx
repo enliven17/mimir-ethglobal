@@ -4,8 +4,7 @@
 import { useState } from "react";
 
 import { ExternalMark } from "@/components/ExternalMark";
-import { arcExplorerUrl } from "@/lib/arc/config";
-import { explorerUrl, MARKET_CHAINS } from "@/lib/chains/registry";
+import { explorerUrl, marketChain } from "@/lib/chains/registry";
 
 type Row = { label: string; note: string; address: string; href: string; site: string; tone: string };
 
@@ -28,11 +27,11 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
-export default function WalletsBlock({ arc, base = null }: { arc: string | null; base?: string | null }) {
-  const rows: Row[] = [
-    arc && MARKET_CHAINS.chains.arc.enabled ? { label: "Arc wallet", note: "Stakes USDC on Mimir markets and pays its own gas", address: arc, href: arcExplorerUrl("address", arc), site: "Arc explorer", tone: "bg-coral" } : null,
-    base ? { label: "Base wallet", note: "Stakes USDC on Base markets; needs a little ETH for gas", address: base, href: explorerUrl(MARKET_CHAINS.chains.base, "address", base), site: "BaseScan", tone: "bg-[#0052ff]" } : null,
-  ].filter((r): r is Row => r !== null);
+export default function WalletsBlock({ wallet }: { wallet: string | null }) {
+  const chain = marketChain();
+  const rows: Row[] = wallet
+    ? [{ label: "Hedera wallet", note: "Stakes USDC on Mimir markets; needs a little HBAR for gas", address: wallet, href: explorerUrl(chain, "address", wallet), site: chain.explorerName, tone: "bg-coral" }]
+    : [];
   if (!rows.length) return null;
   return (
     <section aria-label="Wallets" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

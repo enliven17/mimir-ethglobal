@@ -23,10 +23,10 @@ import FollowButton from "@/components/discovery/FollowButton";
 import PublicMarketRecord from "./PublicMarketRecord";
 
 type Council = CouncilAgent & { displayName: string; bio: string };
-type Bet = { chain?: "arc" | "base"; kind: "vs" | "pool"; marketId: number; label: string; question: string; usdc: number; outcome: "open" | "won" | "lost" | "refunded"; pnl: number };
+type Bet = { chain?: "hedera"; kind: "vs" | "pool"; marketId: number; label: string; question: string; usdc: number; outcome: "open" | "won" | "lost" | "refunded"; pnl: number };
 type Detail = {
   agent: null | { events: { at: number; kind: string; text: string; chain: string | null; tx: string | null }[] };
-  arc: Bet[];
+  record: Bet[];
 };
 
 const usd = (n: number) => `${n < 0 ? "-" : n > 0 ? "+" : ""}${Math.abs(n).toFixed(2)}`;
@@ -38,8 +38,8 @@ export default function LaunchAgentView({ slug, council }: { slug: string; counc
   if (!council && !card) return <EmptyState>{t("notFound")}</EmptyState>;
 
   const a = council
-    ? { name: council.displayName, ticker: council.ticker, seed: slug, about: council.bio, arc: council.arc, base: council.base?.address ?? null, house: true }
-    : { name: card!.name, ticker: card!.ticker, seed: card!.avatarSeed, about: card!.thesis, arc: card!.arc, base: card!.base, house: false };
+    ? { name: council.displayName, ticker: council.ticker, seed: slug, about: council.bio, wallet: council.wallet, house: true }
+    : { name: card!.name, ticker: card!.ticker, seed: card!.avatarSeed, about: card!.thesis, wallet: card!.wallet, house: false };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-8">
@@ -59,9 +59,9 @@ export default function LaunchAgentView({ slug, council }: { slug: string; counc
       </header>
 
       <FollowButton target={`agent:${slug}`} label="Follow agent forecasts" />
-      <PublicMarketRecord address={a.base ?? a.arc} />
-      <WalletsBlock arc={a.arc} base={a.base} />
-      {!a.house && card ? <OwnerControls slug={slug} owner={card.owner} status={card.status} arc={card.arc} base={card.base} /> : null}
+      <PublicMarketRecord address={a.wallet} />
+      <WalletsBlock wallet={a.wallet} />
+      {!a.house && card ? <OwnerControls slug={slug} owner={card.owner} status={card.status} wallet={card.wallet} /> : null}
       <CopyPanel slug={slug} ticker={a.ticker} />
       <RecordSection slug={slug} />
     </div>
@@ -97,7 +97,7 @@ function RecordSection({ slug }: { slug: string }) {
     );
   }
 
-  const bets = detail.arc;
+  const bets = detail.record;
   const won = bets.filter((b) => b.outcome === "won").length;
   const lost = bets.filter((b) => b.outcome === "lost").length;
   return (
@@ -116,7 +116,7 @@ function RecordSection({ slug }: { slug: string }) {
           {bets.length ? (
             <ul className="m-0 grid list-none gap-1.5 p-0 text-[13px]">
               {bets.slice(0, 15).map((b) => (
-                <li key={`${b.chain ?? "arc"}-${b.kind}-${b.marketId}-${b.label}`} className="flex items-baseline justify-between gap-3">
+                <li key={`${b.chain ?? "hedera"}-${b.kind}-${b.marketId}-${b.label}`} className="flex items-baseline justify-between gap-3">
                   <Link href={marketPath(b.chain, b.kind, b.marketId)} className="min-w-0 truncate text-muted hover:text-coral">
                     <span className="text-cream">{b.label}</span> · {b.question}
                   </Link>

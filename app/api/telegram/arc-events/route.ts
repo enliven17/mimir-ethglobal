@@ -22,7 +22,7 @@ export const maxDuration = 60;
 interface ArcEvent {
   type: "new" | "proposed" | "resolved" | "cancelled";
   /** Absent from indexers older than Base: Arc. */
-  chain?: "arc" | "base";
+  chain?: "hedera";
   kind: "vs" | "pool";
   marketId: number;
   question: string;
@@ -71,7 +71,7 @@ export async function POST(req: Request) {
   const { events } = (await req.json().catch(() => ({ events: [] }))) as { events?: ArcEvent[] };
   let sent = 0;
   for (const e of (events ?? []).slice(0, 50)) {
-    const chain = e.chain === "base" ? "base" : "arc";
+    const chain = "hedera" as const;
     const url = arcMarketUrl(e.kind, e.marketId, chain);
     if (e.type === "new") {
       await broadcastArcMarket({ question: e.question, stakeA: e.stakeA, deadline: e.deadline, url, card: cardUrl("new", e.kind, e.marketId, undefined, undefined, chain) });

@@ -92,7 +92,7 @@ export default function ArcStakePanel({
     blocker = stakeLimitBlocker(limits, { kind: m.kind, gross: stake, entryBps: bps, mine: mineNet, total: a + b, now }, usd);
   }
   if (!blocker && account.balance !== null && stake !== null && stake > account.balance) blocker = "not-enough";
-  if (!blocker && cfg.gas.symbol === "ETH" && account.gas === 0n) blocker = `Your wallet needs a little ETH on ${cfg.label} for gas.`;
+  if (!blocker && account.gas === 0n) blocker = `Your wallet needs a little ${cfg.gas.symbol} on ${cfg.label} for gas.`;
 
   const onStake = async () => {
     if (!contract || stake === null || blocker) return;
@@ -154,9 +154,7 @@ export default function ArcStakePanel({
         <p className="m-0 text-[12px] leading-relaxed text-pending">{RISK_NOTE}</p>
 
         <p className="m-0 text-[12px] text-dim">
-          {cfg.gas.symbol !== "USDC"
-            ? `USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas in ${cfg.gas.symbol}${account.gas === null ? "" : ` (${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol})`}`
-            : `USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas is paid in USDC`}
+          {`USDC on ${cfg.label}: ${account.balance === null ? "-" : usd(account.balance)} · gas in ${cfg.gas.symbol}${account.gas === null ? "" : ` (${(Number(account.gas) / 1e18).toFixed(5)} ${cfg.gas.symbol})`}`}
         </p>
 
         {blocker === "not-enough" ? (

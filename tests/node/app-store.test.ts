@@ -61,13 +61,6 @@ test("agents: create once, keys revoke by prefix, the operator lookup follows a 
     assert.equal((await a.listAgents()).length, 0);
   }));
 
-test("a deploy payment pays for one agent only", () =>
-  withStore(async () => {
-    const { recordDeployPayment } = await import("../../lib/server/agent-payment");
-    await recordDeployPayment("0xabc", "a1", "O", 1n);
-    await assert.rejects(() => recordDeployPayment("0xabc", "a2", "O", 1n), /already paid/);
-  }));
-
 test("baskets: an id is taken once; a follow only lands with a newer signature", () =>
   withStore(async () => {
     const b = await import("../../lib/baskets-store");

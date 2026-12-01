@@ -20,9 +20,9 @@ export async function GET(req: Request) {
     if (sp.get("q") === "market") {
       const id = Number(sp.get("id"));
       if (!kind || !Number.isInteger(id) || id < 0) return NextResponse.json(null, { status: 400 });
-      return NextResponse.json(await arcMarketDetail(kind as "vs" | "pool", id, (chain ?? "arc") as "arc" | "base"));
+      return NextResponse.json(await arcMarketDetail(kind as "vs" | "pool", id, (chain ?? "hedera") as "hedera"));
     }
-    return NextResponse.json(await arcMarketList(kind as "vs" | "pool" | undefined, chain as "arc" | "base" | undefined), { headers: { "cache-control": "public, s-maxage=15" } });
+    return NextResponse.json(await arcMarketList(kind as "vs" | "pool" | undefined, chain as "hedera" | undefined), { headers: { "cache-control": "public, s-maxage=15" } });
   } catch (err) {
     console.error("[index] read failed:", err instanceof Error ? err.message : err);
     return NextResponse.json(null, { status: 503 });

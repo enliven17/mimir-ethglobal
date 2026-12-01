@@ -54,7 +54,7 @@ export async function POST(req: Request, ctx: Ctx): Promise<Response> {
     follower,
     perMarketCapUsdc: subscription.perMarketCapUsdc,
   }).catch(() => []);
-  const signal = signals.find((s) => s.claimId === claimId && (s.chain ?? "arc") === chain);
+  const signal = signals.find((s) => s.claimId === claimId && (s.chain ?? "hedera") === chain);
   if (!signal) {
     return basketFail(409, "no_signal", "no basket member holds an open position you can copy on that claim");
   }

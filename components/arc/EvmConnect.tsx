@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * The site's one wallet connection, through Family's ConnectKit + wagmi: Arc and Base on a single config, so one
- * connected account serves both. Wallets come from EIP-6963 discovery (each browser extension by
+ * The site's one wallet connection, through Family's ConnectKit + wagmi, on Hedera (testnet 296 by default, mainnet
+ * 295; wagmi adds the network to a wallet that does not know it). Wallets come from EIP-6963 discovery (each browser extension by
  * name, so the one the user picks is the one that opens), MetaMask, Coinbase Wallet and WalletConnect (QR and phone
  * wallets, every chain optional). Loaded only when an EVM wallet is wanted (EvmConnectHost), since wagmi + WalletConnect
  * is a heavy bundle. It hands useEvmWallet a bridge; proofs, sends and everything after stay there.
@@ -11,44 +11,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ConnectKitProvider, getDefaultConfig, getDefaultConnectors, useModal } from "connectkit";
 import { useEffect, useRef } from "react";
 import { getAddress, type Address, type Chain } from "viem";
-import { base, baseSepolia, bsc, bscTestnet } from "viem/chains";
 import { createConfig, http, injected, useConfig, WagmiProvider } from "wagmi";
 import { disconnect, getAccount, switchChain, watchAccount, type GetAccountReturnType } from "wagmi/actions";
 
-import { arcChain } from "@/lib/arc/chain";
-import { ARC } from "@/lib/arc/config";
-import { BASE_CHAIN } from "@/lib/base/chain";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
+import { viemChainOf } from "@/lib/chains/client";
+import { marketChain } from "@/lib/chains/registry";
 
 import { evmAccountChanged, registerEvmBridge, reportEvmAccount, type Eip1193 } from "./useEvmWallet";
 
-const arc = arcChain();
-const baseChain = { ...base, rpcUrls: { default: { http: [BASE_CHAIN.rpcUrl] } } } as typeof base;
-const baseMarkets = MARKET_CHAINS.chains.base;
-const sepolia = baseMarkets.network === "testnet" ? ({ ...baseSepolia, rpcUrls: { default: { http: baseMarkets.rpcUrls } } } as unknown as typeof baseSepolia) : null;
-const bscMarkets = MARKET_CHAINS.chains.bsc;
-const bscChain = (
-  bscMarkets.network === "mainnet"
-    ? { ...bsc, rpcUrls: { default: { http: bscMarkets.rpcUrls } } }
-    : { ...bscTestnet, rpcUrls: { default: { http: bscMarkets.rpcUrls } } }
-) as unknown as Chain;
-
-const wagmiChains: [Chain, ...Chain[]] = MARKET_CHAINS.chains.bsc.enabled
-  ? [
-      bscChain,
-      ...(MARKET_CHAINS.chains.base.enabled ? (sepolia ? [sepolia, baseChain] : [baseChain]) : []),
-      ...(MARKET_CHAINS.chains.arc.enabled ? [arc] : []),
-    ]
-  : sepolia
-    ? [sepolia, baseChain, ...(MARKET_CHAINS.chains.arc.enabled ? [arc] : [])]
-    : [baseChain, ...(MARKET_CHAINS.chains.arc.enabled ? [arc] : [])];
-
-const wagmiTransports = Object.fromEntries([
-  ...(MARKET_CHAINS.chains.bsc.enabled ? [[bscChain.id, http(bscMarkets.rpcUrl)]] : []),
-  [baseChain.id, http(BASE_CHAIN.rpcUrl)],
-  ...(sepolia ? [[sepolia.id, http(baseMarkets.rpcUrl)]] : []),
-  ...(MARKET_CHAINS.chains.arc.enabled ? [[arc.id, http(ARC.chain.rpcUrl)]] : []),
-]) as Record<number, ReturnType<typeof http>>;
+const hedera = marketChain();
+const wagmiChains: [Chain, ...Chain[]] = [viemChainOf(hedera)];
+const wagmiTransports = { [hedera.chainId]: http(hedera.rpcUrl) } as Record<number, ReturnType<typeof http>>;
 
 const app = {
   name: "Mimir",

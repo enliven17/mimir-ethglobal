@@ -1,10 +1,9 @@
 "use client";
 
 /**
- * Connect sheet in the glass look: pick the network (Base first, the main network; then Arc), then ConnectKit opens with every EVM wallet
- * (browser extensions over EIP-6963, MetaMask, Coinbase Wallet, WalletConnect for phones). Both networks share one
- * connection: the same address is the user's account on each; the pick only labels it, and each transaction switches
- * the wallet to its chain right before sending.
+ * Connect sheet in the glass look: Hedera, then ConnectKit opens with every EVM wallet (browser extensions over
+ * EIP-6963, MetaMask, Coinbase Wallet, WalletConnect for phones). The address is the user's account; each transaction
+ * switches the wallet to Hedera (testnet 296 by default) right before sending.
  *
  * Keyboard, focus trap, Esc, aria-modal and pausing Lenis come from Modal.
  */
@@ -27,18 +26,14 @@ export default function ConnectSheet({ open, onClose }: { open: boolean; onClose
   const pick = (intent: EvmChainIntent) => {
     onClose();
     connectEvm(intent).then(
-      () => toast.success(t(intent === "bsc" ? "bscConnected" : intent === "arc" ? "arcConnected" : "baseConnected")),
+      () => toast.success(t("hederaConnected")),
       (e: unknown) => {
-        if (!cancelled(e)) toast.error(t(intent === "bsc" ? "bscFailed" : intent === "arc" ? "arcFailed" : "baseFailed"));
+        if (!cancelled(e)) toast.error(t("hederaFailed"));
       },
     );
   };
 
-  const rows = [
-    ["bsc", "/networks/bsc-icon.svg", t("pickBsc"), t("pickBscHint")],
-    ["base", "/networks/base-icon.svg", t("pickBase"), t("pickBaseHint")],
-    ["arc", "/networks/arc-icon.svg", t("pickArc"), t("pickArcHint")],
-  ] as const;
+  const rows = [["hedera", "/networks/hedera-icon.svg", t("pickHedera"), t("pickHederaHint")]] as const;
 
   return (
     <Modal open={open} onClose={onClose} title={t("pickTitle")} variant="sheet" closeLabel={t("close")}>

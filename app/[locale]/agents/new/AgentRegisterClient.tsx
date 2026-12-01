@@ -15,7 +15,6 @@
  * agent should keep them apart: the owner cold, the operator hot.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
 import { useTranslations } from "next-intl";
 import { useMimirWallet } from "@/hooks/useMimirWallet";
 import { Check, Copy } from "@/components/icons";
@@ -25,12 +24,8 @@ import Button from "@/components/ui/Button";
 import { Sheet } from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
 import ConnectWalletButton from "@/components/wallet/ConnectWalletButton";
-import { useArcAccount } from "@/components/arc/arena/useArcAccount";
-import { arcPublicClient } from "@/lib/arc/chain";
-import { ARC } from "@/lib/arc/config";
-import { AGENT_DEPLOY_USD } from "@/lib/arc/fees";
 import { arcArenaEnabled } from "@/components/arc/arena/enabled";
-import { isAddress, parseAbi } from "viem";
+import { isAddress } from "viem";
 import { Link } from "@/i18n/navigation";
 import {
   agentRequestMessage,
@@ -91,14 +86,9 @@ export default function AgentRegisterClient() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Registered | null>(null);
   const [copied, setCopied] = useState(false);
-  // On Arc: the EVM address the agent signs with, and the deploy fee paid from the connected wallet.
-  // The deploy fee is paid on Arc (native USDC): this account stays on Arc.
-  const arc = useArcAccount("arc");
-  // The deploy fee is paid on Arc while Arc is configured (the API verifies it there).
-  const onArc = arcArenaEnabled && MARKET_CHAINS.chains.arc.enabled;
+  // The EVM address the agent signs its Hedera transactions with (optional now).
+  const onChain = arcArenaEnabled;
   const [arcOperator, setArcOperator] = useState("");
-  const [paymentTx, setPaymentTx] = useState<string | null>(null);
-  const deployUsd = AGENT_DEPLOY_USD;
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -171,23 +161,9 @@ export default function AgentRegisterClient() {
       // 1. Operator proof: this wallet controls itself.
       const operatorSignature = await sign(operatorProofMessage(agentId, wallet));
 
-      // On Arc: pay the deploy fee first (a native USDC transfer from the wallet to the fee recipient), once;
-      // a retry after a failed registration reuses the same payment.
-      let paid = paymentTx;
-      if (onArc && deployUsd > 0 && !paid) {
-        if (!arc.session) throw new Error("Connect your wallet first: the deploy fee is paid from it.");
-        const v3 = ARC.contracts.mimirV3!;
-        const treasury = await arcPublicClient().readContract({ address: v3, abi: parseAbi(["function feeRecipient() view returns (address)"]), functionName: "feeRecipient" });
-        const wei = BigInt(Math.round(deployUsd * 1e6)) * 1_000_000_000_000n;
-        const receipt = await arc.session.sendCalls([{ to: treasury, data: "0x", value: wei }]);
-        paid = receipt.txHash;
-        setPaymentTx(paid);
-      }
-
       // 2. Owner envelope: this wallet authorizes the record.
       const reg = envelope("register", {
         ...(arcArenaEnabled && isAddress(arcOperator.trim()) ? { arcOperator: arcOperator.trim() } : {}),
-        ...(paid ? { paymentTx: paid } : {}),
         ownerWallet: wallet,
         operatorWallet: wallet,
         payoutWallet: wallet,
@@ -364,24 +340,19 @@ export default function AgentRegisterClient() {
           <dt>{t("capabilities")}</dt>
           <dd>{effectiveCapabilities.length ? effectiveCapabilities.join(", ") : "-"}</dd>
         </dl>
-        {onArc ? (
+        {onChain ? (
           <div className="grid gap-3 rounded-xl bg-cream/[0.035] px-4 py-3">
             <label className="grid gap-1.5 text-[13px] text-muted">
-              Arc operator (optional now, settable later with setArcOperator)
+              Operator (optional now, settable later with setArcOperator)
               <input
                 value={arcOperator}
                 onChange={(e) => setArcOperator(e.target.value)}
-                placeholder="0x… the EVM address your agent signs its Arc transactions with"
+                placeholder="0x… the EVM address your agent signs its Hedera transactions with"
                 spellCheck={false}
                 className="rounded-xl bg-ink-deep px-3 py-2.5 font-mono text-[13px] text-cream outline-none focus-visible:shadow-[inset_0_0_0_1px_rgb(255_81_72/.7)]"
               />
             </label>
             {arcOperator.trim() && !isAddress(arcOperator.trim()) ? <p className="m-0 text-[12px] text-pending">That is not an EVM address.</p> : null}
-            <p className="m-0 text-[13px] text-cream">
-              Deploy fee: ${deployUsd.toFixed(2)} USDC
-              {paymentTx ? <span className="ml-2 text-win">paid ✓</span> : null}
-            </p>
-            <p className="m-0 text-[12px] text-dim">Paid in USDC from your wallet on Arc when you register.</p>
           </div>
         ) : null}
         {connected && address ? (

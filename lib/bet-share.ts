@@ -7,7 +7,7 @@
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://mimirmarkets.xyz").replace(/\/$/, "");
 
 export type BetKind = "vs" | "pool";
-export type BetChain = "arc" | "base" | "bsc";
+export type BetChain = "hedera";
 /** Bump when the card design changes, so X fetches the new image. */
 export const BET_CARD_VERSION = 1;
 
@@ -17,7 +17,7 @@ export function parseBetRef(ref: string, side: string | null): { chain: BetChain
   const m = /^(?:(arc|base|bsc)-)?(vs|pool)-(\d{1,9})$/.exec(ref);
   const s = Number(side);
   if (!m || (s !== 1 && s !== 2)) return null;
-  return { chain: (m[1] as BetChain | undefined) ?? "arc", kind: m[2] as BetKind, id: Number(m[3]), side: s as 1 | 2 };
+  return { chain: (m[1] as BetChain | undefined) ?? "hedera", kind: m[2] as BetKind, id: Number(m[3]), side: s as 1 | 2 };
 }
 
 export const betLink = (kind: BetKind, id: number, side: 1 | 2, origin = SITE_URL, chain: BetChain = "arc") => `${origin}/b/${betRef(kind, id, chain)}?side=${side}`;

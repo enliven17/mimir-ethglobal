@@ -2,7 +2,7 @@
 
 /**
  * The browser's one wallet connection: an EVM wallet through ConnectKit + wagmi (EvmConnect.tsx, loaded on demand by
- * EvmConnectHost), on Arc or Base. The connected address is the user's identity and market account. EvmConnect hands
+ * EvmConnectHost), on Hedera. The connected address is the user's identity and market account. EvmConnect hands
  * this module a bridge, and every wallet action goes through it. Connecting never switches the network; a transaction
  * switches to its chain right before sending.
  */
@@ -10,7 +10,6 @@ import { useSyncExternalStore } from "react";
 import { createWalletClient, custom, numberToHex, toHex, type Address, type Hex } from "viem";
 
 import { eoaSession, type ArcSession } from "@/lib/arc/session";
-import { BASE_CHAIN } from "@/lib/base/chain";
 import { chainPublicClient, viemChainOf } from "@/lib/chains/client";
 import { MARKET_CHAINS, marketChain, type MarketChainId } from "@/lib/chains/registry";
 
@@ -27,9 +26,9 @@ export interface EvmBridge {
   disconnect(): Promise<void>;
 }
 
-export type EvmChainIntent = "arc" | "base" | "bsc";
+export type EvmChainIntent = "hedera";
 
-/** The live wagmi account: the same address on Arc and Base. */
+/** The live wagmi account. */
 export interface EvmAccount {
   address: Address | null;
   via: "injected" | "walletconnect" | null;
@@ -79,7 +78,7 @@ const accountListeners = new Set<() => void>();
 
 // The network the wallet is used on (picked in the connect sheet, then the chain of the last send), so labels name it.
 const INTENT_KEY = "mimir:evm-intent";
-const INTENTS: readonly EvmChainIntent[] = ["bsc", "base", "arc"];
+const INTENTS: readonly EvmChainIntent[] = ["hedera"];
 
 function setAccount(next: Partial<EvmAccount>) {
   account = { ...account, ...next };
@@ -95,17 +94,9 @@ function setAccount(next: Partial<EvmAccount>) {
 }
 
 /** The network name for a wallet label, or null when not known. */
-export const evmNetworkName = (intent: EvmChainIntent | null) =>
-  intent === "bsc" ? "BNB Chain" : intent === "arc" ? "Arc" : intent === "base" ? "Base" : null;
+export const evmNetworkName = (intent: EvmChainIntent | null) => (intent === "hedera" ? MARKET_CHAINS.chains.hedera.label : null);
 
-const intentOfChain = (chainId: number): EvmChainIntent | null =>
-  chainId === MARKET_CHAINS.chains.bsc.chainId
-    ? "bsc"
-    : chainId === MARKET_CHAINS.chains.arc.chainId
-      ? "arc"
-      : chainId === MARKET_CHAINS.chains.base.chainId || chainId === BASE_CHAIN.id
-        ? "base"
-        : null;
+const intentOfChain = (chainId: number): EvmChainIntent | null => (chainId === MARKET_CHAINS.chains.hedera.chainId ? "hedera" : null);
 
 /** EvmConnect reports the wagmi account here (address null once disconnected). */
 export function reportEvmAccount(address: Address | null, via: EvmAccount["via"]) {
@@ -222,7 +213,7 @@ export async function sendEvmTransaction(chainId: number, tx: { from: Address; t
   return (await p.request({ method: "eth_sendTransaction", params: [tx] })) as Hex;
 }
 
-/** A plain native transfer on `chainId` (Base) from the connected wallet. Returns the tx hash. */
+/** A plain native (HBAR) transfer on `chainId` from the connected wallet. Returns the tx hash. */
 export async function sendEvmEth(chainId: number, to: Address, wei: bigint): Promise<Hex> {
   const from = account.address;
   if (!from) throw new Error("Connect your wallet first.");
@@ -242,8 +233,8 @@ export function marketSessionFor(chain: MarketChainId, address: Address): ArcSes
   });
 }
 
-/** The market session on Arc (older callers). */
-export const arcSessionFor = (address: Address): ArcSession => marketSessionFor("arc", address);
+/** The market session on Hedera (older callers). */
+export const arcSessionFor = (address: Address): ArcSession => marketSessionFor("hedera", address);
 
 /** EIP-712 typed data signed by the connected wallet (eth_signTypedData_v4 through viem), on `chain`. */
 export async function signTypedDataWithEvm(chain: MarketChainId, address: Address, typed: Parameters<ReturnType<typeof createWalletClient>["signTypedData"]>[0]): Promise<Hex> {

@@ -29,7 +29,7 @@ export function describeSendError(err: unknown, chain: Pick<MarketChain, "label"
   if (/already challenged/.test(msg)) return "You already challenged this market.";
   if (/transfer amount exceeds (balance|allowance)|ERC20: insufficient/i.test(msg)) return `Not enough USDC on ${chain.label} for this.`;
   if (/insufficient funds/i.test(msg))
-    return chain.gas.symbol === "ETH" ? `Not enough ETH on ${chain.label} to pay the gas.` : `Not enough USDC on ${chain.label} for this and its gas.`;
+    return `Not enough ${chain.gas.symbol} on ${chain.label} to pay the gas.`;
   if (/SubUnit|whole number of them/.test(msg)) return "USDC has 6 decimals: use at most 6 digits after the point.";
   return msg;
 }

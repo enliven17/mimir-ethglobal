@@ -25,10 +25,7 @@ import {
 } from "@/lib/agents/api";
 import { apiKeyPrefix, generateApiKey, hashApiKey } from "@/lib/agents/api-keys";
 import { authenticateAgentRequest } from "@/lib/agents/authenticate";
-import { MARKET_CHAINS } from "@/lib/chains/registry";
 import { arcAgentsEnabled, arcMarket, arcMarkets, arcOperatorBalance, arcOperatorOf, arcOperatorPositions, assertArcStakeAllowed, prepareChainWrite } from "@/lib/agents/arc-chain";
-import { deployPriceWei, recordDeployPayment, verifyDeployPayment } from "@/lib/server/agent-payment";
-import { normalizeOwner } from "@/lib/owner";
 import { dryRun } from "@/lib/agents/dry-run";
 import { parseClaimId, parseWriteParams, stakeOf, unitsToUsdc, usdcLimitUnits } from "@/lib/agents/params";
 import {
@@ -263,18 +260,10 @@ async function handleRegister(env: AgentEnvelope): Promise<Handled> {
     throw new AgentEnvelopeError("operator proof does not match", 401, "bad_operator_proof");
   }
 
-  // Where the agent's transactions come from (one EVM operator for Base and Arc), and the deploy fee ($1), which is
-  // paid on Arc in native USDC while Arc is configured (lib/server/agent-payment.ts).
+  // Where the agent's transactions on Hedera come from (an EVM operator). Registering is free.
   const arcOperator = env.body.arcOperator === undefined ? null : arcOperatorOf(env.body.arcOperator);
   if (env.body.arcOperator !== undefined && !arcOperator) {
     throw new AgentEnvelopeError("arcOperator must be an EVM address", 400, "bad_wallets");
-  }
-  let payment: { hash: `0x${string}`; wei: bigint } | null = null;
-  if (MARKET_CHAINS.chains.arc.enabled) {
-    const wei = deployPriceWei();
-    // The connected EVM wallet is the owner's account on Arc: it pays the fee itself.
-    const ownerArc = normalizeOwner(ownerWallet) ?? "";
-    payment = { hash: await onChain(() => verifyDeployPayment(env.body.paymentTx, wei, [ownerArc, arcOperator ?? ""])), wei };
   }
 
   const replay = await replayOrConsumeNonce(env, env.nonce);
@@ -284,14 +273,6 @@ async function handleRegister(env: AgentEnvelope): Promise<Handled> {
     throw new AgentEnvelopeError("that agent id is taken", 409, "agent_exists");
   }
 
-  // The payment is spent first (its hash is unique), so one transaction can never pay for two agents.
-  if (payment) {
-    try {
-      await recordDeployPayment(payment.hash, env.agentId, ownerWallet, payment.wei);
-    } catch {
-      throw new AgentEnvelopeError("that payment already paid for another agent", 409, "payment_used");
-    }
-  }
   const agent = await createAgent({
     agentId: env.agentId,
     ownerWallet,
@@ -392,9 +373,7 @@ async function handleAuthenticated(env: AgentEnvelope, authorization: string | n
         signer: agent.arcOperator,
         transactions: arc.transactions,
         submit:
-          arc.chain === "base"
-            ? "Sign each transaction with the operator key and send it to Base, in order, waiting for each to land (an approve comes first when the USDC allowance is short). Gas is ETH on Base."
-            : "Sign each transaction with the operator key (value is native USDC in wei) and send it to Arc, in order.",
+          "Sign each transaction with the operator key and send it to Hedera, in order, waiting for each to land (an approve comes first when the USDC allowance is short). Gas is HBAR.",
       },
     };
   }

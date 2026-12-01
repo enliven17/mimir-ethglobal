@@ -8,7 +8,7 @@
  *   dispute      escalate a proposed result with the 2 USDC bond
  *   withdraw     pull a payout a contract parked for the operator (kind: "vs" default, or "pool")
  *
- * `chain` ("base" | "arc") picks the network; it defaults to the deployment's default chain (Base when configured).
+ * `chain` ("hedera") picks the network; it defaults to the deployment's default chain (Base when configured).
  * Arc: one transaction, the USDC as value (18-dp wei), gas in USDC. Base: the USDC is an ERC-20 (6 dp) pulled by the
  * contract, so an exact `approve` comes first whenever the operator's allowance is short; gas is ETH, so the operator
  * needs a little ETH on Base. Entry fees apply as for anyone (lib/arc/fees.ts).
@@ -141,7 +141,7 @@ export async function prepareChainWrite(write: { action: string; params: Record<
 /** The operator's USDC on the chain (index units, 18 dp) and, on Base, its ETH for gas (wei). */
 export async function arcOperatorBalance(operator: Address, body: Record<string, unknown> = {}): Promise<{ chain: string; usdcWei: string; gasWei?: string }> {
   const chain = chainOf(body);
-  const [usdc, gas] = await Promise.all([usdcBalanceWei(chain, operator), chain.gas.symbol !== "USDC" ? gasBalanceWei(chain, operator) : Promise.resolve(null)]);
+  const [usdc, gas] = await Promise.all([usdcBalanceWei(chain, operator), gasBalanceWei(chain, operator)]);
   return { chain: chain.id, usdcWei: usdc.toString(), ...(gas !== null ? { gasWei: gas.toString() } : {}) };
 }
 
@@ -181,7 +181,7 @@ export async function assertArcStakeAllowed(
     total = m ? BigInt(m.stakeA) + BigInt(m.stakeB) : 0n;
     if (kind === "pool") {
       const legs = (await arcPositions(operator).catch(() => [])) as Array<{ chain?: string; kind: string; marketId: number; amount: string }>;
-      mine = legs.filter((p) => (p.chain ?? "arc") === chain.id && p.kind === "pool" && p.marketId === id).reduce((a, p) => a + BigInt(p.amount), 0n);
+      mine = legs.filter((p) => (p.chain ?? "hedera") === chain.id && p.kind === "pool" && p.marketId === id).reduce((a, p) => a + BigInt(p.amount), 0n);
     }
   } else limits.lockAt = 0;
   const blocker = stakeLimitBlocker(limits, { kind, gross, entryBps, mine, total, now: Math.floor(Date.now() / 1000) }, (wei) => `${Number(wei / 10n ** 12n) / 1e6} USDC`);
@@ -191,7 +191,7 @@ export async function assertArcStakeAllowed(
 export async function arcOperatorPositions(operator: Address, body: Record<string, unknown> = {}) {
   const rows = (await arcPositions(operator)) as Array<{ chain?: string }>;
   const want = body.chain;
-  return want === undefined ? rows : rows.filter((p) => (p.chain ?? "arc") === want);
+  return want === undefined ? rows : rows.filter((p) => (p.chain ?? "hedera") === want);
 }
 
 // MimirV3 numbering: 0 open … 5 disputed.
